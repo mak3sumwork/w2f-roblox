@@ -1,0 +1,106 @@
+# CLAUDE.md — W2F Roblox project memory
+
+W2F Roblox is a **port of the W2F auto battler to Roblox**, written in **Luau** and synced into Roblox Studio with **Rojo**.
+The original game lives in a separate repo, `github.com/mak3sumwork/w2f` (a C++17 deterministic server + a UE5 client). That repo is the
+**design and rules reference**. This repo is a new code base: we port the *ideas, rules and data*, not the C++ line by line.
+
+Clone both repos side by side so you can read the original while working:
+
+```
+~/dev/w2f          <- C++ original (read-only reference: GDD, data/*.json, src/, docs/)
+~/dev/w2f-roblox   <- this repo
+```
+
+The canonical design is still `../w2f/W2F_GameDesignDocument.md`. Where Roblox forces a change, write it down in `docs/DECISIONS.md` (one line per decision).
+
+Read these before your first change: `docs/ARCHITECTURE.md`, `docs/PORTING.md`, `docs/ROADMAP.md` (what we are doing now).
+`docs/PROTOCOL.md` does not exist yet; the v0 protocol is in `docs/ARCHITECTURE.md` until it is split out.
+
+## Toolchain & Commands
+Tools are pinned in `rokit.toml` (Rokit is the toolchain manager; install once with its installer, then `rokit install` in the repo).
+
+| What | Command |
+|---|---|
+| Install pinned tools (rojo, wally, lune, selene, stylua, luau-lsp) | `rokit install` |
+| Install packages | `wally install` |
+| Live-sync files into Studio (the user runs this; Studio needs the Rojo plugin) | `rojo serve` |
+| Build a place file without Studio | `rojo build -o build/W2F.rbxl` |
+| **Engine tests (headless, no Studio)** | `lune run tests` |
+| One test file | `lune run tests -- combat` |
+| Lint | `selene src tests tools` |
+| Format | `stylua src tests tools` (check only: `stylua --check src tests tools`) |
+| Type check | `luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=sourcemap.json src` (sourcemap via `rojo sourcemap -o sourcemap.json`) |
+| Convert the original game's data to Luau tables | `lune run tools/convert_data -- ../w2f/server/data` |
+| Balance simulator (many bot matches, headless) | `lune run tools/balance -- --matches 200 --seed 1000` |
+
+* **A change is not done until `lune run tests`, `selene` and `stylua --check` are clean.** You can run all of these yourself; you can NOT click
+  around in Studio. For anything visual, tell the user exactly what to look at in a playtest ("press Play, buy a unit, drag it onto the board:
+  the hex should light up green").
+* Do **not** commit or push unless the user asks.
+
+## Layout
+```
+src/
+  Shared/        -> ReplicatedStorage.Shared      pure Luau, NO Roblox APIs (runs in Studio AND in Lune)
+    Engine/      combat simulator, hex math, rng, abilities, traits, items, statuses
+    Match/       match manager, player state, shop, shared pool, economy, bots
+    Data/        generated + hand-written data tables (champions, traits, items, pve, config)
+    Protocol/    command + message definitions, validators (shared by client and server)
+  Server/        -> ServerScriptService.Server    Roblox glue: lobby, remotes, match runner, DataStores
+  Client/        -> StarterPlayer.StarterPlayerScripts.Client   UI, board view, combat replay, input
+  Assets/        -> ReplicatedStorage.Assets      .rbxm models / VFX (placeholders first)
+tests/           Lune test runner + test files (engine + match only)
+tools/           Lune scripts: data conversion, balance sim, fight recorder
+docs/            ARCHITECTURE, PORTING, ROADMAP, DECISIONS, PROTOCOL
+```
+
+## Hard Rules (carry these over from the C++ project, they are why it worked)
+* **Server-authoritative.** The client never decides anything: gold, shop, rolls, fights, damage, items. The client only *sends requests*
+  ("buy slot 3") and *shows* what the server sends. Treat every RemoteEvent argument as hostile: check type, range, ownership, phase, and
+  rate-limit per player. A rejected request changes nothing.
+* **`Shared/Engine` and `Shared/Match` are pure Luau.** No `game`, `workspace`, `Instance`, `task`, `Random`, `tick()`, `os.clock()`, no
+  Roblox datatypes (`Vector3`, `CFrame`, `Color3`). That is what lets Lune run the engine headless in tests and lets Claude Code verify logic
+  without Studio. A test enforces it (`tests/isolation.luau` greps for forbidden globals).
+* **Fights are pure functions**: `Simulate(boardA, boardB, traits, items, seed) -> CombatLog`. Simulated instantly on the server, never
+  mutating player/economy state; the match applies the result afterwards. The client **replays the log**; it never simulates.
+* **Fixed 30 ticks/second inside the simulator.** Time is integer ticks, never seconds or `os.clock()`.
+* **Integer math in game rules.** Luau numbers are doubles; integers are exact up to 2^53, so keep every gameplay value an integer:
+  use `//` (floor division) and percent-of-100 math, never `/` followed by rounding in random places. Write one helper (`Fixed.lua`:
+  `PercentOf(x, p)`, `MulDiv(a, b, c)`) and use it everywhere.
+* **Deterministic.** Same seed + same inputs = same log. Our own RNG (`Engine/Rng.luau`, pure Luau, named streams like the C++ one), never
+  `Random.new` or `math.random` in rules. **Never let `pairs()` order matter** for gameplay: dictionary order in Luau is unspecified.
+  Iterate arrays with `ipairs`, or sort keys first; every sort needs a total order (tie-break on unit id).
+* **Data-driven.** Champions, abilities, traits, items, PvE are data tables. A new champion = data + generic effect primitives, **never**
+  `if champion.name == "Alesk"`. If data can't express something, add a general primitive, document it in `docs/PORTING.md`, test it.
+* **Tick phases** (same as C++): expire -> act (units only *declare* attacks / casts / moves) -> resolve (mana, effects, damage, statuses,
+  hooks, deaths) in ascending unit id. Only the resolve phase mutates HP / positions.
+* **The shared champion pool is finite.** Every copy is in exactly one place (pool, a shop slot, a roster). `VerifyPoolIntegrity()` runs
+  in tests after every action.
+* **Privacy**: gold, shop and bench go only to their owner; boards are public; a combat log goes to the fight's participants (others can ask).
+* `--!strict` at the top of every file. Types for every public function and every data shape (`Types.luau`).
+* Match the style around you. No dead code, no commented-out blocks. Add a test for every rule you add.
+
+## Roblox-specific Rules
+* Remotes live in one place (`ReplicatedStorage.Remotes`, created by the server at start). One `RemoteEvent` for commands (client->server),
+  one for messages (server->client). No `RemoteFunction` from server to client (a client can hang it).
+* Combat logs can be big: send them with a **reliable** RemoteEvent. Never an `UnreliableRemoteEvent` for game state (it drops payloads over
+  1000 bytes and never resends). Compress with the `buffer` type later only if measured size is a problem.
+* No `Humanoid` on board units (expensive, physics fights us). Units are anchored models moved by CFrame tweens on the client.
+* Physics off for everything gameplay (anchored, `CanCollide = false`, `CanQuery` only where clicks need raycasts).
+* DataStores: only in `Server/Persistence`, wrapped in `pcall`, with retries and session locking. Never save mid-match state there.
+* Monetization (later): cosmetics only (board skins, unit skins, emotes). **Never pay-to-win**: no gold, rerolls, items or units for Robux.
+
+## Auto-Memory Clause
+When we lock down a mechanic, rule or convention (a new primitive, a phase rule, a data format decision, a Roblox workaround), add it to
+**"Locked Mechanics"** below in the same change (1–2 lines each), and fix any entry the change makes wrong. Don't wait to be asked.
+When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write what's still open) in the same change.
+
+## Status (update every session)
+* Phase: **R0 — project setup: scaffold DONE (2026-12-12)**. `lune run tests`, `selene`, `stylua --check` and `rojo build` are clean. Still to do for the R0 exit:
+  the user runs `rojo serve`, connects Studio, presses Play and sees the `[W2F server]` / `[W2F client]` prints. Next: R1 (Fixed, Rng, Hex).
+
+## Locked Mechanics (living memory)
+* Board 7 columns x 4 rows per player (arena 7 x 8, "odd-r" hex offset coords, same as C++ `Hex.h`), bench 9, max 3 items per unit,
+  max level 10, board holds `level` units, 3 copies -> 2-star, 3 two-stars -> 3-star.
+* Economy starts as the C++ `GameConfig` defaults: income {2,2,3,4} then 5, interest +1 per 10 gold (cap 5), streak bonuses {2:+1, 4:+2, 5:+3},
+  passive XP 2/round, 100 starting HP.

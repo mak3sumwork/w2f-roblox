@@ -1,0 +1,76 @@
+# Porting W2F (C++) to Luau — what to take, what to leave, how
+
+The C++ repo is ~9.7k lines of engine (`server/src`), plus networking, tools, and a UE5 client. We do **not** translate it file by file.
+We take the **rules, data and architecture**, and rewrite them in idiomatic Luau with tests.
+
+## Take
+| From `../w2f` | Why |
+|---|---|
+| `W2F_GameDesignDocument.md` | the design: lore, traits, roster, items |
+| `server/data/*.json` | balanced numbers. Converted to Luau tables by `tools/convert_data` |
+| `server/docs/champions-json.md` | the data format = our data format |
+| `server/docs/game-loop.md` | stages, PvE rounds, timers, damage, streaks |
+| `server/docs/design-lock-v1.md`, `server/docs/balance.md` | locked rules + what balance found |
+| `server/include/w2f/Config.h` | every economy / timing number |
+| `server/src/Hex.cpp`, `Rng`, `CombatSimulator.cpp`, `Ability.cpp`, `Trait.cpp`, `Item.cpp` | **read for behaviour**, rewrite in Luau |
+| `server/docs/sample_fights/*.json`, `tests/golden/fights.golden` | reference fights to compare our simulator against (by outcome, see below) |
+| `server/docs/UE5-Integration.md` section 7 | the presentation contract (windup, flight, shapes) |
+
+## Leave behind (not needed on Roblox)
+* `server/net/*` (sockets, WebSocket, TCP, accounts, queue server, resume files) → Roblox gives us servers, players, remotes, DataStores.
+* `Dockerfile`, `deploy/`, `docker-compose.yml`, CI for MSVC/macOS/Windows, sanitizers, UE compat flags.
+* Binary snapshots / crash recovery (`Snapshot.cpp`): a Roblox server that dies loses its match. Acceptable for v1.
+* `tools/unreal/*`, `tools/blender/*`, `tools/mixamo/*`: UE / Blender pipelines. Roblox models are made differently (see ROADMAP R6).
+  The `.glb` blockouts in `server/docs/blockouts/` **can** be imported into Studio (3D Importer) as placeholders.
+* Protocol 1 / JSON Schemas: we design a smaller Roblox protocol (`docs/PROTOCOL.md`).
+
+## C++ → Luau translation rules
+| C++ | Luau |
+|---|---|
+| `struct` / class with methods | table + metatable (`Class.new(...)`), or plain table + module functions for data |
+| `std::vector<T>` | array `{T}`; **1-based**. Hex coords stay 0-based (`x` 0..6, `y` 0..7) to match the C++ docs and logs |
+| `std::optional<T>` | `T?` |
+| `enum class` | string literal unions in types (`"Damage" \| "Shield"`); numeric ids only where the log needs them |
+| `bool + std::string* error` / `ActionResult` | `return false, "NotEnoughGold"` (string codes, same names as C++ `ActionResult`) |
+| `int` math, `/` on ints | `//` floor division (careful: C++ `/` truncates toward zero, Luau `//` floors — differs for negatives; use `Fixed.TruncDiv` where the C++ relied on it) |
+| `uint64_t` RNG (xoshiro256**) | Luau has no 64-bit ints: implement **xoshiro128\*\*** (or PCG32) with `bit32`. Our RNG ≠ C++ RNG, so fights won't match bit-for-bit (see below) |
+| `std::map` iteration | sorted arrays or `table.sort` on keys first |
+| `unordered_map` lookup | Luau table lookup is fine; just never iterate it for gameplay order |
+| `std::unique_ptr` / references | normal tables; no ownership worries (GC) |
+
+## Will our fights match the C++ fights exactly?
+**No, and that's fine.** The RNG is different and some rounding will differ. What we check instead:
+1. **Deterministic in itself**: same seed → identical log + checksum (test).
+2. **Mechanics tests**: port the *ideas* of the C++ tests (e.g. "a shield absorbs damage before HP", "Blind makes the next attack miss",
+   "a 2-star uses the second value of every per-star list"). Use small hand-made fixtures, not the production data.
+3. **Behaviour against the reference**: for the sample fights in `../w2f/server/docs/sample_fights/`, same boards → same winner in most seeds
+   and similar fight length. A tool prints a comparison table; big differences mean a mechanic is wrong.
+4. **Balance sim**: `tools/balance` win rates per champion should look like `../w2f/server/docs/balance.md`. If a champion is wildly
+   different, our port of its ability is probably wrong.
+
+## Data conversion (`tools/convert_data.luau`, Lune)
+* Read `../w2f/server/data/{champions,traits,items,pve,mother_nature,progression}.json`.
+* Strip `//` and `/* */` comments (the files allow them), then `serde.decode("json", ...)`.
+* Convert seconds → ticks exactly like the C++ loader (`round half up`, 30 ticks/s), per-star values to `{a, b, c}`.
+* Write `src/Shared/Data/Generated/*.luau` (`return { ... }`) with a header "GENERATED — edit the source JSON or the converter".
+* Validate on load (`Data/Validate.luau`): unknown effect type, unknown trait, bad target → error with the exact path
+  (`champions[12].ability.effects[2].target`), like the C++ loader.
+* Content not supported yet by the engine is **skipped with a warning list**, not silently ignored. During the MVP the converter takes an
+  allow-list (`tools/mvp_roster.luau`) so only the MVP champions/traits/items are emitted.
+
+## Port order inside the engine (each step = tests first)
+1. `Fixed`, `Rng`, `Hex` (pure math, easiest, tests from `Hex.h` comments)
+2. `Unit` + star scaling + basic attack loop (attack speed, range, move toward target, BFS)
+3. Mana + `Damage` effect + armor/MR formula + crits
+4. `Shield`, `Heal`, `Status` (stun, armor/MR/AD/AS modifiers, Blind), `DoT`
+5. Targeting set: Self, CurrentTarget, LowestHpEnemy, HighestHpEnemy, AllEnemies, AllAllies, areas with `count`
+6. Hooks: OnBasicAttack, EveryNthAttack, OnDeath, OnAllyDeath, OnEnemyDeath
+7. `Teleport`, `Displace`, `Summon`, `Mana`
+8. Overtime (30 s regulation, then ×4 attack speed / move / mana; 120 s hard limit decides)
+9. Traits (counting distinct champions, breakpoints, scopes `AllAllies` / `TraitHolders` / `Team`)
+10. Items (stats, recipes, item hooks)
+11. Trait system v2 extras (paths, mutations, modules, plants, Najmi star dust …) — only after the MVP plays well
+
+What the production data uses most (count of effect types in `champions.json`): Status 70, Damage 55, Shield 14, Teleport 6, Heal 6,
+DoT 4, Displace 4, Summon/Mana/AllyStrike 1 each. Triggers: Mana 54, OnBasicAttack 4, EveryNthAttack 3, and one each of
+EveryInterval / OnAllyDealDamage / OnAllyDeath / OnDeath / OnEnemyDeath / OnTeamHpLoss. → Status + Damage + Shield + Mana trigger cover most champions.

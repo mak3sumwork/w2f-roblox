@@ -19,7 +19,9 @@ The roster is **`docs/design/ROSTER_V2.md`** (35 champions, 8 origins + 3 unique
 * **Before multiplayer playtests (R4): 24–28 champions**, all 5 costs, every origin at its first breakpoint at least.
 * **Full roster: all 35** (R8). Build each new primitive only when a champion that needs it enters the game.
 * **MVP traits: the 7 classes + Helios only.** Other origins need match-level systems (ROSTER_V2 "Engine work" section C) and come in R8.
-* Items: 8 base components + 8 legendaries for the MVP. No Mother Nature / gods / augments yet (R9).
+* **MVP items = the 8 components + 8 items from `docs/design/ITEMS.md` (marked MVP there):** Sayona's Casket, Fishtank, Soul's Sword, Full Kit, Final Rampart,
+  Twin Snipers, Overcharger, Pulsing Heart. Together they use every component. Combining two components that make a non-MVP item is refused (`NoRecipe`).
+  The other 28 items, the emblems, Seed/Orb, the Najmi Prototypes and the Item Remover come in R8. No Mother Nature / gods / augments yet (R9).
 
 ## R0 — Project setup (scaffold DONE 2026-12-12; open: Studio Play check by the user)
 * Create `rokit.toml` (rojo, wally, lune, selene, stylua, luau-lsp), `default.project.json` per ARCHITECTURE, `selene.toml`, `stylua.toml`,

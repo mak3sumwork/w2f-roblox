@@ -423,12 +423,12 @@ Your team gains Magic Resist.
 
 Everything below is a GENERAL primitive (data + tests), never `if champion == X`. Build each one only when a champion or trait that needs it enters the game.
 
-### A. Brand-new primitives (not in the C++ engine) — 24
+### A. Brand-new primitives (not in the C++ engine) — 26
 
 * Self-revive (OnDeath -> respawn after delay) — Bone
 * Stat per adjacent ally — Moss
 * DoT jumps on the holder's death — Rot
-* Trap (hex zone that triggers on an enemy) — Thorn
+* Hex zone (a zone on hexes that triggers on or affects units standing in it) — Thorn's traps; the Sanctuary Stone item (ITEMS.md)
 * Overheal -> shield — Fern
 * Reflect basic-attack damage — Gorse
 * Summon count grows per cast — Grave
@@ -446,6 +446,8 @@ Everything below is a GENERAL primitive (data + tests), never `if champion == X`
 * Ability cycle (next effect list each cast) — Sylva
 * Banish (temporarily remove from fight) — Nihila
 * Interruptible channel — Vega
+* Interrupt (an effect that cancels an enemy's cast or channel) — Head Shot item (ITEMS.md); Vega's channel breaks the same way
+* OnCrit hook (fires when the wearer lands a critical strike) — Head Shot, Shatterguard and Hunter's Grip items (ITEMS.md)
 * line damage that grows +25% per enemy already hit — Pyra (small)
 * buff that ends after N attacks (+50% AS for 3 attacks) — Bit (small)
 * attack-speed stack gained on every attack (Spin-Up) — Cyla (small)

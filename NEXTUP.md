@@ -5,8 +5,7 @@ Rewritten at the end of every R-session. Last updated: **end of R1 (2026-12-12),
 ## Start of session (do this in order)
 1. Read `CLAUDE.md` (rules + Locked Mechanics), this file, then `docs/ROADMAP.md` (R2 section), `docs/design/ROSTER_V2.md` (traits section) and `docs/ARCHITECTURE.md` (Shared/Match table).
 2. Run `./check.sh`. It must say `ALL CLEAN` (543 tests) before you touch anything. If it does not, fix that first.
-3. **Items:** the user is writing the item list. Look for `docs/design/ITEMS.md`, then `~/W2FROBLOX/items.md`, `~/W2FROBLOX/docs/design/ITEMS.md`, `~/W2FROBLOX/ITEMS.md`.
-   If you find none, do NOT invent items: build everything in R2 that does not need them (steps 1-5 below) and ask the user for the file before step 6.
+3. **Items are here: `docs/design/ITEMS.md`** (36 items, rules, emblems, Najmi Prototypes). MVP = the 8 components + the 8 items marked MVP. Do not build the other 28 in R2.
 4. Say in one short message what you will do this session, then do it. Commit and push after each numbered step (the user wants the repo public on their GitHub; `gh` is logged in as mak3sumwork).
 
 ## State after R1
@@ -27,7 +26,7 @@ R1 used guessed constants; the C++ game already solved the stalls I flagged. Dif
 * **Mana from damage per tick is capped** at 20 mana per unit per tick (fixes the Nyx blind-lock mana snowball). R1 has no cap. Also: no mana while locked in a cast animation (R1 gives mana during casts).
 * **Overtime:** cast animations, DoT and status durations keep their normal length while attack speed, movement and mana run x4. R1 shortens nothing but also does not distinguish; check.
 * **Hard limit (120 s) decides by: more surviving units, then more total HP, then a coin from the fight's seed. A fight always has a winner;** only a same-tick mutual wipe is a draw. R1 decides by HP only and allows a draw at equal HP.
-* **Movement:** a hex step is 15 ticks (R1 used 12). **Crit:** `critBonusPercent = 21` (check the C++ crit code for the exact meaning; R1 used 25% chance / 140%). Presentation defaults: attack windup 6 ticks, cast windup 9, ranged projectile 12 hexes/s (R1 used min(10, interval/4) and 2 ticks/hex).
+* **Movement:** a hex step is 15 ticks (R1 used 12). **Crit (decided by the user in ITEMS.md): units start with 0% crit chance and a critical strike deals +40% damage** (C++ used +21%; R1 used 25% chance / 140%). Chance then comes only from items (Gloves +15%, Full Kit, ...) and traits (Assassin). Basic attacks still roll once per attack. Presentation defaults: attack windup 6 ticks, cast windup 9, ranged projectile 12 hexes/s (R1 used min(10, interval/4) and 2 ticks/hex).
 * No-route repath backoff of 8 ticks (R1 retries every tick; fine but cheaper to match).
 Update `Engine/CombatConfig.luau`, the simulator, the tests and the golden fights together, record each change in `CLAUDE.md` Locked Mechanics and `docs/DECISIONS.md`.
 
@@ -44,7 +43,18 @@ Update `Engine/CombatConfig.luau`, the simulator, the tests and the golden fight
 5. **Traits in fights** (`Engine/Traits.luau`): count DISTINCT champions, highest breakpoint, scopes. MVP traits = Bastion, Bruiser, Duelist, Assassin, Marksman, Sorcerer, Mystic, Helios — their effects are
    written in `docs/design/ROSTER_V2.md` (Traits section). Each needs hooks the engine lacks: Bastion "doubled for the first 10 s", Duelist stacking AS, Marksman same-target stacks, Assassin ability crits +
    mana on takedown, Mystic heal/shield amp, Helios Rally (`OnTeamHpLoss`). Add each as a general primitive + test; extend `Types.Setup` with the traits data and extend the golden fights deliberately.
-6. **Items in fights** (`Engine/Items.luau`, data from the user's ITEMS.md): 8 base components + 8 legendaries (recipes, stats, max 3 per unit, simple hooks). Extend `tools/data_src` + `convert_data` + `Validate`.
+6. **Items in fights** (`Engine/Items.luau`, data from `docs/design/ITEMS.md`): the 8 components + 8 MVP items. Max 3 per unit, an item's stats = the sum of its two components, a finished item never
+   combines again, any other recipe returns `NoRecipe`. Extend `tools/data_src` (items.json) + `convert_data` + `Validate`. Component stats need new stat plumbing: Magic Resist, Armor, Attack Damage,
+   +% Attack Speed, Ability Power, crit chance, Health, and **Mana per second** (the engine has no mana regeneration yet). The 8 MVP items need these engine pieces (each a general primitive + tests):
+   * Sayona's Casket: row target (C++ `AlliesInStartLine`), start-of-combat aura.
+   * Fishtank: shield amp (+40% shields received), OnShieldBreak hook -> mana.
+   * Soul's Sword: OnEnemyDeath hook + stacking damage-amp status (+6% per enemy dead).
+   * Full Kit: ability crits, ExecuteBelow (12%), crit chance stat.
+   * Final Rampart: damage reduction while another ally is alive; "last ally alive" condition -> one-time heal + AS.
+   * Twin Snipers: EveryNthAttack second bullet at 60% (applies on-attack effects), Wound 3 s.
+   * Overcharger: +40% ability damage, +20 max mana.
+   * Pulsing Heart: EveryInterval hook (every 4 s): heal 3% max HP + 3% max HP magic damage to adjacent enemies.
+   Shared with the roster list (ROSTER_V2 "Engine work" A): Interrupt, OnCrit and the hex zone are NOT needed by the 8 MVP items, so leave them for their batches.
 7. **`Match/Bot.luau`** (economy + buy + place + equip, simplified from the C++ bot rules) and **`tools/balance`**: 8 bots, N matches, win rate per champion/trait, mean fight length.
    Run `lune run tools/balance -- --matches 200 --seed 1000`.
 * **R2 exit:** 200 bot-only matches finish with no error, pool integrity holds every action, mean fight about 15-25 s, no champion above about 65% top-4.

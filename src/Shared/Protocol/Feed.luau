@@ -80,7 +80,7 @@ function Feed.new(match: MatchManager.MatchManager, names: { [number]: string })
 			end
 		end,
 		OnPlayerDamaged = function(seat: number, damage: number, health: number)
-			notice(self, seat, { kind = "Damaged", amount = damage, health = health })
+			notice(self, seat, { kind = "Damaged", amount = damage, health = math.max(0, health) })
 		end,
 		OnPlayerEliminated = function(seat: number, placement: number)
 			notice(self, nil, { kind = "Eliminated", seat = seat, placement = placement })

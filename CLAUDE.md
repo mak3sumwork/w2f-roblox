@@ -38,8 +38,8 @@ Tools are pinned in `rokit.toml` (Rokit is the toolchain manager; install once w
 | Print a fight as text | `lune run tools/sim_fight -- --seed 7` (add `--quiet` for the summary only) |
 | Balance simulator (many bot matches, headless) | `lune run tools/balance -- --matches 200 --seed 1000` |
 
-* **A change is not done until `./check.sh` is clean** (`lune run tests`, `selene`, `stylua --check`, the type check and `rojo build`). You can run all of these yourself; you can NOT click
-  around in Studio. For anything visual, tell the user exactly what to look at in a playtest ("press Play, buy a unit, drag it onto the board:
+* **A change is not done until `./check.sh` is clean** (`lune run tests`, `selene`, `stylua --check`, the type check and `rojo build`). You can run all of these yourself, and playtest through the Studio MCP;
+  for anything you hand to the user, tell them exactly what to look at in a playtest ("press Play, buy a unit, drag it onto the board:
   the hex should light up green").
 * Do **not** commit or push unless the user asks.
 
@@ -118,11 +118,12 @@ When we lock down a mechanic, rule or convention (a new primitive, a phase rule,
 When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write what's still open) in the same change.
 
 ## Status (update every session)
-* Phase: **R2 — match rules: DONE (2026-12-12)**, 2142 checks green; 200 bot matches clean (see ROADMAP R2 for the numbers and what is open).
-  **Studio Play check PASSED (2026-12-12):** `[W2F server]` and `[W2F client]` both print "loaded 14 champions, 8 traits", so string `require` works in Roblox.
-  Studio + the Rojo plugin are installed on the user's Mac. Claude Code still cannot click in Studio: give the user exact steps (Window -> Output for logs).
-* Next: **R3 — server glue + debug client** (remotes, command router, broadcaster, match runner, lobby 1 human + 7 bots, ugly UI). See NEXTUP.md.
-* Only 4 of the 14 champions have abilities yet (Bone, Nyx, Rot, Fern); the other 10 fight with basic attacks until their primitives are built.
+* Phase: **R3 — server glue + debug client: DONE (2026-12-12).** A whole match ran in Studio Play (1 human seat + 7 bots, start to 8th place, fast-forward
+  to the end, `match_over`, new match after 15 s) with no errors. Largest combat log ~77 KB as JSON (fine, no buffer packing needed).
+* **Order (user, 2026-12-12): R5 (real board & replay) now, then R6 (look, sound, feel), then multiplayer (R4).** Multiplayer rules stay in force.
+* Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
+  Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).
+* Only 4 of the 14 champions have abilities yet (Bone, Nyx, Rot, Fern); the other 10 fight with basic attacks (R3.5 abilities batch: its place in the order is open).
   `lune run tools/convert_data` prints the full "not built yet" list.
 
 ## Locked Mechanics (living memory)
@@ -210,4 +211,7 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **Combat log extras:** `Placement.unit` (roster unit id) is copied to `UnitInfo.unit`; `log.survivors = { A, B }` counts living units at the end.
 * **require paths:** string requires. In a normal file `./X` is a sibling and `../Engine/X` a cousin; in an `init.luau` module `./X` is relative to the module's PARENT and children are `@self/X`.
   (Lune and Roblox resolve them the same way: confirmed in Studio on 2026-12-12.)
-
+* **Session (`Shared/Protocol/Session.luau`) = the server loop**, pure and tested: `Advance(dt)` -> 30 ticks/s (max 1 s backlog), bots play right after the tick that
+  opens Planning (seats ascending); `Handle(seat, raw)` = rate limit (20 burst, 20/s, extras dropped silently) -> `Validate` -> `Apply`, refusals answered with `refused`;
+  `ready` from every living human ends Planning (after the bots played); no living human = one `SkipPhase` per Advance to the end; `Leave` hands the seat to a bot.
+  Views show Health clamped at 0 (the match keeps negatives for elimination order). `Server/Lobby` only seats players (join order, extras watch as seat 0) and moves messages.

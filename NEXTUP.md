@@ -1,63 +1,54 @@
 # NEXTUP — read this first, then continue
 
-Rewritten at the end of every R-session. Last updated: **end of R2 (2026-12-12)**. Next session: **R3 — server glue + debug client (first playable in Studio)**.
+Rewritten at the end of every R-session. Last updated: **end of R3 (2026-12-12)**. Next session: **R5 — real board & replay**.
+New order (user, 2026-12-12): **R5 -> R6 (look, sound, feel) -> multiplayer (R4)**. The user plays against bots until the game feels real.
+R3.5 (abilities batch) has no place in the order yet: ask the user once where it goes.
 
 ## Start of session (do this in order)
-1. Read `CLAUDE.md` (rules + Locked Mechanics), this file, then `docs/ROADMAP.md` (R3 section) and `docs/ARCHITECTURE.md` (Server, Client, Protocol sections).
-2. `export PATH="$HOME/.rokit/bin:$PATH"` and run `./check.sh`. It must say `ALL CLEAN` (2142 checks) before you touch anything. If it does not, fix that first.
-3. The Studio Play check PASSED (2026-12-12: server and client both print "loaded 14 champions, 8 traits"; string `require` works in Roblox). Studio and
-   the Rojo plugin are installed. How the user tests: `rojo serve` in the repo + Plugins -> Rojo -> Connect in Studio (or `rojo build -o build/W2F.rbxl`
-   and Studio File -> Open from File), press Play, Mac menu bar Window -> Output for logs. Studio does NOT open files passed by `open` from the shell.
-   **Ask the user first (one message)** to confirm the
-   trait and item readings in `docs/DECISIONS.md` (2026-12-12 entries "Trait readings" and "Item readings") or say what to change.
-4. Say in one short message what you will do this session, then do it. Commit and push after each numbered step (repo is PUBLIC on purpose; `gh` is logged
-   in as mak3sumwork).
+1. Read `CLAUDE.md` (rules, **MCP safety**, Locked Mechanics), this file, `docs/ROADMAP.md` (R5 section), `docs/ARCHITECTURE.md` (Client section,
+   "Combat log -> visuals").
+2. `export PATH="$HOME/.rokit/bin:$PATH"` and run `./check.sh`. It must say `ALL CLEAN` before you touch anything.
+3. Studio: the Roblox Studio MCP is connected (place `W2F.rbxl`, a local dev file). Start `rojo serve` in the background, then click Connect in the Rojo
+   widget (`PluginGuiService["Rojo 7.7.1"]`, Enabled = true; plugin_gui_id `edit_user_RojoManagedPlugin.rbxm_Rojo 7.7.1`). If Rojo shows an error, click its
+   Okay button first. Check the sync by reading a script's Source with execute_luau (read only: never edit scripts in Studio).
+4. Blender MCP is configured (`claude mcp add -s user blender -- uvx blender-mcp`); the user opens Blender and clicks "Connect to MCP server" before use.
+5. Say in one short message what you will do this session, then do it. Commit and push after each numbered step.
 
-## State after R2 (all headless, all tested)
-* Engine: combat follows the C++ `CombatConfig` (sudden death, mana cap, 15-tick steps, limit decided by survivors -> Health -> coin, in-range retargeting).
-  Traits (7 classes + Helios) and the 8 MVP items work in fights through `Engine/Mods` (data keys, one implementation each; see docs/PORTING.md).
-  `CombatSimulator.Prepare(setup)` / `Step(sim)` / `Simulate(setup)`; the log carries `survivors`, `traits` per side, roster unit ids and items per unit.
-* Match: `Match/Config`, `SharedPool`, `Shop`, `Roster`, `PlayerState`, `MatchManager`, `Pve`, `Bot`. `MatchManager` is driven by `Tick()` (30/s) and `Try*`
-  methods and reports through listener tables (`OnPhaseChanged`, `OnCombatSimulated`, `OnPlayerDamaged`, `OnPlayerEliminated`, `OnMatchEnded`, `OnPveDrop`,
-  `OnShopChanged`, `OnIncomeGranted`, `OnLevelUp`, `OnUnitBought`, `OnUnitSold`, `OnUnitMoved`, `OnUnitMerged`, `OnItemEquipped`, `OnItemUnequipped`,
-  `OnBagItemsCombined`). Every `Try*` already validates hostile input (types, NaN, ranges, ownership, phase).
-* Data: 14 champions, 8 traits with tiers, 8 components + 8 MVP items with effects, 3 monsters + 3 stage-1 encounters with drops.
-* Balance (`lune run tools/balance -- --matches 200 --seed 1000`, ~3 min): 0 errors, integrity after 146,516 actions, no champion above 65% top 4,
-  **mean fight 30.5 s (target 15-25 s) because 10 of 14 champions have no ability yet.** Not tuned on purpose; re-measure after the ability batches.
+## Multiplayer rules stay in force during R5/R6 (user)
+All game state on the server; the client only sends requests and shows what it receives; every command validated; no shortcut that only works for 1 player
+(e.g. the camera and arena code must work for any seat, home or away, and for a spectator).
 
-## R3 plan (from ROADMAP, in this order; Roblox code cannot run here, so keep logic in Shared and test it with Lune)
-1. **`Shared/Protocol`** (pure, tested in Lune): command shapes (`buy {slot}`, `reroll`, `buy_xp`, `sell {unit}`, `move {unit, location, x, y}`,
-   `equip {unit, item}`, `unequip {unit, slot}`, `combine {a, b}`, `lock_shop {locked}`), a `Validate(command)` that rejects every malformed table, and the
-   message shapes (private state: gold, shop, bench, bag; public state: boards, HP, levels, traits; combat logs to the two fighters). Write `docs/PROTOCOL.md`.
-2. **`Shared/Protocol/Views.luau`** (pure, tested): build the private and public views of a `MatchManager` (what each player may see: privacy rule in CLAUDE.md).
-3. **Server:** `Net/CommandRouter` (rate limit per player, decode -> `Protocol.Validate` -> `Try*`, answer the result), `Net/Broadcaster` (listener -> messages,
-   private vs public), `MatchRunner` (Heartbeat accumulator -> `Tick()` 30/s, runs the bots), `Lobby` (1 human + 7 bots, start on join). Remotes: one
-   RemoteEvent each way, created by the server, reliable only.
-4. **Debug client:** flat colored hexes with name labels for board + bench, shop row, gold/level/XP, trait list, player list with HP, click-to-select /
-   click-to-place (touch too), combat replay as moving blocks + floating numbers (`Combat/Replayer` plays a log on a clock; it never simulates).
-* **R3 exit:** the user plays a whole match vs 7 bots in Studio from start to win/lose. Give them an exact play-test script (what to click, what to expect).
+## State after R3
+* Server: `Shared/Protocol/Session.luau` (the loop, tested) + `Server/Lobby.luau` (glue). Client (2D debug): `Client/App` (screen, selection, messages),
+  `Client/Arena` (2D hexes + block replay), `Client/Net`, `Client/Ui`. A whole match was played in Studio through the MCP with no errors.
+* Combat logs: up to ~870 events / ~77 KB as JSON per fight late in stage 3; no visible delay. Do not pack into `buffer` unless R5 shows a problem.
+* Known: only 4 of 14 champions have abilities, so fights are long (often into overtime) and spells are rare in the replay.
 
-## Things R3 must look at
-* The combat log is big (a late fight ~900 events): measure the payload of one log as sent; only compress (`buffer`) if it is a problem.
-* The client shows the shop as the server sends it: shops change on `OnShopChanged`, never predict a purchase.
-* Bot seats run inside `MatchRunner` right after `Tick()` (the bot acts once per Planning phase).
-* Open balance items (do not fix in R3): fight length (abilities missing), Bastion (2) at 71.6% top 4. **The user decided the order: R3, then R3.5 (abilities
-  batch for the 14 champions, see ROADMAP), then R4.** Do not start abilities in R3.
+## R5 plan (user's brief, 2026-12-12)
+1. **`Client/Board/Arena.luau`: 3D hex arena built in code** — 7 x 8 tiles (odd-r, same coords as the engine), bench slots, anchored, CanCollide off,
+   CanQuery only on tiles/slots. Keep the hex <-> world math in a PURE module (e.g. `Shared/Protocol/HexLayout.luau` or similar, no Roblox types:
+   return numbers) and test it in Lune first (round trips, neighbours = engine `Hex` neighbours, mirroring for the away side).
+2. **Fixed camera** over your half; away fights turn the view 180 degrees (same rule as the 2D client: the away player's client flips the log).
+3. **Placeholder unit models** (cost colour, name, star pips, item icons, HP/mana bars as BillboardGui). Existing art to try: `~/dev/w2f/server/docs/models/*.glb`
+   (hex tiles home/away, bench slot, arena base/floor/scenery, 6 champions). Source files go to `assets/`, imported models as `.rbxm` in `src/Assets`
+   (CLAUDE.md MCP safety). "Vex" is a renamed champion: never ship that name. Check Roblox mesh limits before importing the big arena .glb files.
+4. **Drag-and-drop with hex highlight** (valid green, invalid red; mouse AND touch; keep tap-to-select / tap-to-place too); sell by dropping on the shop.
+   The drop only sends `move`; the unit snaps back until the server's state says otherwise (no prediction).
+5. **Readable replay** (presentation contract in ARCHITECTURE): windups (`windup` ticks before impact), projectiles with `flight`, spell areas, DoT tints,
+   death fades, overtime banner. Pure helpers (event -> start tick, interpolation) tested in Lune first.
+* Keep the 2D HUD panels (shop, players, traits, bag) from `Client/App` for now; R6 redoes the UI.
+* **R5 exit:** a fight is readable: who attacks whom, when a spell lands, why a unit died. Playtest with the Studio MCP and show the user screenshots.
 
 ## Pitfalls we already hit (do not repeat)
-* `lune run tests combat` runs one file. NOT `lune run tests -- combat` (Lune passes the `--` through, and the filter then matches nothing).
-* The type checker widens string-literal unions to `string` after `if x then return x end` / `~= "Ok"` checks: return `x :: Type`. Iterating `a.b or {}`
-  needs a typed local (`local list: { number } = a.b or {}`). `{ "A", "B" }` in a `for` is `{string}`: use a typed constant (`SIDES: { Types.Side }`).
-* Selene flags shadowed names (test helpers named `a`, `b`, `first`...) and `assert` without a message. Run `./check.sh`, not just the tests.
-* `tests/init.luau` requires siblings with `@self/x`; every other test file uses `./x`. In an `init.luau` module `./X` is relative to its PARENT.
-* The isolation test greps `src/Shared` for `game`, `workspace`, `Instance`, `task.`, `Random.`, `math.random`, `tick(`, `os.clock`, `Vector3`, `CFrame`
-  — even in comments.
-* 32-bit multiplies go through `Fixed.Mul32`. Never let `pairs` order matter for gameplay; sort keys or walk arrays.
-* `Data/Generated/*` is written only by `lune run tools/convert_data` (after editing `tools/data_src/*.json`); never hand-edit.
-* Golden fights pin checksums: a rule change that moves them must be intended; then update the numbers and the Locked Mechanics.
-* In a shell, never run a bare `cat > file` without a heredoc; use `lune run ... < /dev/null` for ad-hoc scripts (and delete them).
-* A fight with 100k-Health sponges runs into overtime: sudden death then grows every hit, so check exact damage numbers before tick 900.
+* A callback that uses a local defined by the same statement (`local arena = Arena.new(..., function() arena:X() end)`) sees `nil`: declare first.
+* `stylua` may join a line that starts with `(` onto the previous `end)` (ambiguous call): use a local instead of `(expr :: T).Prop = v`.
+* Roblox chat: `StarterGui:SetCoreGuiEnabled(Chat)` does not hide TextChatService; disable `ChatWindowConfiguration` / `ChatInputBarConfiguration`.
+* `rojo serve` can crash when files move under it; check `pgrep -fl "rojo serve"` and reconnect if the Studio scripts look stale.
+* `lune run tests combat` runs one file (no `--`). Selene flags shadowed names and `assert` without a message. Run `./check.sh`, not just the tests.
+* The isolation test greps `src/Shared` for `game`, `workspace`, `Instance`, `task.`, `Random.`, `math.random`, `tick(`, `os.clock`, `Vector3`, `CFrame` — even in comments.
+* Type checker: string-literal unions widen to `string`; cast (`c.t :: string`) or use typed locals.
+* Never let `pairs` order matter for gameplay; `Data/Generated/*` only via `lune run tools/convert_data`.
 
-## End of the R3 session (do this last)
-* Update `CLAUDE.md` Status + Locked Mechanics, mark R3 DONE in `docs/ROADMAP.md`, add decisions to `docs/DECISIONS.md`, run `./check.sh`, commit, push,
-  then **rewrite this file for R3.5** (abilities batch: ROADMAP R3.5 + ROSTER_V2 "Engine work" A/B; R4 multiplayer comes after it).
+## End of the R5 session (do this last)
+* Update `CLAUDE.md` Status + Locked Mechanics, mark R5 DONE in `docs/ROADMAP.md`, add decisions to `docs/DECISIONS.md`, run `./check.sh`, commit, push,
+  then rewrite this file for R6.

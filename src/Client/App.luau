@@ -179,7 +179,8 @@ function App.Start(gui: ScreenGui)
 		end
 	end
 
-	local arena = Arena.new(boardFrame, benchFrame, function(x, y)
+	local arena: Arena.Arena
+	arena = Arena.new(boardFrame, benchFrame, function(x, y)
 		if you == nil or arena:InReplay() or y > 3 then
 			return
 		end

@@ -1,7 +1,9 @@
 # W2F Roblox — Roadmap
 
 Each phase ends with an **exit check**. Each bullet is about one Claude Code session. Don't start a phase before the previous exit check passes.
-Order chosen by the user (2026-12-12): engine → first playable vs bots → **multiplayer** → visuals → **story mode** → more content.
+Order chosen by the user (2026-12-12, changed the same day): engine → first playable vs bots → **R5 real board & replay → R6 look/sound/feel → multiplayer (R4)** → **story mode** → more content.
+Reason: the user plays against bots until the game feels real. While R5/R6 are built, the multiplayer rules stay: all state on the server, the client only sends
+requests and shows what it receives, every command validated, no shortcut that only works for one player.
 Mark phases DONE here (with the date and what's still open) in the same change that finishes them.
 
 > Honest scope note: the C++ game has 49 champions, 9+ classes, trait system v2, 55 items, Mother Nature, bots and a whole UE5 client.
@@ -55,14 +57,18 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * `tools/balance`: 8 bots, N matches, win rate per champion/trait, mean fight length.
 * **Exit:** 200 bot-only matches finish with no error, pool integrity holds every action, mean fight ~15–25 s, no champion above ~65% top-4.
 
-## R3 — Server glue + debug client (first playable in Studio)
+## R3 — Server glue + debug client (first playable in Studio) — DONE 2026-12-12
+* Done: `Shared/Protocol` (commands, Validate, Views, Feed, RateLimiter, Session) tested in Lune; `Server/Lobby` + remotes; 2D debug client (`Client/App`,
+  `Arena`, `Net`, `Ui`). Exit checked through the Studio MCP: a whole match from 1-1 to 8th place, the rest fast-forwarded, `match_over`, a new match 15 s later.
+  Clicks verified: select + place on the board, buy, refused buy (no gold), Ready; the rest of the match was played by a test driver sending the same commands.
+* Open: the user has not played a match by hand yet; R3.5's place in the new order is not decided.
 * Remotes, `CommandRouter` (validation + rate limit), `Broadcaster` (private/public), `MatchRunner` (Heartbeat accumulator), `Lobby`
   (1 human + 7 bots).
 * Ugly but complete UI: shop row, gold/level/XP, bench + board as **flat colored hexes with name labels**, trait list, player list with HP.
 * Click-to-select, click-to-place (works on touch too). Combat replay as **moving colored blocks + floating damage numbers**.
 * **Exit:** the user plays a whole match vs 7 bots in Studio from start to win/lose. No visual polish needed.
 
-## R3.5 — Abilities batch for the first 14 champions (the user's order, 2026-12-12: R3, then this, then R4)
+## R3.5 — Abilities batch for the first 14 champions (place in the order: open, the user moved R5/R6 first)
 * Build the missing engine pieces (ROSTER_V2 "Engine work" A + B, only those the first 14 need) and turn on the 10 left-out spells and the 3 left-out
   passives: Bit (dash behind the target), Mira (damage-redirect tether), Pyra (growing line pierce), Lunis (cone, opening leap + untargetable,
   kill-drop aggro), Baira (waves on the densest group), Cyla (Spin-Up stacks + form switch), Faire (damage-scaled stun, cast on death), Ravik (blink to
@@ -71,7 +77,7 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * Each piece = a general primitive + tests (never `if champion == X`); data in `tools/data_src/champions.json`; update the goldens deliberately.
 * **Exit:** `convert_data` reports nothing "not built yet" for the 14; 200 bot matches clean; mean PvP fight 15-25 s; no champion above ~65% top 4.
 
-## R4 — Multiplayer (moved up: the user wants it right after the first playable)
+## R4 — Multiplayer (moved AFTER R5 and R6 by the user, 2026-12-12: play vs bots until the game feels real)
 * Several humans in one server (Studio "Local Server" test with 2–4 players), bots fill after 30 s.
 * Disconnect = seat becomes a bot (keeps playing); reconnect within the match takes it back.
 * Start place (lobby) + `TeleportService` reserved server per match; queue for 2–8 humans.

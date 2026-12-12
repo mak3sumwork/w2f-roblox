@@ -63,7 +63,7 @@ function Views.Player(match: MatchManager.MatchManager, seat: number, name: stri
 	return {
 		seat = seat,
 		name = name,
-		health = p.health,
+		health = math.max(0, p.health), -- the match keeps negatives (they order same-round eliminations)
 		level = p.level,
 		streak = p.streak,
 		alive = p:IsAlive(),

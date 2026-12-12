@@ -51,6 +51,9 @@ local function views()
 	local public = Views.Player(m, 1, "Me")
 	Check.equal(keysOf(public :: any), table.concat(PUBLIC_KEYS, ","), "public: no gold, shop, bench or bag")
 	Check.equal(public.name, "Me", "public: the name")
+	p.health = -7
+	Check.equal(Views.Player(m, 1, "Me").health, 0, "public: Health below 0 is shown as 0")
+	p.health = 100
 	local onBoard = 0
 	for _, u in p.roster:Units() do
 		if u.location == "Board" then

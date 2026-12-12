@@ -67,3 +67,9 @@ session would otherwise have to re-think.
 * 2026-12-12 — String requires confirmed in Studio (Play: server and client load 14 champions, 8 traits). R0's open check is closed.
 * 2026-12-12 — Session order (user): R3 (first playable in Studio), then R3.5 (abilities batch for the 14 champions), then R4 (multiplayer).
 * 2026-12-12 — Interrupt (cancel an enemy cast or channel), the OnCrit hook and the hex zone are shared engine primitives: Interrupt serves Vega's channel + Head Shot, OnCrit serves Head Shot, Shatterguard and Hunter's Grip, and the hex zone serves Thorn's traps + Sanctuary Stone.
+* 2026-12-12 — New order (user): finish R3, then R5 (real board & replay), then R6 (look, sound, feel), then multiplayer (R4). Reason: the user plays against
+  bots until the game feels real. Multiplayer rules stay in force meanwhile (server state only, validated commands, no single-player shortcuts).
+* 2026-12-12 — The server loop (CommandRouter + Broadcaster + MatchRunner of ARCHITECTURE) is one pure module, `Shared/Protocol/Session.luau`, tested in Lune;
+  `Server/Lobby.luau` is only Roblox glue (players, remotes, Heartbeat). Ready from every living human ends Planning early (after the bots played);
+  with no human alive the match runs one phase per frame to its end; a human who leaves becomes a bot seat.
+* 2026-12-12 — R3 debug client is 2D (ScreenGui hexes, no 3D): tap-to-select / tap-to-place works with mouse and touch. The 3D arena comes in R5.

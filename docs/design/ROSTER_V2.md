@@ -306,7 +306,7 @@ PROSPERITY (economy): every few Selini takedowns pay 1 gold, and Selini units ga
 Members: Null (2), Xul (2), Ravik (3), Kryx (4), Nihila (5)  
 The Void's Hunger. Phaisa units gain Attack Speed and a MUTATION by role: Tank: Chitinous Shell (+200 Health, +20 Armor & MR). Fighter: Voidborn Siphon (12% Omnivamp). Assassin: Hyper-Adrenal (+15% crit chance, 10% of damage dealt as true damage). Caster: Caustic Spores (+20 AP; spells shred 15% Magic Resist for 3 s).  
 (2) +10% Attack Speed, mutations.  
-(4) +20% Attack Speed, mutations x1.5. The VOID VANGUARD joins your bench after 2 player combats (special unit; stays while you hold Phaisa 4).  
+(4) +20% Attack Speed, mutations x1.5. VYOLITH joins your bench after 2 player combats (special unit; stays while you hold Phaisa 4).  
 (5) +35% Attack Speed, mutations x2. At level 9+ the PHAISA QUEEN appears in your shop (7 gold, takes 2 board slots).  
 
 ### Coregons — Origin — (3 / 5) — 5 members
@@ -383,7 +383,7 @@ Your team gains Magic Resist.
 
 ## Special units (not in the shop pool)
 
-* **Void Vanguard** (Phaisa (4) reward): No class (special unit). Stats: Fighter role, 4-cost template, +15% max Health per player level. No Mana: every 8 s charges down the longest enemy line, 250 magic damage and a 1.25 s knock-up.
+* **Vyolith** (Phaisa (4) reward): No class (special unit). Stats: Tank role (the Bruiser stat line), 4-cost template, +15% max Health per player level. No Mana: every 8 s charges down the longest enemy line, 250 magic damage and a 1.25 s knock-up.
 * **Phaisa Queen** (Phaisa (5), level 9+, 7 gold): Takes 2 board slots. Stats: 2,200 Health, 140 AD, 80 Armor & MR, 0.85 AS. Immune to crowd control. Attacks splash 30% to adjacent enemies. Every 3rd attack spits acid at the 3 largest enemy groups: 480 magic damage, 40% Armor shred for 4 s, 1 s knock-up.
 * **Skeleton** (Grave): Summon. Health and AD from Grave's ability. Basic attacks only. Exists only for the fight.
 * **Thrall** (Lich): A dead enemy raised for your side: 40/50/70% of its max Health, its own basic attack, no ability.
@@ -417,7 +417,7 @@ Your team gains Magic Resist.
 | Yggra | Cut | Generic big root + heal. |
 | Umbra | Blind moved to the new 1-cost Nyx | A 5-cost with a 1-cost idea; Blind is better as a cheap answer. |
 | Nyx (old Phaisa cleave) | Name reused for the new Selini Nyx | Plain cleave. |
-| Briar, Vex, Talon, Astra, Rift Herald | Renamed: Gorse, Ravik, (cut), Mira, Void Vanguard | Names taken from League of Legends / Valorant. |
+| Briar, Vex, Talon, Astra, Rift Herald | Renamed: Gorse, Ravik, (cut), Mira, Vyolith | Names taken from League of Legends / Valorant. |
 
 ## Engine work this roster needs
 
@@ -473,7 +473,7 @@ Everything below is a GENERAL primitive (data + tests), never `if champion == X`
 
 * **Helios**: combat hook only: team loses 25% of starting Health → Rally (port of C++ `OnTeamHpLoss`). **Lightest origin.**
 * **Selini**: match level: path picked from the match seed; XP after combat; takedown tracker → gold; AD/AP from gold earned. Needs protocol + UI.
-* **Phaisa**: combat: mutation by role. Match level: Void Vanguard granted to the bench after 2 combats; Phaisa Queen offered in a special shop slot, takes 2 board slots. Needs protocol + UI.
+* **Phaisa**: combat: mutation by role. Match level: Vyolith granted to the bench after 2 combats; Phaisa Queen offered in a special shop slot, takes 2 board slots. Needs protocol + UI.
 * **Coregons**: combat: untargetable Lost Soul summons that echo team damage; Soul Zone (mana cost, mana regen, execute).
 * **Hexagon**: match level: module offers + pick (choice UI + protocol); combat: untargetable Invention firing modules at 8 s / 16 s.
 * **Najmi**: match level: star dust economy, prototype item offers, save to upgrade (choice UI + protocol + new items).

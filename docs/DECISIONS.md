@@ -14,10 +14,11 @@ session would otherwise have to re-think.
 * 2026-12-12 — Order: engine → playable vs bots → multiplayer → visuals → story mode → content — the user's choice; multiplayer is tested with debug visuals first.
 * 2026-12-12 — Story mode reuses the same round loop and simulator (StoryMatch), enemies are hand-built boards in data, rewards are never PvP power.
 * 2026-12-12 — Roster v2: 35 champions (8/8/7/7/5), 8 origins + Blade Brothers + Hexa, 7 classes; stats from one formula (role × cost × star) — the old roster had inconsistent stats and many copy-paste spells. Source: docs/design/ROSTER_V2.md + the W2F Roster v2 sheet.
-* 2026-12-12 — Renamed League/Valorant names: Briar -> Gorse, Vex -> Ravik (Talon already merged into it), Astra -> Mira, Rift Herald -> Void Vanguard, Cyla's Fishbones/Pow-Pow -> Rocketbox/Spin-Up.
+* 2026-12-12 — Renamed League/Valorant names: Briar -> Gorse, Vex -> Ravik (Talon already merged into it), Astra -> Mira, Rift Herald -> Void Vanguard (later Vyolith), Cyla's Fishbones/Pow-Pow -> Rocketbox/Spin-Up.
 * 2026-12-12 — Rounding: halves round UP. Health to the nearest 10, AD to the nearest whole, ability numbers >=100 to the nearest 5 and <100 to the nearest whole. Per-star values in ROSTER_V2 are stored as written; nothing recomputes them at runtime.
 * 2026-12-12 — MVP traits = the 7 classes + Helios. ROSTER_V2 engine work split into: new primitives / port from C++ / trait systems.
 * 2026-12-12 — Tests use `require("@self/...")` in `tests/init.luau` — in Lune an `init` file acts as the directory itself, so `./x` resolves beside `tests`.
 * 2026-12-12 — Tools come from the pinned `rokit.toml` (rojo 7.7.1, wally 0.3.2, lune 0.11.2, selene 0.33.0, StyLua 2.6.0, luau-lsp 1.70.1).
 * 2026-12-12 — The `w2f-roblox` repo is PUBLIC (the user wants it on their GitHub profile).
 * 2026-12-12 — First batch (R1–R3) = 14 champions: Bit, Bone, Mira, Nyx, Pyra, Rot, Fern, Lunis, Baira, Cyla, Faire, Ravik, Soul, Alesk. MVP traits = the 7 classes + Helios. The other 21 champions come in later batches (ROADMAP R8).
+* 2026-12-12 — Void Vanguard renamed Vyolith and given the Tank role stats (the Bruiser stat line) instead of Fighter; Faire stays range 2 and is described as a short-range Duelist, not melee.

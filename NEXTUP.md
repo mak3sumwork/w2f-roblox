@@ -35,7 +35,7 @@ Update `Engine/CombatConfig.luau`, the simulator, the tests and the golden fight
    streak bonuses {2:+1, 4:+2, 5:+3}, passive XP 2/round, XP table / level 1..10, shop odds per level, pool copies per cost (29/22/18/12/10 from ROSTER_V2), reroll cost 2, buy XP 4 gold for 4 XP,
    sell value, player damage by stage + per survivor, 100 starting HP, board 7x4, bench 9. Check `../w2f` C++ `Config.h` / `server/docs/game-loop.md` if that repo exists on this machine
    (now at `~/dev/w2f/server/...`). Port the numbers from there (stage/round layout, PvE rounds, `baseDamageByStage = {0,2,5,8,11,14,18}` + 1 per surviving winner unit, pool sizes, shop odds, XP table).
-2. **`Match/SharedPool.luau`** + `VerifyPoolIntegrity()` (every copy is in exactly one place: pool, a shop slot, a bench/board). Call it in tests after every action.
+2. **DONE** **`Match/SharedPool.luau`** + `VerifyPoolIntegrity()` (every copy is in exactly one place: pool, a shop slot, a bench/board). Call it in tests after every action.
 3. **`Match/Shop.luau`** (level odds, reroll, buy, tier fallback when a tier is empty) and **`Match/Roster.luau`** (bench 9, board = level, 3 copies -> 2-star, 3 two-stars -> 3-star, sell, move).
 4. **`Match/PlayerState.luau`** (gold, interest, streak, XP/level, HP) and **`Match/MatchManager.luau`**: driven by `Tick()` + `Try*` methods, reports through a listener table, knows nothing about Roblox.
    Phases Planning -> Combat -> Resolution, pairings (8 players; **odd count = ghost board, see below**), player damage by stage + survivors, elimination, PvE rounds 1-1..1-3 (`Match/Pve.luau`,

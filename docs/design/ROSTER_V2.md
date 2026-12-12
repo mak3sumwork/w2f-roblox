@@ -483,4 +483,4 @@ Everything below is a GENERAL primitive (data + tests), never `if champion == X`
 * **Omnilium / Blade Brothers / Hexa**: small: team stat aura / Sola-Lunis link / pilot (see Hexa above).
 * **Classes (all 7)**: simple: stat bonuses + one hook each (Bastion first-10 s doubling, Duelist stacking AS, Marksman same-target stacks, Assassin spell crits + Mana on takedown, Mystic heal/shield amp).
 
-**MVP traits (decided): the 7 classes + Helios only.** Every other origin waits until its system is built (ROADMAP R8).
+**MVP traits (decided): the 7 classes + Helios only.** Every other origin waits until its system is built (ROADMAP R7).

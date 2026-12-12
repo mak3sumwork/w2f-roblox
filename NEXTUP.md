@@ -1,8 +1,8 @@
 # NEXTUP — read this first, then continue
 
 Rewritten at the end of every R-session. Last updated: **end of R3 (2026-12-12)**. Next session: **R4 — real board & replay**.
-Order (user, 2026-12-12): **R4 board & replay -> R5 look, sound, feel -> R6 multiplayer** (phase table at the top of `docs/ROADMAP.md`).
-The user plays against bots until the game feels real. After R4 comes the Abilities batch ("A" in ROADMAP), then R5 (user, 2026-12-12).
+Order (user, 2026-12-12): **R4 board & replay -> R5 abilities (14) -> R6 look, sound, feel -> R7 all champions (full W2F) -> R8 gods/augments ->
+R9 multiplayer -> R10 story mode -> R11 launch** (phase table at the top of `docs/ROADMAP.md`). The full W2F game vs 7 bots comes before multiplayer.
 
 ## Start of session (do this in order)
 1. Read `CLAUDE.md` (rules, **MCP safety**, Locked Mechanics), this file, `docs/ROADMAP.md` (R4 section), `docs/ARCHITECTURE.md` (Client section,
@@ -14,7 +14,7 @@ The user plays against bots until the game feels real. After R4 comes the Abilit
 4. Blender MCP is configured (`claude mcp add -s user blender -- uvx blender-mcp`); the user opens Blender and clicks "Connect to MCP server" before use.
 5. Say in one short message what you will do this session, then do it. Commit and push after each numbered step.
 
-## Multiplayer rules stay in force during R4/R5 (user)
+## Multiplayer rules stay in force until R9 (user)
 All game state on the server; the client only sends requests and shows what it receives; every command validated; no shortcut that only works for 1 player
 (e.g. the camera and arena code must work for any seat, home or away, and for a spectator).
 
@@ -36,7 +36,7 @@ All game state on the server; the client only sends requests and shows what it r
    The drop only sends `move`; the unit snaps back until the server's state says otherwise (no prediction).
 5. **Readable replay** (presentation contract in ARCHITECTURE): windups (`windup` ticks before impact), projectiles with `flight`, spell areas, DoT tints,
    death fades, overtime banner. Pure helpers (event -> start tick, interpolation) tested in Lune first.
-* Keep the 2D HUD panels (shop, players, traits, bag) from `Client/App` for now; R5 redoes the UI.
+* Keep the 2D HUD panels (shop, players, traits, bag) from `Client/App` for now; R6 redoes the UI.
 * **R4 exit:** a fight is readable: who attacks whom, when a spell lands, why a unit died. Playtest with the Studio MCP and show the user screenshots.
 
 ## Pitfalls we already hit (do not repeat)

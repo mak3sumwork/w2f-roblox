@@ -20,7 +20,7 @@ We take the **rules, data and architecture**, and rewrite them in idiomatic Luau
 * `server/net/*` (sockets, WebSocket, TCP, accounts, queue server, resume files) → Roblox gives us servers, players, remotes, DataStores.
 * `Dockerfile`, `deploy/`, `docker-compose.yml`, CI for MSVC/macOS/Windows, sanitizers, UE compat flags.
 * Binary snapshots / crash recovery (`Snapshot.cpp`): a Roblox server that dies loses its match. Acceptable for v1.
-* `tools/unreal/*`, `tools/blender/*`, `tools/mixamo/*`: UE / Blender pipelines. Roblox models are made differently (see ROADMAP R5).
+* `tools/unreal/*`, `tools/blender/*`, `tools/mixamo/*`: UE / Blender pipelines. Roblox models are made differently (see ROADMAP R6).
   The `.glb` blockouts in `server/docs/blockouts/` **can** be imported into Studio (3D Importer) as placeholders.
 * Protocol 1 / JSON Schemas: we design a smaller Roblox protocol (`docs/PROTOCOL.md`).
 

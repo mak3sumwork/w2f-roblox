@@ -73,7 +73,7 @@ That is exactly the C++ model, and it fits Roblox well: one cheap computation, o
 `MatchManager` is driven by `Tick()` calls and `Try*` methods, and reports through a **listener** table
 (`OnUnitBought`, `OnPhaseChanged`, `OnFightResolved` …). It knows nothing about Roblox. Server glue implements the listener.
 
-### Shared/Story (story mode, ROADMAP R7)
+### Shared/Story (story mode, ROADMAP R10)
 | Module | Job |
 |---|---|
 | `Data/*.luau` | chapters, missions, enemy boards, dialogue (format in `docs/design/STORY_MODE.md`) |
@@ -91,8 +91,8 @@ Don't fork the rules.
 | `Shared/Protocol/Session.luau` | the server loop, pure and tested in Lune: tick accumulator (30/s), bots, rate limit + validate + `Try*`, ready votes, leave -> bot |
 | `Shared/Protocol/Feed.luau` + `Views.luau` | match events -> messages; who may see what (the privacy rule) |
 | `Persistence.luau` | DataStore profile (wins, top-4s, LP, owned cosmetics); later |
-| `Matchmaking.luau` | queue place → `TeleportService` reserved server per match (R6) |
-| `StoryRunner.luau` | runs a `StoryMatch` for one player; saves progress through `Persistence` (R7) |
+| `Matchmaking.luau` | queue place → `TeleportService` reserved server per match (R9) |
+| `StoryRunner.luau` | runs a `StoryMatch` for one player; saves progress through `Persistence` (R10) |
 
 ### Client
 | Module | Job |
@@ -104,7 +104,7 @@ Don't fork the rules.
 | `Board/DragDrop.luau` | mouse/touch drag: raycast hex, send `move` command; shows a *preview*, not a result |
 | `Combat/Replayer.luau` | plays a `CombatLog` on a clock: tweens, projectiles, popups, health/mana bars |
 | `UI/Shop.luau`, `UI/Traits.luau`, `UI/Players.luau`, `UI/Items.luau`, `UI/Hud.luau` | screens |
-| `UI/Dialogue.luau` | story text boxes with portraits, skip / next (R7) |
+| `UI/Dialogue.luau` | story text boxes with portraits, skip / next (R10) |
 | `Camera.luau` | fixed angled camera over your board; jump to the opponent's arena during fights |
 
 UI: start with plain Instances built in code (fast to iterate with Claude Code). Move to a UI library (React-lua / Fusion via Wally) only if the

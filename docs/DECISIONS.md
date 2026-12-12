@@ -76,3 +76,6 @@ session would otherwise have to re-think.
 * 2026-12-12 — Phases renumbered to match the build order (user): R4 = real board & replay (was R5), R5 = look, sound, feel (was R6), R6 = multiplayer (was R4);
   "R3.5" is now the unscheduled "Abilities batch". ROADMAP starts with a phase table.
 * 2026-12-12 — Order (user): R4, then the Abilities batch (A), then R5 onward; all champions come with R8.
+* 2026-12-12 — Final order (user, replaces the two entries above): R4 real board & replay, R5 abilities for the 14, R6 look/sound/feel, R7 all champions +
+  abilities + items (the full W2F game), R8 gods/augments, R9 multiplayer, R10 story mode (last), R11 launch. Reason: "the game must be W2F, with every
+  champion's ability, before multiplayer and story mode." Multiplayer rules stay in force throughout.

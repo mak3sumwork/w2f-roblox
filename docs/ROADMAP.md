@@ -6,24 +6,24 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 ## Phases at a glance (numbers = the order we build them)
 | Phase | What | Status |
 |---|---|---|
-| R0 | Project setup (Rojo, Lune, tests, CI script) | DONE 2026-12-12 |
+| R0 | Project setup (Rojo, Lune, tests, check script) | DONE 2026-12-12 |
 | R1 | Engine core: the fight simulator (headless) | DONE 2026-12-12 |
 | R2 | Match rules: shop, pool, economy, PvE, bots (headless) | DONE 2026-12-12 |
 | R3 | Server glue + 2D debug client: first playable in Studio | DONE 2026-12-12 |
 | **R4** | **Real board & replay (3D arena, camera, drag-and-drop, readable fights)** | **NEXT** |
-| A | **Abilities batch**: spells for the first 14 champions | after R4 |
-| R5 | Look, sound, feel (models, animation, VFX, SFX, real UI, mobile) | |
-| R6 | Multiplayer (several humans, reconnect, lobby + matchmaking) | |
-| R7 | Story mode (single player) | |
-| R8 | Content back in (the rest of the roster and items) | |
-| R9 | The new systems (user's redesign) | |
-| R10 | Launch | |
+| R5 | Abilities for the first 14 champions | |
+| R6 | Look, sound, feel (models, animation, VFX, SFX, real UI, mobile) | |
+| R7 | **All champions, abilities and items: the full W2F game** | |
+| R8 | The new systems (gods, augments: the user's redesign) | |
+| R9 | Multiplayer (several humans, reconnect, lobby + matchmaking) | |
+| R10 | Story mode (single player) | |
+| R11 | Launch (profiles, leaderboard, cosmetics, store page) | |
 
-Why this order (user, 2026-12-12): the user plays against bots until the game feels real, so the board, replay and feel (R4, R5) come before
-multiplayer (R6). Until then the multiplayer rules stay: all state on the server, the client only sends requests and shows what it receives,
-every command validated, no shortcut that only works for one player.
-(Renumbered 2026-12-12: the old R5/R6/R4 are now R4/R5/R6; the old "R3.5" is the Abilities batch "A", placed after R4 by the user.)
-Solo vs 7 bots is playable in Studio at every phase from R3 on; publishing (even solo vs bots, for friends) is the user's call and possible after R5.
+Why this order (user, 2026-12-12): **the game must be the full W2F game (every champion with its ability) against 7 bots before multiplayer and story
+mode.** Story mode is last, multiplayer just before it. Until multiplayer, its rules still hold: all state on the server, the client only sends requests
+and shows what it receives, every command validated, no shortcut that only works for one player.
+Solo vs 7 bots is playable in Studio at every phase from R3 on. Publishing (e.g. solo vs bots for friends) is the user's call at any point; never without asking.
+(Renumbered twice on 2026-12-12; the old numbers in commit messages before that day's end do not match this table. See DECISIONS.)
 
 > Honest scope note: the C++ game has 49 champions, 9+ classes, trait system v2, 55 items, Mother Nature, bots and a whole UE5 client.
 > Rebuilding all of that on Roblox alone is many months. The MVP below is deliberately small: **a full, fun match with 13 champions** beats a
@@ -36,13 +36,13 @@ The roster is **`docs/design/ROSTER_V2.md`** (35 champions, 8 origins + 3 unique
   Faire, Ravik, Soul, Alesk.** The allow-list for `tools/convert_data` is exactly this list. Their new primitives: Bone (self-revive),
   Rot (DoT jumps on death), Fern (overheal -> shield), Ravik (recast on kill), Alesk (taunt, shield burst), Pyra / Bit / Cyla (small ones),
   plus the C++ ports in ROSTER_V2 section B. Build each primitive when its champion enters the game.
-* **The other 21 champions** come in later batches (R8). The full roster stays `docs/design/ROSTER_V2.md`.
-* **Before multiplayer playtests (R6): 24–28 champions**, all 5 costs, every origin at its first breakpoint at least.
-* **Full roster: all 35** (R8). Build each new primitive only when a champion that needs it enters the game.
-* **MVP traits: the 7 classes + Helios only.** Other origins need match-level systems (ROSTER_V2 "Engine work" section C) and come in R8.
+* **The other 21 champions** come in later batches (R7). The full roster stays `docs/design/ROSTER_V2.md`.
+* **Before multiplayer (R9): the full roster** (the user's rule: the full W2F game first).
+* **Full roster: all 35** (R7). Build each new primitive only when a champion that needs it enters the game.
+* **MVP traits: the 7 classes + Helios only.** Other origins need match-level systems (ROSTER_V2 "Engine work" section C) and come in R7.
 * **MVP items = the 8 components + 8 items from `docs/design/ITEMS.md` (marked MVP there):** Sayona's Casket, Fishtank, Soul's Sword, Full Kit, Final Rampart,
   Twin Snipers, Overcharger, Pulsing Heart. Together they use every component. Combining two components that make a non-MVP item is refused (`NoRecipe`).
-  The other 28 items, the emblems, Seed/Orb, the Najmi Prototypes and the Item Remover come in R8. No Mother Nature / gods / augments yet (R9).
+  The other 28 items, the emblems, Seed/Orb, the Najmi Prototypes and the Item Remover come in R7. No Mother Nature / gods / augments yet (R8).
 
 ## R0 — Project setup — DONE 2026-12-12 (Studio Play check passed the same day)
 * Create `rokit.toml` (rojo, wally, lune, selene, stylua, luau-lsp), `default.project.json` per ARCHITECTURE, `selene.toml`, `stylua.toml`,
@@ -94,7 +94,7 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * Readable replay with the presentation contract: windups, projectiles with flight time, spell areas, DoT tints, death fades, overtime banner.
 * **Exit:** a fight is readable: you can tell who's attacking whom, when a spell lands, and why a unit died.
 
-## A — Abilities batch: spells for the first 14 champions (after R4; was "R3.5")
+## R5 — Abilities for the first 14 champions
 * Build the missing engine pieces (ROSTER_V2 "Engine work" A + B, only those the first 14 need) and turn on the 10 left-out spells and the 3 left-out
   passives: Bit (dash behind the target), Mira (damage-redirect tether), Pyra (growing line pierce), Lunis (cone, opening leap + untargetable,
   kill-drop aggro), Baira (waves on the densest group), Cyla (Spin-Up stacks + form switch), Faire (damage-scaled stun, cast on death), Ravik (blink to
@@ -103,7 +103,7 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * Each piece = a general primitive + tests (never `if champion == X`); data in `tools/data_src/champions.json`; update the goldens deliberately.
 * **Exit:** `convert_data` reports nothing "not built yet" for the 14; 200 bot matches clean; mean PvP fight 15-25 s; no champion above ~65% top 4.
 
-## R5 — Look, sound, feel
+## R6 — Look, sound, feel
 * Champion models: the user's own art pipeline (Blender → FBX → Studio 3D Importer, or Roblox's avatar-style rigs). Animations via
   `AnimationController` + `Animator` (not Humanoid).
 * VFX per ability type (ParticleEmitters, Beams, Trails) driven by the log; SFX (the existing CC0 set in `../w2f/server/docs/sfx/` is reusable).
@@ -111,14 +111,26 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * Mobile layout pass.
 * **Exit:** a stranger can learn to play from the screen alone in one match.
 
-## R6 — Multiplayer
+## R7 — All champions, abilities and items (the full W2F game)
+* Add champions in batches of ~8 (each batch: convert, port any missing primitive, test, balance sim). Cost 4–5 units, more traits.
+* Emblems, Seed/Orb, Item Remover, trait system v2 extras one by one (each needs its primitive + tests).
+* Includes the other origins' match-level systems (ROSTER_V2 "Engine work" C) and the other 28 items.
+* **Exit per batch:** balance sim has no extreme outlier, every ability's text matches what it does.
+* **Exit:** all 35 champions with their abilities, every trait and item in; 200 bot matches clean; the game plays like W2F vs 7 bots.
+
+## R8 — The new systems (user's redesign)
+* The user's planned **god system** and **augment system** (not TFT's carousel, not a copy of Set 17). Design doc first
+  (`docs/design/gods.md`, `docs/design/augments.md`), then data + primitives, then UI. Claude Code: **ask the user for the design; don't invent it.**
+* Mother Nature only if the new systems don't replace her.
+
+## R9 — Multiplayer
 * Several humans in one server (Studio "Local Server" test with 2–4 players), bots fill after 30 s.
 * Disconnect = seat becomes a bot (keeps playing); reconnect within the match takes it back.
 * Start place (lobby) + `TeleportService` reserved server per match; queue for 2–8 humans.
-* Uses the R4/R5 client: the point is to prove sync, privacy and anti-exploit with several real players.
+* Uses the finished client: the point is to prove sync, privacy and anti-exploit with several real players.
 * **Exit:** 4 people (friends) play one match together with no desync and no exploit through a modified client (test by firing bad commands).
 
-## R7 — Story mode (single player)
+## R10 — Story mode (single player, last)
 Design: `docs/design/STORY_MODE.md`. Claude Code: **the lore, chapters and characters come from the user** (`../w2f/W2F_GameDesignDocument.md`
 section 1 + what they write). Build the systems; don't invent the story.
 * `Shared/Story/` (pure Luau): chapter + mission data, mission rules, star ratings. A mission = a sequence of fights against **hand-built enemy
@@ -130,17 +142,7 @@ section 1 + what they write). Build the systems; don't invent the story.
 * Dialogue + cutscene-lite: portraits + text boxes between fights, camera moves on the arena. No full cinematics.
 * **Exit:** chapter 1 (5–8 missions) playable start to finish, progress survives leaving and rejoining.
 
-## R8 — Content back in
-* Add champions in batches of ~8 (each batch: convert, port any missing primitive, test, balance sim). Cost 4–5 units, more traits.
-* Emblems, Seed/Orb, Item Remover, trait system v2 extras one by one (each needs its primitive + tests).
-* **Exit per batch:** balance sim has no extreme outlier, every ability's text matches what it does.
-
-## R9 — The new systems (user's redesign)
-* The user's planned **god system** and **augment system** (not TFT's carousel, not a copy of Set 17). Design doc first
-  (`docs/design/gods.md`, `docs/design/augments.md`), then data + primitives, then UI. Claude Code: **ask the user for the design; don't invent it.**
-* Mother Nature only if the new systems don't replace her.
-
-## R10 — Launch
+## R11 — Launch
 * DataStore profiles (wins, top-4s, rank), a leaderboard, daily first-win bonus (cosmetic currency only).
 * Cosmetics shop (board skins, unit skins, emotes) — never gameplay power.
 * Thumbnail, icon, description, a 30 s trailer; private test with friends → public.

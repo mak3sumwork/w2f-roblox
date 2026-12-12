@@ -1,7 +1,7 @@
 # CLAUDE.md — W2F Roblox project memory
 
 W2F Roblox is a **port of the W2F auto battler to Roblox**, written in **Luau** and synced into Roblox Studio with **Rojo**.
-The original game lives in a separate repo, `github.com/mak3sumwork/w2f` (a C++17 deterministic server + a UE5 client). That repo is the
+The original game lives in a separate repo (cloned at `~/dev/w2f`), `github.com/mak3sumwork/w2f` (a C++17 deterministic server + a UE5 client). That repo is the
 **design and rules reference**. This repo is a new code base: we port the *ideas, rules and data*, not the C++ line by line.
 
 Clone both repos side by side so you can read the original while working:

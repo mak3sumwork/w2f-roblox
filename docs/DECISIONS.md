@@ -30,3 +30,5 @@ session would otherwise have to re-think.
 * 2026-12-12 — Deaths are processed at the end of each tick, so simultaneous kills draw and unit id never decides a trade. Statuses land after the actions declared the same tick.
 * 2026-12-12 — Generated data files are `--!nocheck` (the loose literals fight the strict type checker); the typed boundary is `Data/init` + `Validate`.
 * 2026-12-12 — Balance flag for R2: Nyx can blind-lock a whole board in overtime (mana gain x4 while shielded: ~120 casts in a stalled fight). The balance sim should look at overtime mana scaling and at Fern-only boards stalling to the hard limit.
+* 2026-12-12 — Odd player count = ghost board (a copy of another player's board). Beating the ghost hurts nobody; losing to it costs the player normal damage; the ghost's owner takes no damage and gets no result from the copy (user's call, same as C++ `game-loop.md`).
+* 2026-12-12 — R1's guessed combat constants differ from C++ `CombatConfig` (sudden death, per-tick mana-from-damage cap, 15-tick hex step, hard-limit tie-breaks). Reconciling them is R2 step 0 (see NEXTUP.md).

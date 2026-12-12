@@ -1,6 +1,6 @@
 # NEXTUP — read this first, then continue
 
-Rewritten at the end of every R-session. Last updated: **end of R1 (2026-12-12)**. Next session: **R2 — match rules (headless)**.
+Rewritten at the end of every R-session. Last updated: **end of R1 (2026-12-12), refreshed after the C++ repo was cloned**. Next session: **R2 — match rules (headless)**.
 
 ## Start of session (do this in order)
 1. Read `CLAUDE.md` (rules + Locked Mechanics), this file, then `docs/ROADMAP.md` (R2 section), `docs/design/ROSTER_V2.md` (traits section) and `docs/ARCHITECTURE.md` (Shared/Match table).
@@ -17,15 +17,29 @@ Rewritten at the end of every R-session. Last updated: **end of R1 (2026-12-12)*
 * `CombatSimulator.Simulate({ boardA, boardB, seed, champions })` is the fight function. R2 adds traits + items to that setup.
 * Open from earlier: the user's Studio Play check of R0/R1 (string `require` in Roblox is unverified). If the user reports a Studio error, that comes before R2.
 
+## C++ reference is now on this machine
+`~/dev/w2f` (cloned from github.com/mak3sumwork/w2f, read-only). Key files: `server/include/w2f/Config.h` (every number), `server/src/Config.cpp`, `server/docs/game-loop.md`,
+`server/docs/champions-json.md`, `server/docs/balance.md`, `server/docs/design-lock-v1.md`, `W2F_GameDesignDocument.md`. Read `Config.h` fully before R2 step 1.
+
+## R2 step 0: reconcile the R1 combat rules with C++ `CombatConfig` (do this first, tests + golden update)
+R1 used guessed constants; the C++ game already solved the stalls I flagged. Differences found:
+* **Sudden death (fixes the Fern-only stalls):** in overtime every heal/shield received is cut by 50%, and every hit grows +10% per whole second of overtime (after 10 s hits are doubled). R1 has neither.
+* **Mana from damage per tick is capped** at 20 mana per unit per tick (fixes the Nyx blind-lock mana snowball). R1 has no cap. Also: no mana while locked in a cast animation (R1 gives mana during casts).
+* **Overtime:** cast animations, DoT and status durations keep their normal length while attack speed, movement and mana run x4. R1 shortens nothing but also does not distinguish; check.
+* **Hard limit (120 s) decides by: more surviving units, then more total HP, then a coin from the fight's seed. A fight always has a winner;** only a same-tick mutual wipe is a draw. R1 decides by HP only and allows a draw at equal HP.
+* **Movement:** a hex step is 15 ticks (R1 used 12). **Crit:** `critBonusPercent = 21` (check the C++ crit code for the exact meaning; R1 used 25% chance / 140%). Presentation defaults: attack windup 6 ticks, cast windup 9, ranged projectile 12 hexes/s (R1 used min(10, interval/4) and 2 ticks/hex).
+* No-route repath backoff of 8 ticks (R1 retries every tick; fine but cheaper to match).
+Update `Engine/CombatConfig.luau`, the simulator, the tests and the golden fights together, record each change in `CLAUDE.md` Locked Mechanics and `docs/DECISIONS.md`.
+
 ## R2 plan (from ROADMAP, in this order, tests first, ~1 session each)
 1. **`Match/Config.luau`** — every number of the match rules in one file: phase timers (Planning 30 s, Combat, Resolution 3 s), income {2,2,3,4} then 5, interest +1 per 10 gold cap 5,
    streak bonuses {2:+1, 4:+2, 5:+3}, passive XP 2/round, XP table / level 1..10, shop odds per level, pool copies per cost (29/22/18/12/10 from ROSTER_V2), reroll cost 2, buy XP 4 gold for 4 XP,
    sell value, player damage by stage + per survivor, 100 starting HP, board 7x4, bench 9. Check `../w2f` C++ `Config.h` / `server/docs/game-loop.md` if that repo exists on this machine
-   (it did not under `~/w2f` last time; ask the user) — otherwise use the numbers in CLAUDE.md "Locked Mechanics" and ask about the rest, do not guess silently.
+   (now at `~/dev/w2f/server/...`). Port the numbers from there (stage/round layout, PvE rounds, `baseDamageByStage = {0,2,5,8,11,14,18}` + 1 per surviving winner unit, pool sizes, shop odds, XP table).
 2. **`Match/SharedPool.luau`** + `VerifyPoolIntegrity()` (every copy is in exactly one place: pool, a shop slot, a bench/board). Call it in tests after every action.
 3. **`Match/Shop.luau`** (level odds, reroll, buy, tier fallback when a tier is empty) and **`Match/Roster.luau`** (bench 9, board = level, 3 copies -> 2-star, 3 two-stars -> 3-star, sell, move).
 4. **`Match/PlayerState.luau`** (gold, interest, streak, XP/level, HP) and **`Match/MatchManager.luau`**: driven by `Tick()` + `Try*` methods, reports through a listener table, knows nothing about Roblox.
-   Phases Planning -> Combat -> Resolution, pairings (8 players, odd count = ghost/bye rule: ask the user), player damage by stage + survivors, elimination, PvE rounds 1-1..1-3 (`Match/Pve.luau`,
+   Phases Planning -> Combat -> Resolution, pairings (8 players; **odd count = ghost board, see below**), player damage by stage + survivors, elimination, PvE rounds 1-1..1-3 (`Match/Pve.luau`,
    2 monster types, drops = gold or a component). Fights call `CombatSimulator.Simulate` and apply the result afterwards.
 5. **Traits in fights** (`Engine/Traits.luau`): count DISTINCT champions, highest breakpoint, scopes. MVP traits = Bastion, Bruiser, Duelist, Assassin, Marksman, Sorcerer, Mystic, Helios — their effects are
    written in `docs/design/ROSTER_V2.md` (Traits section). Each needs hooks the engine lacks: Bastion "doubled for the first 10 s", Duelist stacking AS, Marksman same-target stacks, Assassin ability crits +
@@ -35,16 +49,20 @@ Rewritten at the end of every R-session. Last updated: **end of R1 (2026-12-12)*
    Run `lune run tools/balance -- --matches 200 --seed 1000`.
 * **R2 exit:** 200 bot-only matches finish with no error, pool integrity holds every action, mean fight about 15-25 s, no champion above about 65% top-4.
 
+## Decided by the user: ghost board (matches the C++ `game-loop.md`)
+When the number of alive players is odd, one player fights a GHOST: a copy of another player's board. If the player beats the ghost, nobody takes damage. If the player LOSES to the ghost, the player takes
+the normal damage (stage damage + surviving ghost units). The ghost's owner is never hurt by the copy, gets no win/loss result and no streak change from it (the owner still plays their own real fight).
+Draws hurt nobody. Test all of: win vs ghost, lose vs ghost, ghost owner untouched, 7 / 5 / 3 alive players.
+
 ## Things R2 must look at (found in R1)
-* **Balance flags:** Nyx can blind-lock a whole board in overtime (mana gain x4 while shielded, ~120 casts in a stalled fight); Fern-only boards stall to the 120 s hard limit. Mean fight was 22 s with no traits/items.
+* **Balance flags (step 0 should fix both):** Nyx blind-lock in overtime (mana snowball, ~120 casts); Fern-only boards stall to the 120 s hard limit. Mean fight was 22 s with no traits/items.
 * Fights between random real-roster boards were 60/59 A vs B: no side bias. Keep that true (fuzz test checks it).
 * 10 of 14 champions fight with basic attacks only. Do not build their primitives in R2 unless the user asks; the batch plan is ROSTER_V2 "Engine work" A/B/C.
 * Crits on abilities and heal/shield scaling do not exist yet (Assassin trait needs ability crits).
 
 ## Questions for the user (ask early, one message)
 * The items file (see above) and whether items have effects beyond stats in the MVP.
-* Odd player counts / eliminated players: ghost board or bye?
-* Where is the C++ repo on this machine (`~/w2f` only had `_claude_memory` and `w2f_bpy`)? Need `Config.h` and `game-loop.md` for exact economy numbers, or confirm the numbers in CLAUDE.md are enough.
+* (Answered: odd player counts use a ghost board, see above. The C++ repo is cloned at `~/dev/w2f`.)
 
 ## Pitfalls we already hit (do not repeat)
 * `tests/init.luau` requires siblings with `@self/x`; every other test file uses `./x`. In an `init.luau` module `./X` is relative to its PARENT, children are `@self/X`.

@@ -43,4 +43,6 @@ session would otherwise have to re-think.
   (C++ blinded units do not attack). Both are locked mechanics with tests; revisit only if balance asks.
 * 2026-12-12 — Crit roll draws no random number at 0% (as C++). Without items or traits a fight is fully deterministic apart from the limit coin, so the golden fights are 3 different
   boards (mixed, Fern mirror, Nyx+Fern vs Bone+Rot), not 3 seeds of one board.
+* 2026-12-12 — Match config = C++ `GameConfig` numbers, except: no X-7 PvE rounds in the MVP (`pveRoundInLaterStages = 0`, C++ 7: the boss boards need monsters with
+  primitives we do not have yet), and no Mother Nature rounds (already out of the MVP). Like C++ today, the shop is open in every round (`shopClosedOpeningRounds = 0`); the opening deals one free 1-cost unit.
 * 2026-12-12 — Interrupt (cancel an enemy cast or channel), the OnCrit hook and the hex zone are shared engine primitives: Interrupt serves Vega's channel + Head Shot, OnCrit serves Head Shot, Shatterguard and Hunter's Grip, and the hex zone serves Thorn's traps + Sanctuary Stone.

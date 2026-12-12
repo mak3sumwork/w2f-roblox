@@ -31,7 +31,7 @@ R1 used guessed constants; the C++ game already solved the stalls I flagged. Dif
 Update `Engine/CombatConfig.luau`, the simulator, the tests and the golden fights together, record each change in `CLAUDE.md` Locked Mechanics and `docs/DECISIONS.md`.
 
 ## R2 plan (from ROADMAP, in this order, tests first, ~1 session each)
-1. **`Match/Config.luau`** — every number of the match rules in one file: phase timers (Planning 30 s, Combat, Resolution 3 s), income {2,2,3,4} then 5, interest +1 per 10 gold cap 5,
+1. **DONE** **`Match/Config.luau`** — every number of the match rules in one file: phase timers (Planning 30 s, Combat, Resolution 3 s), income {2,2,3,4} then 5, interest +1 per 10 gold cap 5,
    streak bonuses {2:+1, 4:+2, 5:+3}, passive XP 2/round, XP table / level 1..10, shop odds per level, pool copies per cost (29/22/18/12/10 from ROSTER_V2), reroll cost 2, buy XP 4 gold for 4 XP,
    sell value, player damage by stage + per survivor, 100 starting HP, board 7x4, bench 9. Check `../w2f` C++ `Config.h` / `server/docs/game-loop.md` if that repo exists on this machine
    (now at `~/dev/w2f/server/...`). Port the numbers from there (stage/round layout, PvE rounds, `baseDamageByStage = {0,2,5,8,11,14,18}` + 1 per surviving winner unit, pool sizes, shop odds, XP table).

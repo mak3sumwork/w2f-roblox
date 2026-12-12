@@ -115,6 +115,8 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   max level 10, board holds `level` units, 3 copies -> 2-star, 3 two-stars -> 3-star.
 * Economy starts as the C++ `GameConfig` defaults: income {2,2,3,4} then 5, interest +1 per 10 gold (cap 5), streak bonuses {2:+1, 4:+2, 5:+3},
   passive XP 2/round, 100 starting HP.
+* **Match numbers live in `Match/Config.luau` only** (`Config.new(overrides)` = validated copy of the defaults, unknown fields are errors). Stage-round: 1-1..1-3, then 7 rounds
+  per stage (round 4 = 2-1). PvE = 1-1..1-3 (`pveRoundInLaterStages = 0` in the MVP). Player damage = `damageByStage[stage]` {0,2,5,8,11,14,18} (last repeats) + 1 per surviving winner unit.
 * Rng = xoshiro128** seeded by splitmix32; 32-bit multiplies go through `mul32` because `a * b` of two 32-bit values passes 2^53 and silently loses bits in Luau. `Rng:Stream(name)` derives an independent stream from seed + name. Tests compare against reference vectors from an independent Python implementation.
 * Hex neighbour order is fixed: E, NE, NW, W, SW, SE (odd-r). `Hex.Path` is BFS in that order, excludes the start, includes the goal, and the goal may be blocked (it is the target's hex).
 * `Fixed.TruncDiv` is C++-style integer division (toward zero); Luau `//` floors. Use `PercentOf` / `MulDiv` for percent math.

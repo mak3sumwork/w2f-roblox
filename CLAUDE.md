@@ -13,7 +13,8 @@ Clone both repos side by side so you can read the original while working:
 
 The canonical design is still `../w2f/W2F_GameDesignDocument.md`. Where Roblox forces a change, write it down in `docs/DECISIONS.md` (one line per decision).
 
-Read these before your first change: `docs/ARCHITECTURE.md`, `docs/PORTING.md`, `docs/ROADMAP.md` (what we are doing now).
+**First read `NEXTUP.md`** (what to do this session; rewritten at the end of every R-session).
+Then read these before your first change: `docs/ARCHITECTURE.md`, `docs/PORTING.md`, `docs/ROADMAP.md` (what we are doing now).
 The plan: PvP multiplayer first, then a **story mode** (`docs/design/STORY_MODE.md`). Story lore and missions come from the user — never invent them.
 
 ## Toolchain & Commands

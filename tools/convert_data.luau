@@ -181,9 +181,115 @@ for _, name in Roster.champions do
 end
 table.sort(championIds)
 
+-- Items: components as written, finished items get the sum of their components' stats.
+local itemSource = readJson("tools/data_src/items.json")
+local statNames: { string } = itemSource.stats
+local itemsById: { [number]: any } = {}
+local itemIds: { number } = {}
+local function fullStats(partial: { [string]: number }?): { [string]: number }
+	local out: { [string]: number } = {}
+	for _, stat in statNames do
+		out[stat] = (partial or {})[stat] or 0
+	end
+	for stat in partial or {} do
+		if out[stat] == nil or not table.find(statNames, stat) then
+			error(`items.json: unknown stat '{stat}'`)
+		end
+	end
+	return out
+end
+for _, c in itemSource.components do
+	itemsById[c.id] = { id = c.id, name = c.name, component = true, stats = fullStats(c.stats) }
+	table.insert(itemIds, c.id)
+end
+for _, it in itemSource.items do
+	local stats: { [string]: number } = {}
+	for _, stat in statNames do
+		stats[stat] = 0
+		for _, part in it.components do
+			local component = itemsById[part]
+			if component == nil or not component.component then
+				error(`items.json: item {it.id} lists {part}, which is not a component`)
+			end
+			stats[stat] += component.stats[stat]
+		end
+	end
+	itemsById[it.id] = { id = it.id, name = it.name, component = false, components = it.components, stats = stats }
+	table.insert(itemIds, it.id)
+end
+table.sort(itemIds)
+
+-- PvE: monsters are converted like champions (cost 0, no traits); encounters default to 1-star monsters.
+local pveSource = readJson("tools/data_src/pve.json")
+local monstersById: { [number]: any } = {}
+for _, m in pveSource.monsters do
+	monstersById[m.id] = {
+		id = m.id,
+		name = m.name,
+		cost = 0,
+		role = m.role,
+		traits = {},
+		hp = m.hp,
+		ad = m.ad,
+		armor = m.armor,
+		mr = m.mr,
+		attackSpeed = m.attackSpeed,
+		range = m.range,
+		mana = m.mana,
+		ability = if m.ability then convertAbility(m.ability) else nil,
+	}
+end
+local function dropLines(lines: { any }?): { any }?
+	if lines == nil then
+		return nil
+	end
+	local out = {}
+	for i, d in lines do
+		out[i] = {
+			type = d.type,
+			weight = d.weight or 0,
+			count = d.count or 1,
+			minGold = d.minGold,
+			maxGold = d.maxGold,
+			costs = d.costs,
+			items = d.items,
+		}
+	end
+	return out
+end
+local encountersById: { [number]: any } = {}
+local encounterIds: { number } = {}
+for _, e in pveSource.encounters do
+	local units = {}
+	for i, u in e.units do
+		units[i] = { monster = u.monster, star = u.star or 1, x = u.x, y = u.y }
+	end
+	encountersById[e.id] = {
+		id = e.id,
+		name = e.name,
+		stage = e.stage or 0,
+		round = e.round or 0,
+		units = units,
+		drops = dropLines(e.drops),
+		guaranteedDrops = dropLines(e.guaranteedDrops or {}),
+	}
+	table.insert(encounterIds, e.id)
+end
+table.sort(encounterIds)
+local defaultDrops = dropLines(pveSource.defaultDrops) :: { any }
+
 local errors = Validate.Traits(traitsByName)
-for _, e in Validate.Champions(championsById, traitsByName) do
-	table.insert(errors, e)
+for _, list in
+	{
+		Validate.Champions(championsById, traitsByName),
+		Validate.Items(itemsById),
+		Validate.Monsters(monstersById),
+		Validate.Pve(encountersById, defaultDrops, monstersById, itemsById),
+	}
+do
+	for _, e in list do
+		table.insert(errors, e)
+	end
 end
 if #errors > 0 then
 	print("DATA INVALID, nothing written:")
@@ -198,13 +304,22 @@ if not fs.isDir(OUT_DIR) then
 end
 writeModule("Champions", { ids = championIds, byId = championsById })
 writeModule("Traits", { names = traitNames, byName = traitsByName })
+writeModule("Items", { ids = itemIds, byId = itemsById })
+writeModule("Pve", {
+	monsters = monstersById,
+	encounterIds = encounterIds,
+	encounters = encountersById,
+	defaultDrops = defaultDrops,
+})
 
 local formatted = process.exec("stylua", { OUT_DIR })
 if not formatted.ok then
 	warn("stylua is not available, so the generated files are not formatted (run `stylua src`)")
 end
 
-print(`wrote {#championIds} champions and {#traitNames} traits to {OUT_DIR}`)
+print(
+	`wrote {#championIds} champions, {#traitNames} traits, {#itemIds} items and {#encounterIds} encounters to {OUT_DIR}`
+)
 if #warnings > 0 then
 	print(`{#warnings} warnings:`)
 	for _, w in warnings do

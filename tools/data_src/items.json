@@ -1,0 +1,24 @@
+{
+  "_source": "docs/design/ITEMS.md (Items v2). Ids: components 1-8 as in C++ items.json; the 36 finished items are 10-45, numbered along the recipe grid's upper triangle (Helmet row first). A finished item's stats are the sum of its components (tools/convert_data computes them). Only the MVP items are listed; any other pair is refused with NoRecipe.",
+  "stats": ["magicResist", "manaRegen", "attackDamage", "armor", "attackSpeed", "abilityPower", "critChance", "health"],
+  "components": [
+    { "id": 1, "name": "Omnilium Helmet", "stats": { "magicResist": 20 } },
+    { "id": 2, "name": "Selini's Water", "stats": { "manaRegen": 2 } },
+    { "id": 3, "name": "Coregons Sword", "stats": { "attackDamage": 15 } },
+    { "id": 4, "name": "Omnilium Vest", "stats": { "armor": 20 } },
+    { "id": 5, "name": "Phaisa's Bow", "stats": { "attackSpeed": 12 } },
+    { "id": 6, "name": "Phaisa Stick", "stats": { "abilityPower": 12 } },
+    { "id": 7, "name": "Selini's Gloves", "stats": { "critChance": 15 } },
+    { "id": 8, "name": "Omnilium Heart", "stats": { "health": 180 } }
+  ],
+  "items": [
+    { "id": 11, "name": "Sayona's Casket", "components": [1, 2] },
+    { "id": 20, "name": "Fishtank", "components": [2, 4] },
+    { "id": 25, "name": "Soul's Sword", "components": [3, 3] },
+    { "id": 29, "name": "Full Kit", "components": [3, 7] },
+    { "id": 35, "name": "Final Rampart", "components": [4, 8] },
+    { "id": 36, "name": "Twin Snipers", "components": [5, 5] },
+    { "id": 40, "name": "Overcharger", "components": [6, 6] },
+    { "id": 45, "name": "Pulsing Heart", "components": [8, 8] }
+  ]
+}

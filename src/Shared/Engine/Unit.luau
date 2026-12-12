@@ -56,12 +56,15 @@ function Unit.IsAlive(unit: Types.Unit): boolean
 	return unit.hp > 0
 end
 
+-- (base + flat bonuses) scaled by the percent statuses, never below 0.
 function Unit.Armor(unit: Types.Unit): number
-	return math.max(0, unit.armor + Statuses.Sum(unit, "Armor"))
+	local flat = unit.armor + Statuses.Sum(unit, "Armor")
+	return math.max(0, Fixed.PercentOf(flat, 100 + Statuses.Sum(unit, "ArmorPercent")))
 end
 
 function Unit.MagicResist(unit: Types.Unit): number
-	return math.max(0, unit.mr + Statuses.Sum(unit, "MagicResist"))
+	local flat = unit.mr + Statuses.Sum(unit, "MagicResist")
+	return math.max(0, Fixed.PercentOf(flat, 100 + Statuses.Sum(unit, "MagicResistPercent")))
 end
 
 function Unit.AttackDamage(unit: Types.Unit): number

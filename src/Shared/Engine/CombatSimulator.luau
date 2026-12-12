@@ -37,7 +37,9 @@ local function key(x: number, y: number): number
 	return y * Hex.WIDTH + x
 end
 
-local function buildUnits(setup: Types.Setup, sim: Types.Sim)
+-- Returns each fighter's roster unit id (Placement.unit), by fight unit id.
+local function buildUnits(setup: Types.Setup, sim: Types.Sim): { [number]: number }
+	local refs: { [number]: number } = {}
 	local function place(board: { Types.Placement }, side: Types.Side)
 		for i, p in ipairs(board) do
 			local where = `board{side}[{i}]`
@@ -49,10 +51,14 @@ local function buildUnits(setup: Types.Setup, sim: Types.Sim)
 			local unit = Unit.new(#sim.units + 1, side, def, p.star, p.x, p.y)
 			table.insert(sim.units, unit)
 			sim.grid[key(p.x, p.y)] = unit.id
+			if p.unit ~= nil then
+				refs[unit.id] = p.unit
+			end
 		end
 	end
 	place(setup.boardA, "A")
 	place(setup.boardB, "B")
+	return refs
 end
 
 local function emit(sim: Types.Sim, event: Types.Event)
@@ -301,7 +307,7 @@ function CombatSimulator.Simulate(setup: Types.Setup): Types.CombatLog
 		events = {},
 		overtime = false,
 	}
-	buildUnits(setup, sim)
+	local refs = buildUnits(setup, sim)
 
 	local infos: { Types.UnitInfo } = {}
 	for _, u in ipairs(sim.units) do
@@ -318,6 +324,7 @@ function CombatSimulator.Simulate(setup: Types.Setup): Types.CombatLog
 			mana = u.mana,
 			manaMax = u.manaMax,
 			range = u.range,
+			unit = refs[u.id],
 		})
 	end
 
@@ -341,6 +348,7 @@ function CombatSimulator.Simulate(setup: Types.Setup): Types.CombatLog
 	end
 
 	emit(sim, CombatLog.End(sim.tick, finalWinner, finalReason))
+	local aliveA, aliveB = countAlive(sim)
 	return {
 		seed = setup.seed,
 		units = infos,
@@ -348,6 +356,7 @@ function CombatSimulator.Simulate(setup: Types.Setup): Types.CombatLog
 		winner = finalWinner,
 		reason = finalReason,
 		endTick = sim.tick,
+		survivors = { A = aliveA, B = aliveB },
 		checksum = CombatLog.Checksum(setup.seed, infos, sim.events),
 	}
 end

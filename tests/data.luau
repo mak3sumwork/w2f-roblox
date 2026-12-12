@@ -5,7 +5,51 @@ local Data = require("../src/Shared/Data")
 return function()
 	Check.equal(#Data.championIds, 14, "14 champions in the first batch")
 	Check.equal(#Data.traitNames, 8, "7 classes + Helios")
-	Check.truthy(type(Data.items) == "table", "Data.items is a table")
+
+	-- Items: the 8 components + the 8 MVP items, stats = the sum of the components.
+	Check.equal(#Data.itemIds, 16, "8 components + 8 MVP items")
+	local mvp = {
+		[11] = "Sayona's Casket",
+		[20] = "Fishtank",
+		[25] = "Soul's Sword",
+		[29] = "Full Kit",
+		[35] = "Final Rampart",
+		[36] = "Twin Snipers",
+		[40] = "Overcharger",
+		[45] = "Pulsing Heart",
+	}
+	for id, name in mvp do
+		Check.equal(Data.items[id] and Data.items[id].name, name, `item {id} is {name}`)
+	end
+	for id = 1, 8 do
+		Check.truthy(Data.items[id].component, `item {id} is a component`)
+	end
+	Check.equal(Data.items[25].stats.attackDamage, 30, "Soul's Sword: +30 AD (two swords)")
+	Check.equal(Data.items[36].stats.attackSpeed, 24, "Twin Snipers: +24% AS")
+	Check.equal(Data.items[35].stats.armor, 20, "Final Rampart: +20 Armor...")
+	Check.equal(Data.items[35].stats.health, 180, "...+180 Health")
+	Check.equal(Data.items[11].stats.manaRegen, 2, "Sayona's Casket: +2 mana per second...")
+	Check.equal(Data.items[11].stats.magicResist, 20, "...+20 MR")
+	Check.equal(Data.items[45].stats.health, 360, "Pulsing Heart: +360 Health")
+	Check.equal(Data.items[29].stats.critChance, 15, "Full Kit: +15% crit")
+	Check.equal(Data.items[40].stats.abilityPower, 24, "Overcharger: +24 AP")
+	Check.equal(Data.items[20].stats.armor, 20, "Fishtank: +20 Armor")
+
+	-- PvE: three stage-1 encounters on monsters that exist.
+	Check.equal(#Data.encounterIds, 3, "three encounters (1-1, 1-2, 1-3)")
+	for i, id in Data.encounterIds do
+		local e = Data.encounters[id]
+		Check.equal(e.stage, 1, `encounter {id} is in stage 1`)
+		Check.equal(e.round, i, `encounter {id} is round {i}`)
+		for _, u in e.units do
+			Check.truthy(Data.monsters[u.monster] ~= nil, `encounter {id}: monster {u.monster} exists`)
+			Check.truthy(Data.champions[u.monster] == nil, "monsters are never champions (not in the shop or pool)")
+		end
+	end
+	Check.equal(Data.monsters[10001].name, "Gloop", "Gloop")
+	Check.equal(Data.monsters[10001].ability and Data.monsters[10001].ability.castTicks, 10, "Regrow locks 10 ticks")
+	Check.equal(Data.monsters[10002].role, nil, "Spitter has no role (as in C++)")
+	Check.equal(#Data.defaultDrops, 3, "gold, champion, item")
 
 	local previous = 0
 	local sorted = true

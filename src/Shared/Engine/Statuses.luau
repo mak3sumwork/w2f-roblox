@@ -15,6 +15,8 @@ Statuses.KINDS = {
 	AttackDamage = true,
 	Armor = true,
 	MagicResist = true,
+	ArmorPercent = true,
+	MagicResistPercent = true,
 }
 
 function Statuses.Apply(

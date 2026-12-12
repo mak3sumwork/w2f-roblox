@@ -45,4 +45,9 @@ session would otherwise have to re-think.
   boards (mixed, Fern mirror, Nyx+Fern vs Bone+Rot), not 3 seeds of one board.
 * 2026-12-12 — Match config = C++ `GameConfig` numbers, except: no X-7 PvE rounds in the MVP (`pveRoundInLaterStages = 0`, C++ 7: the boss boards need monsters with
   primitives we do not have yet), and no Mother Nature rounds (already out of the MVP). Like C++ today, the shop is open in every round (`shopClosedOpeningRounds = 0`); the opening deals one free 1-cost unit.
+* 2026-12-12 — Item ids: components 1-8 as in C++; the 36 finished items are 10-45 along the recipe grid's upper triangle (ITEMS.md order). MVP ids: 11 Sayona's Casket,
+  20 Fishtank, 25 Soul's Sword, 29 Full Kit, 35 Final Rampart, 36 Twin Snipers, 40 Overcharger, 45 Pulsing Heart.
+* 2026-12-12 — The Item Remover is not in the MVP (ITEMS.md's MVP list is components + 8 items), so the C++ 1-1 guaranteed drop of three removers is left out; Unequip stays.
+* 2026-12-12 — Stage-1 PvE ported as in C++: Gloop, Spitter, Boulder (3 monster types, not the 2 NEXTUP guessed) and their encounters and drop tables. Spitter's -20% Armor
+  needed a percent status, so ArmorPercent / MagicResistPercent were added (the roster needs them too: Autumn, the Queen, Phaisa casters).
 * 2026-12-12 — Interrupt (cancel an enemy cast or channel), the OnCrit hook and the hex zone are shared engine primitives: Interrupt serves Vega's channel + Head Shot, OnCrit serves Head Shot, Shatterguard and Hunter's Grip, and the hex zone serves Thorn's traps + Sanctuary Stone.

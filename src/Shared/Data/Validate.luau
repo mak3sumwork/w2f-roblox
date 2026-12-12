@@ -121,6 +121,8 @@ local function checkEffect(e: any, path: string, errors: { string })
 				or kind == "AttackDamage"
 				or kind == "Armor"
 				or kind == "MagicResist"
+				or kind == "ArmorPercent"
+				or kind == "MagicResistPercent"
 			if needsAmount then
 				checkValue(e.amount, `{path}.amount`, false, errors)
 			elseif e.amount ~= nil then
@@ -208,15 +210,18 @@ function Validate.Traits(traits: { [string]: Types.TraitDef }): { string }
 	return errors
 end
 
-function Validate.Champions(
-	champions: { [number]: Types.ChampionDef },
-	traits: { [string]: Types.TraitDef }
+-- Champions and monsters share one shape. Monsters (ids 10000+) have cost 0, no traits and may have no role.
+local function checkUnits(
+	defs: { [number]: Types.ChampionDef },
+	traits: { [string]: Types.TraitDef },
+	monsters: boolean
 ): { string }
 	local errors: { string } = {}
 	local names: { [string]: number } = {}
-	for _, id in sortedKeys(champions) do
-		local c: any = champions[id]
-		local path = `champions[{id}]`
+	local label = if monsters then "monsters" else "champions"
+	for _, id in sortedKeys(defs) do
+		local c: any = defs[id]
+		local path = `{label}[{id}]`
 		checkFields(c, CHAMPION_FIELDS, path, errors)
 		if c.id ~= id then
 			table.insert(errors, `{path}.id: {tostring(c.id)} does not match its key`)
@@ -228,10 +233,25 @@ function Validate.Champions(
 		else
 			names[c.name] = id
 		end
-		if not isInt(c.cost) or c.cost < 1 or c.cost > 5 then
-			table.insert(errors, `{path}.cost: must be 1 to 5`)
+		if monsters then
+			if not isInt(id) or id < 10000 then
+				table.insert(errors, `{path}.id: monster ids start at 10000`)
+			end
+			if c.cost ~= 0 then
+				table.insert(errors, `{path}.cost: monsters cost 0 (they are never sold)`)
+			end
+			if type(c.traits) == "table" and #c.traits > 0 then
+				table.insert(errors, `{path}.traits: monsters have no traits`)
+			end
+		else
+			if not isInt(id) or id >= 10000 then
+				table.insert(errors, `{path}.id: champion ids are below 10000`)
+			end
+			if not isInt(c.cost) or c.cost < 1 or c.cost > 5 then
+				table.insert(errors, `{path}.cost: must be 1 to 5`)
+			end
 		end
-		if ROLES[c.role] == nil then
+		if (c.role ~= nil or not monsters) and ROLES[c.role] == nil then
 			table.insert(errors, `{path}.role: unknown role '{tostring(c.role)}'`)
 		end
 		checkStarList(c.hp, `{path}.hp`, errors)
@@ -273,6 +293,199 @@ function Validate.Champions(
 		if c.ability ~= nil then
 			checkAbility(c.ability, `{path}.ability`, errors)
 		end
+	end
+	return errors
+end
+
+function Validate.Champions(
+	champions: { [number]: Types.ChampionDef },
+	traits: { [string]: Types.TraitDef }
+): { string }
+	return checkUnits(champions, traits, false)
+end
+
+function Validate.Monsters(monsters: { [number]: Types.ChampionDef }): { string }
+	return checkUnits(monsters, {}, true)
+end
+
+local ITEM_FIELDS = { "id", "name", "component", "components", "stats" }
+Validate.ITEM_STATS =
+	{ "magicResist", "manaRegen", "attackDamage", "armor", "attackSpeed", "abilityPower", "critChance", "health" }
+
+-- Components and finished items: unique names, every stat present and >= 0, a finished item is made of two
+-- components and its stats are exactly their sum, and no two items share a recipe.
+function Validate.Items(items: { [number]: Types.ItemDef }): { string }
+	local errors: { string } = {}
+	local names: { [string]: number } = {}
+	local recipes: { [string]: number } = {}
+	for _, id in sortedKeys(items) do
+		local item: any = items[id]
+		local path = `items[{id}]`
+		checkFields(item, ITEM_FIELDS, path, errors)
+		if item.id ~= id or not isInt(id) or id < 1 then
+			table.insert(errors, `{path}.id: must be a positive integer matching its key`)
+		end
+		if type(item.name) ~= "string" or item.name == "" then
+			table.insert(errors, `{path}.name: missing`)
+		elseif names[item.name] ~= nil then
+			table.insert(errors, `{path}.name: '{item.name}' is already used by item {names[item.name]}`)
+		else
+			names[item.name] = id
+		end
+		if type(item.stats) ~= "table" then
+			table.insert(errors, `{path}.stats: missing`)
+		else
+			checkFields(item.stats, Validate.ITEM_STATS, `{path}.stats`, errors)
+			for _, stat in Validate.ITEM_STATS do
+				local v = item.stats[stat]
+				if not isInt(v) or v < 0 then
+					table.insert(errors, `{path}.stats.{stat}: must be an integer of 0 or more`)
+				end
+			end
+		end
+		if item.component == true then
+			if item.components ~= nil then
+				table.insert(errors, `{path}.components: a component is not made of anything`)
+			end
+		elseif item.component == false then
+			local parts = item.components
+			if type(parts) ~= "table" or #parts ~= 2 then
+				table.insert(errors, `{path}.components: a finished item needs exactly 2 components`)
+			else
+				local a, b = items[parts[1]], items[parts[2]]
+				if a == nil or b == nil or not a.component or not b.component then
+					table.insert(errors, `{path}.components: both must be components`)
+				else
+					local key = `{math.min(parts[1], parts[2])}+{math.max(parts[1], parts[2])}`
+					if recipes[key] ~= nil then
+						table.insert(errors, `{path}.components: recipe {key} already makes item {recipes[key]}`)
+					end
+					recipes[key] = id
+					if type(item.stats) == "table" then
+						for _, stat in Validate.ITEM_STATS do
+							if item.stats[stat] ~= a.stats[stat] + b.stats[stat] then
+								table.insert(errors, `{path}.stats.{stat}: must be the sum of its components`)
+							end
+						end
+					end
+				end
+			end
+		else
+			table.insert(errors, `{path}.component: must be true or false`)
+		end
+	end
+	return errors
+end
+
+local DROP_FIELDS = { "type", "weight", "count", "minGold", "maxGold", "costs", "items" }
+local ENCOUNTER_FIELDS = { "id", "name", "stage", "round", "units", "drops", "guaranteedDrops" }
+
+local function checkDrops(
+	lines: any,
+	path: string,
+	items: { [number]: Types.ItemDef },
+	guaranteed: boolean,
+	errors: { string }
+)
+	if type(lines) ~= "table" then
+		table.insert(errors, `{path}: must be a list`)
+		return
+	end
+	for i, d in ipairs(lines) do
+		local at = `{path}[{i}]`
+		checkFields(d, DROP_FIELDS, at, errors)
+		if guaranteed then
+			if not isInt(d.count) or d.count < 1 then
+				table.insert(errors, `{at}.count: a guaranteed drop needs a count of 1 or more`)
+			end
+		elseif not isInt(d.weight) or d.weight < 1 then
+			table.insert(errors, `{at}.weight: needs a weight of 1 or more`)
+		end
+		if d.type == "Gold" then
+			if not isInt(d.minGold) or not isInt(d.maxGold) or d.minGold < 0 or d.maxGold < d.minGold then
+				table.insert(errors, `{at}: Gold needs 0 <= minGold <= maxGold`)
+			end
+		elseif d.type == "Champion" then
+			if type(d.costs) ~= "table" or #d.costs == 0 then
+				table.insert(errors, `{at}.costs: Champion needs at least one cost`)
+			else
+				for j, cost in ipairs(d.costs) do
+					if not isInt(cost) or cost < 1 or cost > 5 then
+						table.insert(errors, `{at}.costs[{j}]: must be 1 to 5`)
+					end
+				end
+			end
+		elseif d.type == "Item" then
+			if type(d.items) ~= "table" or #d.items == 0 then
+				table.insert(errors, `{at}.items: Item needs at least one item`)
+			else
+				for j, item in ipairs(d.items) do
+					if items[item] == nil then
+						table.insert(errors, `{at}.items[{j}]: unknown item {tostring(item)}`)
+					end
+				end
+			end
+		else
+			table.insert(errors, `{at}.type: must be Gold, Champion or Item`)
+		end
+	end
+end
+
+-- Encounters: monsters exist, boards are on the player's 7 x 4 board with no shared hex, drop lines are sound,
+-- and no two encounters claim the same stage + round.
+function Validate.Pve(
+	encounters: { [number]: Types.Encounter },
+	defaultDrops: { Types.DropLine },
+	monsters: { [number]: Types.ChampionDef },
+	items: { [number]: Types.ItemDef }
+): { string }
+	local errors: { string } = {}
+	checkDrops(defaultDrops, "defaultDrops", items, false, errors)
+	local slots: { [string]: number } = {}
+	for _, id in sortedKeys(encounters) do
+		local e: any = encounters[id]
+		local path = `encounters[{id}]`
+		checkFields(e, ENCOUNTER_FIELDS, path, errors)
+		if e.id ~= id then
+			table.insert(errors, `{path}.id: does not match its key`)
+		end
+		if type(e.name) ~= "string" or e.name == "" then
+			table.insert(errors, `{path}.name: missing`)
+		end
+		if not isInt(e.stage) or e.stage < 0 or not isInt(e.round) or e.round < 0 then
+			table.insert(errors, `{path}: stage and round must be integers of 0 (any) or more`)
+		else
+			local slot = `{e.stage}-{e.round}`
+			if slots[slot] ~= nil then
+				table.insert(errors, `{path}: stage-round {slot} is already encounter {slots[slot]}`)
+			end
+			slots[slot] = id
+		end
+		if type(e.units) ~= "table" or #e.units == 0 then
+			table.insert(errors, `{path}.units: needs at least one monster`)
+		else
+			local taken: { [number]: boolean } = {}
+			for i, u in ipairs(e.units) do
+				local at = `{path}.units[{i}]`
+				if monsters[u.monster] == nil then
+					table.insert(errors, `{at}.monster: unknown monster {tostring(u.monster)}`)
+				end
+				if not isInt(u.star) or u.star < 1 or u.star > 3 then
+					table.insert(errors, `{at}.star: must be 1, 2 or 3`)
+				end
+				if not isInt(u.x) or not isInt(u.y) or u.x < 0 or u.x > 6 or u.y < 0 or u.y > 3 then
+					table.insert(errors, `{at}: ({tostring(u.x)}, {tostring(u.y)}) is off the 7 x 4 board`)
+				elseif taken[u.y * 7 + u.x] then
+					table.insert(errors, `{at}: hex ({u.x}, {u.y}) is already taken`)
+				else
+					taken[u.y * 7 + u.x] = true
+				end
+			end
+		end
+		if e.drops ~= nil then
+			checkDrops(e.drops, `{path}.drops`, items, false, errors)
+		end
+		checkDrops(e.guaranteedDrops, `{path}.guaranteedDrops`, items, true, errors)
 	end
 	return errors
 end

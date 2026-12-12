@@ -42,6 +42,8 @@ export type Merge = {
 
 export type Combination = { first: number, second: number, result: number }
 
+local Items = require("../Engine/Items")
+
 export type Move = {
 	unit: number,
 	fromLocation: Location,
@@ -54,9 +56,6 @@ export type Move = {
 
 export type AddResult = { unit: Unit, placed: boolean, merges: { Merge } }
 
--- `combine(onUnit, added)` returns the item two items make, or nil when they do not combine.
-export type Combine = (number, number) -> number?
-
 type Fields = {
 	owner: number,
 	benchSlots: number,
@@ -68,7 +67,7 @@ type Fields = {
 	units: { Unit },
 	bench: { [number]: number }, -- slot -> unit id
 	board: { [number]: number }, -- y * columns + x -> unit id
-	combine: Combine?,
+	rules: Items.Rules?,
 }
 
 export type Options = {
@@ -77,7 +76,7 @@ export type Options = {
 	columns: number,
 	rows: number,
 	maxItems: number,
-	combine: Combine?,
+	rules: Items.Rules?, -- nil: items only take slots, nothing combines
 }
 
 local MAX_STAR = 3
@@ -100,7 +99,7 @@ function Roster.new(options: Options): Roster
 		units = {},
 		bench = {},
 		board = {},
-		combine = options.combine,
+		rules = options.rules,
 	}
 	return setmetatable(self, Roster)
 end
@@ -237,24 +236,28 @@ local function rank(u: Unit, placed: boolean): (number, number, number)
 	return 1, 0, u.x
 end
 
--- Puts an item on a unit: combines with an item it holds (both consumed, the result takes the partner's slot; works even
--- at the item limit), else takes a free slot. Returns false if neither is possible.
-local function placeItem(self: Roster, u: Unit, item: number): (boolean, Combination?)
-	local combine = self.combine
-	if combine then
+-- Puts an item on a unit. A component combines with the FIRST component the unit holds (both are consumed, the result
+-- takes the partner's slot; this works even at the item limit); if that pair has no recipe the answer is NoRecipe and
+-- nothing changes. Anything else takes a free slot (ItemsFull when there is none).
+local function placeItem(self: Roster, u: Unit, item: number): (Result, Combination?)
+	local rules = self.rules
+	if rules and rules.isComponent(item) then
 		for i, held in u.items do
-			local made = combine(held, item)
-			if made ~= nil then
+			if rules.isComponent(held) then
+				local made = rules.recipe(held, item)
+				if made == nil then
+					return "NoRecipe", nil
+				end
 				u.items[i] = made
-				return true, { first = held, second = item, result = made }
+				return "Ok", { first = held, second = item, result = made }
 			end
 		end
 	end
 	if #u.items < self.maxItems then
 		table.insert(u.items, item)
-		return true, nil
+		return "Ok", nil
 	end
-	return false, nil
+	return "ItemsFull", nil
 end
 
 -- ---- Mutations ----
@@ -305,8 +308,8 @@ local function mergeOnce(self: Roster, champion: number, pending: Unit?): Merge?
 			local merge: Merge =
 				{ upgraded = survivor, consumed = consumed, fromStar = star, overflowItems = {}, combinations = {} }
 			for _, item in carried do
-				local ok, combo = placeItem(self, survivor, item)
-				if not ok then
+				local result, combo = placeItem(self, survivor, item)
+				if result ~= "Ok" then
 					table.insert(merge.overflowItems, item)
 				elseif combo then
 					table.insert(merge.combinations, combo)
@@ -399,11 +402,7 @@ function Roster.Equip(self: Roster, id: number, item: number): (Result, Combinat
 	if u == nil then
 		return "InvalidUnit", nil
 	end
-	local ok, combo = placeItem(self, u, item)
-	if not ok then
-		return "ItemsFull", nil
-	end
-	return "Ok", combo
+	return placeItem(self, u, item)
 end
 
 -- Takes the item in `slot` (1-based) off the unit; later items move up one slot.

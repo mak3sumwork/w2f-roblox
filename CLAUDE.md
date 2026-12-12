@@ -145,7 +145,7 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **Ability scaling:** magic ability damage and DoT totals scale with AP (everyone has 100). Physical ability damage scales with `current AD / star base AD` (1.0 until AD buffs exist).
   Heals and shields do not scale yet.
 * **Statuses:** active while `tick < expires`; same kind + key refreshes instead of stacking, different keys stack. Stun = no acting, Root = no moving, Blind = attacks miss,
-  Wound = heals reduced by `amount`% (strongest wins), AttackSpeed / AttackDamage = percent, Armor / MagicResist = flat. A status lands the tick AFTER actions already declared that tick.
+  Wound = heals reduced by `amount`% (strongest wins), AttackSpeed / AttackDamage = percent, Armor / MagicResist = flat, ArmorPercent / MagicResistPercent = percent of (base + flat). A status lands the tick AFTER actions already declared that tick.
 * **DoT:** pays out every 30 ticks, the total split evenly, the remainder on the last payout. Same source + ability refreshes (replaces) the old one. Resolved before the tick's declarations.
 * **Time:** a hex step takes 15 ticks. Overtime starts at tick 900 (30 s): attack speed, movement and mana regeneration x4 (running attack / move timers are shortened at once);
   cast locks, DoTs and statuses keep their length. **Sudden death** in overtime: every hit grows +10% per whole second of overtime (before mitigation), every heal and shield
@@ -157,6 +157,12 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   Traits and items join the setup in R2. Unit ids are 1..n, side A first.
 * **Data pipeline:** `tools/data_src/*.json` (seconds, per-star lists as written in ROSTER_V2) -> `tools/convert_data` (allow-list, seconds -> ticks, drops non-MVP traits with a warning)
   -> `Data/Generated/*.luau` (`--!nocheck` on purpose) -> `Data/init.luau` runs `Validate` on every load and errors with exact paths. Ability seconds fields: `cast`, effect `duration`.
+* **Items data:** `tools/data_src/items.json` -> `Data.items` (by id). Components 1..8 (C++ ids); finished items 10..45 numbered along the recipe grid's upper triangle
+  (Helmet row first); only the 8 MVP items exist. Finished stats = sum of the components (converter computes, Validate checks). `Engine/Items.Rules` = isComponent + recipe.
+  Equip: a component combines with the FIRST component the unit holds; no recipe = `NoRecipe`, nothing changes. Unequip is allowed (as in C++).
+* **PvE data:** `tools/data_src/pve.json` -> `Data.monsters` (ids 10000+, cost 0, no traits, role optional), `Data.encounters` (stage/round, 0 = any; player-board coords),
+  `Data.defaultDrops`. Drop line = Gold (min..max) | Champion (costs, from the pool) | Item (items); guaranteed lines pay `count` times.
+* **Combat log extras:** `Placement.unit` (roster unit id) is copied to `UnitInfo.unit`; `log.survivors = { A, B }` counts living units at the end.
 * **require paths:** string requires. In a normal file `./X` is a sibling and `../Engine/X` a cousin; in an `init.luau` module `./X` is relative to the module's PARENT and children are `@self/X`.
   (This is how Lune resolves them; Roblox follows the same Luau rule, to be confirmed in the Studio Play check.)
 

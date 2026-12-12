@@ -3,6 +3,8 @@
 
 local Types = require("./Engine/Types")
 local Champions = require("@self/Generated/Champions")
+local Items = require("@self/Generated/Items")
+local Pve = require("@self/Generated/Pve")
 local Traits = require("@self/Generated/Traits")
 local Validate = require("@self/Validate")
 
@@ -11,16 +13,34 @@ export type Data = {
 	championIds: { number },
 	traits: { [string]: Types.TraitDef },
 	traitNames: { string },
-	items: { [string]: any },
+	items: { [number]: Types.ItemDef },
+	itemIds: { number },
+	monsters: { [number]: Types.ChampionDef },
+	encounters: { [number]: Types.Encounter },
+	encounterIds: { number },
+	defaultDrops: { Types.DropLine },
 }
 
 -- Generated literals are typed loosely (strings, not unions); Validate is what proves they match the types.
 local championsById: { [number]: Types.ChampionDef } = Champions.byId :: any
 local traitsByName: { [string]: Types.TraitDef } = Traits.byName :: any
+local itemsById: { [number]: Types.ItemDef } = Items.byId :: any
+local monstersById: { [number]: Types.ChampionDef } = Pve.monsters :: any
+local encountersById: { [number]: Types.Encounter } = Pve.encounters :: any
+local defaultDrops: { Types.DropLine } = Pve.defaultDrops :: any
 
 local errors = Validate.Traits(traitsByName)
-for _, e in Validate.Champions(championsById, traitsByName) do
-	table.insert(errors, e)
+for _, list in
+	{
+		Validate.Champions(championsById, traitsByName),
+		Validate.Items(itemsById),
+		Validate.Monsters(monstersById),
+		Validate.Pve(encountersById, defaultDrops, monstersById, itemsById),
+	}
+do
+	for _, e in list do
+		table.insert(errors, e)
+	end
 end
 if #errors > 0 then
 	error("Invalid rules data:\n  " .. table.concat(errors, "\n  "))
@@ -31,7 +51,12 @@ local data: Data = {
 	championIds = Champions.ids,
 	traits = traitsByName,
 	traitNames = Traits.names,
-	items = {},
+	items = itemsById,
+	itemIds = Items.ids,
+	monsters = monstersById,
+	encounters = encountersById,
+	encounterIds = Pve.encounterIds,
+	defaultDrops = defaultDrops,
 }
 
 return data

@@ -25,11 +25,22 @@ export type TargetSpec = { kind: TargetKind, count: number? }
 
 export type EffectType = "Damage" | "Shield" | "Heal" | "Status" | "DoT"
 
-export type StatusKind = "Stun" | "Root" | "Blind" | "Wound" | "AttackSpeed" | "AttackDamage" | "Armor" | "MagicResist"
+export type StatusKind =
+	"Stun"
+	| "Root"
+	| "Blind"
+	| "Wound"
+	| "AttackSpeed"
+	| "AttackDamage"
+	| "Armor"
+	| "MagicResist"
+	| "ArmorPercent"
+	| "MagicResistPercent"
 
 -- Fields by effect type:
 --   Damage: damageType, amount          Shield: amount, duration (ticks)     Heal: amount
---   Status: status, duration (ticks), amount (Wound: percent; AttackSpeed / AttackDamage: percent; Armor / MagicResist: flat)
+--   Status: status, duration (ticks), amount (Wound, AttackSpeed, AttackDamage, ArmorPercent, MagicResistPercent: percent;
+--           Armor / MagicResist: flat)
 --   DoT:    damageType, amount (total), duration (ticks), visual
 export type Effect = {
 	type: EffectType,
@@ -52,7 +63,7 @@ export type ChampionDef = {
 	id: number,
 	name: string,
 	cost: number,
-	role: Role,
+	role: Role?, -- nil only for monsters
 	traits: { string },
 	hp: { number },
 	ad: { number },
@@ -71,7 +82,52 @@ export type TraitDef = {
 	members: { string },
 }
 
-export type Placement = { champion: number, star: number, x: number, y: number }
+-- What an item adds to its holder. Every field is present (0 when the item gives none of it).
+export type ItemStats = {
+	magicResist: number,
+	manaRegen: number, -- mana per second
+	attackDamage: number, -- flat
+	armor: number,
+	attackSpeed: number, -- percent
+	abilityPower: number, -- added to AP (everyone starts at 100)
+	critChance: number, -- percent
+	health: number,
+}
+
+export type ItemDef = {
+	id: number,
+	name: string,
+	component: boolean, -- a component combines with another component; a finished item never combines again
+	components: { number }?, -- finished items: the two components it is made of
+	stats: ItemStats,
+}
+
+-- A drop-table line. Gold pays minGold..maxGold, Champion draws a copy of one of `costs` from the pool, Item one of `items`.
+export type DropLine = {
+	type: "Gold" | "Champion" | "Item",
+	weight: number, -- random drops pick a line by weight; guaranteed drops ignore it
+	count: number, -- guaranteed drops pay the line this many times
+	minGold: number?,
+	maxGold: number?,
+	costs: { number }?,
+	items: { number }?,
+}
+
+export type MonsterPlacement = { monster: number, star: number, x: number, y: number }
+
+export type Encounter = {
+	id: number,
+	name: string,
+	stage: number, -- 0 = any stage
+	round: number, -- round within the stage, 0 = any
+	units: { MonsterPlacement }, -- the player's board coordinates (x 0..6, y 0..3, y = 3 the front row)
+	drops: { DropLine }?, -- nil = the default drop table
+	guaranteedDrops: { DropLine },
+}
+
+-- `unit` is the owner's roster unit id (nil for monsters and test boards); it is copied to the log so a viewer can
+-- tell which roster unit is which fighter.
+export type Placement = { champion: number, star: number, x: number, y: number, unit: number? }
 
 export type Setup = {
 	boardA: { Placement },
@@ -145,6 +201,7 @@ export type UnitInfo = {
 	mana: number,
 	manaMax: number,
 	range: number,
+	unit: number?, -- the owner's roster unit id (Placement.unit)
 }
 
 export type CombatLog = {
@@ -154,6 +211,7 @@ export type CombatLog = {
 	winner: "A" | "B" | "Draw",
 	reason: "Wipe" | "Limit",
 	endTick: number,
+	survivors: { A: number, B: number }, -- units alive at the end, per side (player damage counts the winner's)
 	checksum: number,
 }
 

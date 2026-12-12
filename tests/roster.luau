@@ -1,9 +1,10 @@
 --!strict
 local Check = require("./check")
+local Items = require("../src/Shared/Engine/Items")
 local Roster = require("../src/Shared/Match/Roster")
 
-local function new(combine: Roster.Combine?): Roster.Roster
-	return Roster.new({ owner = 1, benchSlots = 9, columns = 7, rows = 4, maxItems = 3, combine = combine })
+local function new(rules: Items.Rules?): Roster.Roster
+	return Roster.new({ owner = 1, benchSlots = 9, columns = 7, rows = 4, maxItems = 3, rules = rules })
 end
 
 local function clean(r: Roster.Roster, label: string)
@@ -126,13 +127,20 @@ return function()
 	clean(r, "after remove")
 
 	-- Items: 3 slots; combining with a held item works even at the limit; merges carry items to the survivor.
-	local function combine(held: number, added: number): number?
-		if held <= 8 and added <= 8 then
-			return 100 + math.min(held, added) * 10 + math.max(held, added)
-		end
-		return nil
-	end
-	r = new(combine)
+	-- Test rules: components 1..8; every pair makes 100 + low * 10 + high, except 7 + 8 (no recipe yet).
+	local rules: Items.Rules = {
+		isComponent = function(id: number): boolean
+			return id >= 1 and id <= 8
+		end,
+		recipe = function(x: number, y: number): number?
+			local low, high = math.min(x, y), math.max(x, y)
+			if low == 7 and high == 8 then
+				return nil
+			end
+			return 100 + low * 10 + high
+		end,
+	}
+	r = new(rules)
 	local holder = (r:Add(50, 1) :: Roster.AddResult).unit
 	Check.equal((r:Equip(holder.id, 101)), "Ok", "a finished item takes a slot")
 	Check.equal((r:Equip(holder.id, 102)), "Ok", "a second")
@@ -151,6 +159,17 @@ return function()
 	Check.equal((r:Unequip(holder.id, 3)), "InvalidSlot", "an empty slot")
 	Check.equal((r:Equip(999, 1)), "InvalidUnit", "equip on an unknown unit")
 
+	-- A component meets the FIRST component the unit holds; a pair with no recipe is refused and changes nothing.
+	local picky = new(rules)
+	local p1 = (picky:Add(70, 1) :: Roster.AddResult).unit
+	picky:Equip(p1.id, 7)
+	picky:Equip(p1.id, 101)
+	Check.equal((picky:Equip(p1.id, 8)), "NoRecipe", "7 + 8 has no recipe")
+	Check.equal(#(picky:Find(p1.id) :: Roster.Unit).items, 2, "...and nothing was added")
+	Check.equal((picky:Equip(p1.id, 3)), "Ok", "3 combines with the held 7")
+	Check.equal((picky:Find(p1.id) :: Roster.Unit).items[1], 137, "into 137, in the 7's slot")
+	Check.equal((picky:Equip(p1.id, 8)), "Ok", "with no component left, 8 takes a free slot")
+
 	local c2 = (r:Add(50, 1) :: Roster.AddResult).unit
 	r:Equip(c2.id, 1)
 	r:Equip(c2.id, 106)
@@ -166,7 +185,7 @@ return function()
 	Check.equal(mergeWithItems.overflowItems[1], 106, "the carried finished item")
 
 	-- A carried component combines with a component the survivor holds.
-	r = new(combine)
+	r = new(rules)
 	local s1 = (r:Add(60, 1) :: Roster.AddResult).unit
 	local s2 = (r:Add(60, 1) :: Roster.AddResult).unit
 	r:Equip(s1.id, 2)

@@ -1,11 +1,11 @@
 # NEXTUP — read this first, then continue
 
-Rewritten at the end of every R-session. Last updated: **end of R3 (2026-12-12)**. Next session: **R5 — real board & replay**.
-New order (user, 2026-12-12): **R5 -> R6 (look, sound, feel) -> multiplayer (R4)**. The user plays against bots until the game feels real.
-R3.5 (abilities batch) has no place in the order yet: ask the user once where it goes.
+Rewritten at the end of every R-session. Last updated: **end of R3 (2026-12-12)**. Next session: **R4 — real board & replay**.
+Order (user, 2026-12-12): **R4 board & replay -> R5 look, sound, feel -> R6 multiplayer** (phase table at the top of `docs/ROADMAP.md`).
+The user plays against bots until the game feels real. The "Abilities batch" is not scheduled: ask the user once when it goes.
 
 ## Start of session (do this in order)
-1. Read `CLAUDE.md` (rules, **MCP safety**, Locked Mechanics), this file, `docs/ROADMAP.md` (R5 section), `docs/ARCHITECTURE.md` (Client section,
+1. Read `CLAUDE.md` (rules, **MCP safety**, Locked Mechanics), this file, `docs/ROADMAP.md` (R4 section), `docs/ARCHITECTURE.md` (Client section,
    "Combat log -> visuals").
 2. `export PATH="$HOME/.rokit/bin:$PATH"` and run `./check.sh`. It must say `ALL CLEAN` before you touch anything.
 3. Studio: the Roblox Studio MCP is connected (place `W2F.rbxl`, a local dev file). Start `rojo serve` in the background, then click Connect in the Rojo
@@ -14,17 +14,17 @@ R3.5 (abilities batch) has no place in the order yet: ask the user once where it
 4. Blender MCP is configured (`claude mcp add -s user blender -- uvx blender-mcp`); the user opens Blender and clicks "Connect to MCP server" before use.
 5. Say in one short message what you will do this session, then do it. Commit and push after each numbered step.
 
-## Multiplayer rules stay in force during R5/R6 (user)
+## Multiplayer rules stay in force during R4/R5 (user)
 All game state on the server; the client only sends requests and shows what it receives; every command validated; no shortcut that only works for 1 player
 (e.g. the camera and arena code must work for any seat, home or away, and for a spectator).
 
 ## State after R3
 * Server: `Shared/Protocol/Session.luau` (the loop, tested) + `Server/Lobby.luau` (glue). Client (2D debug): `Client/App` (screen, selection, messages),
   `Client/Arena` (2D hexes + block replay), `Client/Net`, `Client/Ui`. A whole match was played in Studio through the MCP with no errors.
-* Combat logs: up to ~870 events / ~77 KB as JSON per fight late in stage 3; no visible delay. Do not pack into `buffer` unless R5 shows a problem.
+* Combat logs: up to ~870 events / ~77 KB as JSON per fight late in stage 3; no visible delay. Do not pack into `buffer` unless R4 shows a problem.
 * Known: only 4 of 14 champions have abilities, so fights are long (often into overtime) and spells are rare in the replay.
 
-## R5 plan (user's brief, 2026-12-12)
+## R4 plan (user's brief, 2026-12-12)
 1. **`Client/Board/Arena.luau`: 3D hex arena built in code** — 7 x 8 tiles (odd-r, same coords as the engine), bench slots, anchored, CanCollide off,
    CanQuery only on tiles/slots. Keep the hex <-> world math in a PURE module (e.g. `Shared/Protocol/HexLayout.luau` or similar, no Roblox types:
    return numbers) and test it in Lune first (round trips, neighbours = engine `Hex` neighbours, mirroring for the away side).
@@ -36,8 +36,8 @@ All game state on the server; the client only sends requests and shows what it r
    The drop only sends `move`; the unit snaps back until the server's state says otherwise (no prediction).
 5. **Readable replay** (presentation contract in ARCHITECTURE): windups (`windup` ticks before impact), projectiles with `flight`, spell areas, DoT tints,
    death fades, overtime banner. Pure helpers (event -> start tick, interpolation) tested in Lune first.
-* Keep the 2D HUD panels (shop, players, traits, bag) from `Client/App` for now; R6 redoes the UI.
-* **R5 exit:** a fight is readable: who attacks whom, when a spell lands, why a unit died. Playtest with the Studio MCP and show the user screenshots.
+* Keep the 2D HUD panels (shop, players, traits, bag) from `Client/App` for now; R5 redoes the UI.
+* **R4 exit:** a fight is readable: who attacks whom, when a spell lands, why a unit died. Playtest with the Studio MCP and show the user screenshots.
 
 ## Pitfalls we already hit (do not repeat)
 * A callback that uses a local defined by the same statement (`local arena = Arena.new(..., function() arena:X() end)`) sees `nil`: declare first.
@@ -49,6 +49,6 @@ All game state on the server; the client only sends requests and shows what it r
 * Type checker: string-literal unions widen to `string`; cast (`c.t :: string`) or use typed locals.
 * Never let `pairs` order matter for gameplay; `Data/Generated/*` only via `lune run tools/convert_data`.
 
-## End of the R5 session (do this last)
-* Update `CLAUDE.md` Status + Locked Mechanics, mark R5 DONE in `docs/ROADMAP.md`, add decisions to `docs/DECISIONS.md`, run `./check.sh`, commit, push,
-  then rewrite this file for R6.
+## End of the R4 session (do this last)
+* Update `CLAUDE.md` Status + Locked Mechanics, mark R4 DONE in `docs/ROADMAP.md`, add decisions to `docs/DECISIONS.md`, run `./check.sh`, commit, push,
+  then rewrite this file for R5.

@@ -120,10 +120,10 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 ## Status (update every session)
 * Phase: **R3 — server glue + debug client: DONE (2026-12-12).** A whole match ran in Studio Play (1 human seat + 7 bots, start to 8th place, fast-forward
   to the end, `match_over`, new match after 15 s) with no errors. Largest combat log ~77 KB as JSON (fine, no buffer packing needed).
-* **Order (user, 2026-12-12): R5 (real board & replay) now, then R6 (look, sound, feel), then multiplayer (R4).** Multiplayer rules stay in force.
+* **Next: R4 — real board & replay.** Then R5 (look, sound, feel), then R6 (multiplayer). Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).
-* Only 4 of the 14 champions have abilities yet (Bone, Nyx, Rot, Fern); the other 10 fight with basic attacks (R3.5 abilities batch: its place in the order is open).
+* Only 4 of the 14 champions have abilities yet (Bone, Nyx, Rot, Fern); the other 10 fight with basic attacks (the "Abilities batch" in ROADMAP; not scheduled yet).
   `lune run tools/convert_data` prints the full "not built yet" list.
 
 ## Locked Mechanics (living memory)

@@ -3,7 +3,7 @@
 A port of the W2F auto battler to Roblox, written in Luau and synced into Studio with Rojo.
 The original C++ game and design docs live in [mak3sumwork/w2f](https://github.com/mak3sumwork/w2f).
 
-Status: R1 (engine core) done, next R2 (match rules) — see `docs/ROADMAP.md`. Project rules and conventions are in `CLAUDE.md`.
+Status: R0–R3 done (engine, match rules, server, 2D debug client playable in Studio); next R4 (real board & replay) — see the phase table in `docs/ROADMAP.md`. Project rules and conventions are in `CLAUDE.md`.
 
 ## Quick start
 ```

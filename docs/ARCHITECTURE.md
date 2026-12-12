@@ -86,13 +86,12 @@ Don't fork the rules.
 ### Server (Roblox glue)
 | Module | Job |
 |---|---|
-| `Main.server.luau` | boot: create remotes, load data, start lobby |
-| `Lobby.luau` | seats players, fills with bots after N seconds, starts the match |
-| `MatchRunner.luau` | `RunService.Heartbeat` accumulator → calls `MatchManager:Tick()` 30×/s; implements the listener |
-| `Net/CommandRouter.luau` | decode + validate + rate-limit commands, call `Try*` |
-| `Net/Broadcaster.luau` | turn listener events into messages; private vs public routing |
+| `Main.server.luau` | boot: no avatars, create `ReplicatedStorage.Remotes` (Command, Message), start the lobby |
+| `Lobby.luau` | seats players (join order; extras watch as seat 0), runs one `Session` per match on Heartbeat, sends its messages, restarts 15 s after a match |
+| `Shared/Protocol/Session.luau` | the server loop, pure and tested in Lune: tick accumulator (30/s), bots, rate limit + validate + `Try*`, ready votes, leave -> bot |
+| `Shared/Protocol/Feed.luau` + `Views.luau` | match events -> messages; who may see what (the privacy rule) |
 | `Persistence.luau` | DataStore profile (wins, top-4s, LP, owned cosmetics); later |
-| `Matchmaking.luau` | queue place → `TeleportService` reserved server per match (R4) |
+| `Matchmaking.luau` | queue place → `TeleportService` reserved server per match (R6) |
 | `StoryRunner.luau` | runs a `StoryMatch` for one player; saves progress through `Persistence` (R7) |
 
 ### Client
@@ -111,24 +110,9 @@ Don't fork the rules.
 UI: start with plain Instances built in code (fast to iterate with Claude Code). Move to a UI library (React-lua / Fusion via Wally) only if the
 UI code gets painful — that is a recorded decision, not a default.
 
-## Protocol (v0, keep it small and write it in `docs/PROTOCOL.md` as it grows)
-
-Client → server, one RemoteEvent `Command`, argument = one table with `t`:
-
-| `t` | fields | phase rules |
-|---|---|---|
-| `buy` | `slot` 1..5 | shop open; bench-only during combat |
-| `sell` | `unit` id | own unit; bench-only during combat |
-| `reroll` | — | shop open |
-| `xp` | — | any |
-| `move` | `unit`, `to` = `{kind="board", x, y}` or `{kind="bench", i}` | board locked during combat |
-| `equip` | `item` bag index, `unit` | |
-| `ready` / `leave` | — | |
-
-Server → client, one RemoteEvent `Message`, `t` = `welcome`, `phase`, `private_state`, `public_state`, `combat` (log + unit info),
-`round_result`, `error` (`code` string, never a crash), `match_over`.
-
-Send **full state snapshots** per change at first (small: 8 players × ~20 units). Only switch to deltas if measured bandwidth says so.
+## Protocol
+The wire format (commands, messages, views, sizes) lives in **`docs/PROTOCOL.md`** and `src/Shared/Protocol/`. Full state snapshots per change
+(at most one per server frame); switch to deltas only if measured bandwidth says so.
 
 ## Combat log → visuals (the presentation contract)
 

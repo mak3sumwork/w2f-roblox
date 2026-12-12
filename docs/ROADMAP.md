@@ -1,10 +1,28 @@
 # W2F Roblox — Roadmap
 
 Each phase ends with an **exit check**. Each bullet is about one Claude Code session. Don't start a phase before the previous exit check passes.
-Order chosen by the user (2026-12-12, changed the same day): engine → first playable vs bots → **R5 real board & replay → R6 look/sound/feel → multiplayer (R4)** → **story mode** → more content.
-Reason: the user plays against bots until the game feels real. While R5/R6 are built, the multiplayer rules stay: all state on the server, the client only sends
-requests and shows what it receives, every command validated, no shortcut that only works for one player.
 Mark phases DONE here (with the date and what's still open) in the same change that finishes them.
+
+## Phases at a glance (numbers = the order we build them)
+| Phase | What | Status |
+|---|---|---|
+| R0 | Project setup (Rojo, Lune, tests, CI script) | DONE 2026-12-12 |
+| R1 | Engine core: the fight simulator (headless) | DONE 2026-12-12 |
+| R2 | Match rules: shop, pool, economy, PvE, bots (headless) | DONE 2026-12-12 |
+| R3 | Server glue + 2D debug client: first playable in Studio | DONE 2026-12-12 |
+| **R4** | **Real board & replay (3D arena, camera, drag-and-drop, readable fights)** | **NEXT** |
+| R5 | Look, sound, feel (models, animation, VFX, SFX, real UI, mobile) | |
+| R6 | Multiplayer (several humans, reconnect, lobby + matchmaking) | |
+| R7 | Story mode (single player) | |
+| R8 | Content back in (the rest of the roster and items) | |
+| R9 | The new systems (user's redesign) | |
+| R10 | Launch | |
+| (side) | **Abilities batch** for the first 14 champions: not scheduled yet, the user picks when | open |
+
+Why this order (user, 2026-12-12): the user plays against bots until the game feels real, so the board, replay and feel (R4, R5) come before
+multiplayer (R6). Until then the multiplayer rules stay: all state on the server, the client only sends requests and shows what it receives,
+every command validated, no shortcut that only works for one player.
+(Renumbered 2026-12-12: the old R5/R6/R4 are now R4/R5/R6; the old "R3.5" is now the "Abilities batch".)
 
 > Honest scope note: the C++ game has 49 champions, 9+ classes, trait system v2, 55 items, Mother Nature, bots and a whole UE5 client.
 > Rebuilding all of that on Roblox alone is many months. The MVP below is deliberately small: **a full, fun match with 13 champions** beats a
@@ -18,14 +36,14 @@ The roster is **`docs/design/ROSTER_V2.md`** (35 champions, 8 origins + 3 unique
   Rot (DoT jumps on death), Fern (overheal -> shield), Ravik (recast on kill), Alesk (taunt, shield burst), Pyra / Bit / Cyla (small ones),
   plus the C++ ports in ROSTER_V2 section B. Build each primitive when its champion enters the game.
 * **The other 21 champions** come in later batches (R8). The full roster stays `docs/design/ROSTER_V2.md`.
-* **Before multiplayer playtests (R4): 24–28 champions**, all 5 costs, every origin at its first breakpoint at least.
+* **Before multiplayer playtests (R6): 24–28 champions**, all 5 costs, every origin at its first breakpoint at least.
 * **Full roster: all 35** (R8). Build each new primitive only when a champion that needs it enters the game.
 * **MVP traits: the 7 classes + Helios only.** Other origins need match-level systems (ROSTER_V2 "Engine work" section C) and come in R8.
 * **MVP items = the 8 components + 8 items from `docs/design/ITEMS.md` (marked MVP there):** Sayona's Casket, Fishtank, Soul's Sword, Full Kit, Final Rampart,
   Twin Snipers, Overcharger, Pulsing Heart. Together they use every component. Combining two components that make a non-MVP item is refused (`NoRecipe`).
   The other 28 items, the emblems, Seed/Orb, the Najmi Prototypes and the Item Remover come in R8. No Mother Nature / gods / augments yet (R9).
 
-## R0 — Project setup (scaffold DONE 2026-12-12; open: Studio Play check by the user)
+## R0 — Project setup — DONE 2026-12-12 (Studio Play check passed the same day)
 * Create `rokit.toml` (rojo, wally, lune, selene, stylua, luau-lsp), `default.project.json` per ARCHITECTURE, `selene.toml`, `stylua.toml`,
   `.luaurc` (`"languageMode": "strict"`), `.gitignore` (`build/`, `Packages/`, `sourcemap.json`).
 * `tests/init.luau`: a tiny CHECK runner for Lune (like the C++ `CHECK` macro: file, line, expected/actual, total pass/fail, exit code 1 on fail).
@@ -57,18 +75,15 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * `tools/balance`: 8 bots, N matches, win rate per champion/trait, mean fight length.
 * **Exit:** 200 bot-only matches finish with no error, pool integrity holds every action, mean fight ~15–25 s, no champion above ~65% top-4.
 
-## R3 — Server glue + debug client (first playable in Studio) — DONE 2026-12-12
-* Done: `Shared/Protocol` (commands, Validate, Views, Feed, RateLimiter, Session) tested in Lune; `Server/Lobby` + remotes; 2D debug client (`Client/App`,
-  `Arena`, `Net`, `Ui`). Exit checked through the Studio MCP: a whole match from 1-1 to 8th place, the rest fast-forwarded, `match_over`, a new match 15 s later.
-  Clicks verified: select + place on the board, buy, refused buy (no gold), Ready; the rest of the match was played by a test driver sending the same commands.
-* Open: the user has not played a match by hand yet; R3.5's place in the new order is not decided.
-* Remotes, `CommandRouter` (validation + rate limit), `Broadcaster` (private/public), `MatchRunner` (Heartbeat accumulator), `Lobby`
-  (1 human + 7 bots).
-* Ugly but complete UI: shop row, gold/level/XP, bench + board as **flat colored hexes with name labels**, trait list, player list with HP.
-* Click-to-select, click-to-place (works on touch too). Combat replay as **moving colored blocks + floating damage numbers**.
-* **Exit:** the user plays a whole match vs 7 bots in Studio from start to win/lose. No visual polish needed.
+## R3 — Server glue + 2D debug client (first playable in Studio) — DONE 2026-12-12
+* Built: `Shared/Protocol` (commands, Validate, Views, Feed, RateLimiter, Session) tested in Lune; `Server/Lobby` + remotes; a 2D debug client
+  (`Client/App`, `Arena`, `Net`, `Ui`): shop row, gold/level/XP, bench + board as flat hexes, traits, players with HP, tap-to-select / tap-to-place
+  (mouse and touch), combat replay as moving blocks + floating numbers.
+* Exit checked through the Studio MCP: a whole match from 1-1 to 8th place, the rest fast-forwarded, `match_over`, a new match 15 s later. Clicks verified:
+  place on the board, buy, refused buy (no gold), Ready; the rest was played by a test driver sending the same commands as the buttons.
+* Open: the user has not played a match by hand yet.
 
-## R3.5 — Abilities batch for the first 14 champions (place in the order: open, the user moved R5/R6 first)
+## Abilities batch — spells for the first 14 champions (not scheduled yet; was "R3.5")
 * Build the missing engine pieces (ROSTER_V2 "Engine work" A + B, only those the first 14 need) and turn on the 10 left-out spells and the 3 left-out
   passives: Bit (dash behind the target), Mira (damage-redirect tether), Pyra (growing line pierce), Lunis (cone, opening leap + untargetable,
   kill-drop aggro), Baira (waves on the densest group), Cyla (Spin-Up stacks + form switch), Faire (damage-scaled stun, cast on death), Ravik (blink to
@@ -77,27 +92,30 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * Each piece = a general primitive + tests (never `if champion == X`); data in `tools/data_src/champions.json`; update the goldens deliberately.
 * **Exit:** `convert_data` reports nothing "not built yet" for the 14; 200 bot matches clean; mean PvP fight 15-25 s; no champion above ~65% top 4.
 
-## R4 — Multiplayer (moved AFTER R5 and R6 by the user, 2026-12-12: play vs bots until the game feels real)
-* Several humans in one server (Studio "Local Server" test with 2–4 players), bots fill after 30 s.
-* Disconnect = seat becomes a bot (keeps playing); reconnect within the match takes it back.
-* Start place (lobby) + `TeleportService` reserved server per match; queue for 2–8 humans.
-* Still with the R3 debug visuals: the point is to prove sync, privacy and anti-exploit before any art.
-* **Exit:** 4 people (friends) play one match together with no desync and no exploit through a modified client (test by firing bad commands).
-
-## R5 — Real board & replay
-* 3D arena: hex tiles, bench pedestals, the user's board and the opponent's mirrored; fixed angled camera; jump to the opponent's arena when away.
-* Unit placeholders from the `.glb` blockouts (imported once by the user, saved as models in `src/Assets`), star pips, item icons, HP/mana bars.
-* Replayer with the presentation contract: windup, projectiles with flight time, spell area previews, DoT tints, death fade, overtime banner.
-* Drag-and-drop with hex highlight (valid = green, invalid = red), sell by dragging onto the shop.
+## R4 — Real board & replay (NEXT)
+* 3D hex arena built in code (`Client/Board/Arena.luau`): tiles in the engine's odd-r coordinates, bench slots, your board and the opponent's mirrored;
+  hex <-> world math in a pure module tested in Lune first.
+* Fixed angled camera over your half; away fights turn the view around (works for any seat and for a spectator).
+* Placeholder unit models (old W2F `.glb` art where it fits: source in `assets/`, imported `.rbxm` in `src/Assets`), star pips, item icons, HP/mana bars.
+* Drag-and-drop with hex highlight (valid = green, invalid = red), sell by dropping on the shop; tap-to-select / tap-to-place stays. A drop only sends
+  `move`: the unit snaps back until the server's state says otherwise.
+* Readable replay with the presentation contract: windups, projectiles with flight time, spell areas, DoT tints, death fades, overtime banner.
 * **Exit:** a fight is readable: you can tell who's attacking whom, when a spell lands, and why a unit died.
 
-## R6 — Look, sound, feel
+## R5 — Look, sound, feel
 * Champion models: the user's own art pipeline (Blender → FBX → Studio 3D Importer, or Roblox's avatar-style rigs). Animations via
   `AnimationController` + `Animator` (not Humanoid).
 * VFX per ability type (ParticleEmitters, Beams, Trails) driven by the log; SFX (the existing CC0 set in `../w2f/server/docs/sfx/` is reusable).
 * UI pass: TFT-readable shop cards, trait panel with breakpoints, item combine preview, round/stage banner, end screen with placement.
 * Mobile layout pass.
 * **Exit:** a stranger can learn to play from the screen alone in one match.
+
+## R6 — Multiplayer
+* Several humans in one server (Studio "Local Server" test with 2–4 players), bots fill after 30 s.
+* Disconnect = seat becomes a bot (keeps playing); reconnect within the match takes it back.
+* Start place (lobby) + `TeleportService` reserved server per match; queue for 2–8 humans.
+* Uses the R4/R5 client: the point is to prove sync, privacy and anti-exploit with several real players.
+* **Exit:** 4 people (friends) play one match together with no desync and no exploit through a modified client (test by firing bad commands).
 
 ## R7 — Story mode (single player)
 Design: `docs/design/STORY_MODE.md`. Claude Code: **the lore, chapters and characters come from the user** (`../w2f/W2F_GameDesignDocument.md`

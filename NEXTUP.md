@@ -5,8 +5,9 @@ Rewritten at the end of every R-session. Last updated: **end of R2 (2026-12-12)*
 ## Start of session (do this in order)
 1. Read `CLAUDE.md` (rules + Locked Mechanics), this file, then `docs/ROADMAP.md` (R3 section) and `docs/ARCHITECTURE.md` (Server, Client, Protocol sections).
 2. `export PATH="$HOME/.rokit/bin:$PATH"` and run `./check.sh`. It must say `ALL CLEAN` (2142 checks) before you touch anything. If it does not, fix that first.
-3. **Ask the user first (one message):** did the R0 Studio Play check work (`rojo serve`, press Play, `[W2F server]` / `[W2F client]` lines with 14 champions,
-   8 traits)? R3 is the first code that only runs in Studio, so a broken string `require` must be found before anything else. Also ask them to confirm the
+3. **Ask the user first (one message):** the user said (2026-12-12) they would run the Studio Play check before this session (`rojo serve`, press Play,
+   expect `[W2F server]` / `[W2F client]` lines with 14 champions, 8 traits). Get the result. If there was an error (most likely a string `require` that
+   Roblox resolves differently from Lune), fixing it is step 0 of R3, before anything else. Also ask them to confirm the
    trait and item readings in `docs/DECISIONS.md` (2026-12-12 entries "Trait readings" and "Item readings") or say what to change.
 4. Say in one short message what you will do this session, then do it. Commit and push after each numbered step (repo is PUBLIC on purpose; `gh` is logged
    in as mak3sumwork).

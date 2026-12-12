@@ -22,3 +22,11 @@ session would otherwise have to re-think.
 * 2026-12-12 — The `w2f-roblox` repo is PUBLIC (the user wants it on their GitHub profile).
 * 2026-12-12 — First batch (R1–R3) = 14 champions: Bit, Bone, Mira, Nyx, Pyra, Rot, Fern, Lunis, Baira, Cyla, Faire, Ravik, Soul, Alesk. MVP traits = the 7 classes + Helios. The other 21 champions come in later batches (ROADMAP R8).
 * 2026-12-12 — Void Vanguard renamed Vyolith and given the Tank role stats (the Bruiser stat line) instead of Fighter; Faire stays range 2 and is described as a short-range Duelist, not melee.
+* 2026-12-12 — String requires (`require("./X")`, `@self/X`) everywhere in `src/Shared` — Lune resolves them natively and Roblox supports them, so one source of truth for Studio and for tests. To be confirmed in the Studio Play check.
+* 2026-12-12 — Data source of truth is `tools/data_src/*.json` (stats extracted from ROSTER_V2, abilities hand-written); the converter validates before writing and `Data/init` validates on every load.
+* 2026-12-12 — Only abilities the engine can fully do yet are in the data (Bone, Nyx, Rot, Fern, minus their unbuilt passives); the rest are listed by the converter as "not built yet". Partial passives stay out so no ability silently does less than its text and still looks finished.
+* 2026-12-12 — Rot's Wound lasts 4 s (same as the poison); ROSTER_V2 gives no duration. Change it in `tools/data_src/champions.json` if you want another.
+* 2026-12-12 — Physical ability damage scales with current AD / star base AD ("scales with bonus AD" in ROSTER_V2 is read as growth from buffs); magic scales with AP / 100.
+* 2026-12-12 — Deaths are processed at the end of each tick, so simultaneous kills draw and unit id never decides a trade. Statuses land after the actions declared the same tick.
+* 2026-12-12 — Generated data files are `--!nocheck` (the loose literals fight the strict type checker); the typed boundary is `Data/init` + `Validate`.
+* 2026-12-12 — Balance flag for R2: Nyx can blind-lock a whole board in overtime (mana gain x4 while shielded: ~120 casts in a stalled fight). The balance sim should look at overtime mana scaling and at Fern-only boards stalling to the hard limit.

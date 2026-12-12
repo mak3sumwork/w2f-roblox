@@ -1,0 +1,94 @@
+--!strict
+-- A combat unit: stats from a champion definition at a star level, plus the derived values the simulator uses.
+
+local Config = require("./CombatConfig")
+local Fixed = require("./Fixed")
+local Statuses = require("./Statuses")
+local Types = require("./Types")
+
+local Unit = {}
+
+-- Resolve a per-star value for a star level (1..3).
+function Unit.Value(value: Types.Value, star: number): number
+	if type(value) == "number" then
+		return value
+	end
+	return value[star]
+end
+
+function Unit.new(id: number, side: Types.Side, def: Types.ChampionDef, star: number, x: number, y: number): Types.Unit
+	return {
+		id = id,
+		side = side,
+		champion = def.id,
+		name = def.name,
+		star = star,
+		x = x,
+		y = y,
+		hp = def.hp[star],
+		maxHp = def.hp[star],
+		ad = def.ad[star],
+		armor = def.armor,
+		mr = def.mr,
+		ap = Config.BASE_AP,
+		attackSpeed = def.attackSpeed,
+		range = def.range,
+		mana = def.mana.start,
+		manaMax = def.mana.max,
+		critChance = Config.CRIT_CHANCE,
+		critDamage = Config.CRIT_DAMAGE,
+		ability = def.ability,
+		target = nil,
+		attackReady = 0,
+		busyUntil = 0,
+		shields = {},
+		statuses = {},
+		dots = {},
+		dead = false,
+		lastHitBy = nil,
+	}
+end
+
+function Unit.IsAlive(unit: Types.Unit): boolean
+	return unit.hp > 0
+end
+
+function Unit.Armor(unit: Types.Unit): number
+	return math.max(0, unit.armor + Statuses.Sum(unit, "Armor"))
+end
+
+function Unit.MagicResist(unit: Types.Unit): number
+	return math.max(0, unit.mr + Statuses.Sum(unit, "MagicResist"))
+end
+
+function Unit.AttackDamage(unit: Types.Unit): number
+	return math.max(0, Fixed.PercentOf(unit.ad, 100 + Statuses.Sum(unit, "AttackDamage")))
+end
+
+-- Ticks between two basic attacks.
+function Unit.AttackInterval(unit: Types.Unit, overtime: boolean): number
+	local speed = Fixed.PercentOf(unit.attackSpeed, 100 + Statuses.Sum(unit, "AttackSpeed"))
+	speed = math.max(Config.MIN_ATTACK_SPEED, speed)
+	local interval = (Fixed.TICKS_PER_SECOND * 100) // speed
+	if overtime then
+		interval = math.max(1, interval // Config.OVERTIME_MULTIPLIER)
+	end
+	return interval
+end
+
+function Unit.MoveTicks(overtime: boolean): number
+	if overtime then
+		return math.max(1, Config.MOVE_TICKS // Config.OVERTIME_MULTIPLIER)
+	end
+	return Config.MOVE_TICKS
+end
+
+function Unit.CanAct(unit: Types.Unit): boolean
+	return not Statuses.Has(unit, "Stun")
+end
+
+function Unit.CanMove(unit: Types.Unit): boolean
+	return not Statuses.Has(unit, "Stun") and not Statuses.Has(unit, "Root")
+end
+
+return Unit

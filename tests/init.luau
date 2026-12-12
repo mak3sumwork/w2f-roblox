@@ -9,8 +9,28 @@ local suites: { [string]: () -> () } = {
 	fixed = require("@self/fixed"),
 	rng = require("@self/rng"),
 	hex = require("@self/hex"),
+	validate = require("@self/validate"),
+	unit = require("@self/unit"),
+	targeting = require("@self/targeting"),
+	damage = require("@self/damage"),
+	combat = require("@self/combat"),
+	fuzz = require("@self/fuzz"),
+	golden = require("@self/golden"),
 }
-local order = { "isolation", "data", "fixed", "rng", "hex" }
+local order = {
+	"isolation",
+	"data",
+	"fixed",
+	"rng",
+	"hex",
+	"validate",
+	"unit",
+	"targeting",
+	"damage",
+	"combat",
+	"fuzz",
+	"golden",
+}
 
 local filter = process.args[1]
 for _, name in order do

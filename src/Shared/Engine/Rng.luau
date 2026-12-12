@@ -1,9 +1,11 @@
 --!strict
 -- Deterministic xoshiro128** generator (pure Luau, 32-bit via bit32) with named sub-streams.
 
+local Fixed = require("./Fixed")
+
 local TWO32 = 4294967296
 
-export type Rng = {
+type Fields = {
 	s0: number,
 	s1: number,
 	s2: number,
@@ -14,18 +16,13 @@ export type Rng = {
 local Rng = {}
 Rng.__index = Rng
 
--- 32-bit wrapping multiply. A plain `a * b` can pass 2^53 and lose bits in a double, so split `a` in halves.
-local function mul32(a: number, b: number): number
-	local hi = a // 65536
-	local lo = a % 65536
-	return ((hi * b % 65536) * 65536 + lo * b) % TWO32
-end
+export type Rng = typeof(setmetatable({} :: Fields, Rng))
 
 local function splitmix32(state: number): (number, number)
 	state = (state + 0x9E3779B9) % TWO32
 	local z = state
-	z = mul32(bit32.bxor(z, bit32.rshift(z, 16)), 0x85EBCA6B)
-	z = mul32(bit32.bxor(z, bit32.rshift(z, 13)), 0xC2B2AE35)
+	z = Fixed.Mul32(bit32.bxor(z, bit32.rshift(z, 16)), 0x85EBCA6B)
+	z = Fixed.Mul32(bit32.bxor(z, bit32.rshift(z, 13)), 0xC2B2AE35)
 	z = bit32.bxor(z, bit32.rshift(z, 16))
 	return state, z
 end
@@ -33,7 +30,7 @@ end
 local function hashName(seed: number, name: string): number
 	local h = bit32.bxor(seed % TWO32, 0x811C9DC5)
 	for i = 1, #name do
-		h = mul32(bit32.bxor(h, string.byte(name, i)), 0x01000193)
+		h = Fixed.Mul32(bit32.bxor(h, string.byte(name, i)), 0x01000193)
 	end
 	return h
 end
@@ -48,7 +45,7 @@ function Rng.new(seed: number): Rng
 	if a == 0 and b == 0 and c == 0 and d == 0 then
 		a = 1
 	end
-	return setmetatable({ s0 = a, s1 = b, s2 = c, s3 = d, seed = seed % TWO32 }, Rng) :: any
+	return setmetatable({ s0 = a, s1 = b, s2 = c, s3 = d, seed = seed % TWO32 }, Rng)
 end
 
 -- An independent generator derived from this one's seed and a name. Same seed + name = same stream.

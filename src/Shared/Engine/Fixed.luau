@@ -35,6 +35,14 @@ function Fixed.TruncDiv(a: number, b: number): number
 	return q
 end
 
+-- 32-bit wrapping multiply of two unsigned 32-bit numbers. A plain `a * b` can pass 2^53 and lose bits in a double,
+-- so `a` is split in halves.
+function Fixed.Mul32(a: number, b: number): number
+	local hi = a // 65536
+	local lo = a % 65536
+	return ((hi * b % 65536) * 65536 + lo * b) % 4294967296
+end
+
 -- Seconds to ticks, halves round up (same as the C++ data loader). Data conversion only.
 function Fixed.SecondsToTicks(seconds: number): number
 	return math.floor(seconds * TICKS_PER_SECOND + 0.5)

@@ -1,0 +1,548 @@
+{
+  "champions": [
+    {
+      "id": 101,
+      "name": "Bit",
+      "cost": 1,
+      "role": "Fighter",
+      "traits": [
+        "Hexagon",
+        "Duelist"
+      ],
+      "hp": [
+        600,
+        1080,
+        1940
+      ],
+      "ad": [
+        60,
+        90,
+        135
+      ],
+      "armor": 35,
+      "mr": 35,
+      "attackSpeed": 75,
+      "range": 1,
+      "mana": {
+        "start": 20,
+        "max": 70
+      },
+      "unsupported": [
+        "Breakthrough: dash to the hex behind the target and +50% Attack Speed for 3 attacks"
+      ]
+    },
+    {
+      "id": 102,
+      "name": "Bone",
+      "cost": 1,
+      "role": "Tank",
+      "traits": [
+        "Coregons",
+        "Bruiser"
+      ],
+      "hp": [
+        650,
+        1170,
+        2110
+      ],
+      "ad": [
+        50,
+        75,
+        113
+      ],
+      "armor": 40,
+      "mr": 40,
+      "attackSpeed": 60,
+      "range": 1,
+      "mana": {
+        "start": 40,
+        "max": 100
+      },
+      "ability": {
+        "name": "Skull Bash",
+        "trigger": "Mana",
+        "cast": 0.5,
+        "effects": [
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "damageType": "Physical",
+            "amount": [
+              170,
+              255,
+              380
+            ]
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "status": "Stun",
+            "duration": 1.5
+          }
+        ]
+      },
+      "unsupported": [
+        "Rattle Back passive: self-revive after 2 s"
+      ]
+    },
+    {
+      "id": 103,
+      "name": "Mira",
+      "cost": 1,
+      "role": "Support",
+      "traits": [
+        "Najmi",
+        "Mystic"
+      ],
+      "hp": [
+        550,
+        990,
+        1780
+      ],
+      "ad": [
+        35,
+        53,
+        79
+      ],
+      "armor": 25,
+      "mr": 25,
+      "attackSpeed": 65,
+      "range": 3,
+      "mana": {
+        "start": 30,
+        "max": 80
+      },
+      "unsupported": [
+        "Starbound Tether: damage-redirect tether to the top-damage ally"
+      ]
+    },
+    {
+      "id": 104,
+      "name": "Nyx",
+      "cost": 1,
+      "role": "Tank",
+      "traits": [
+        "Selini",
+        "Bastion"
+      ],
+      "hp": [
+        650,
+        1170,
+        2110
+      ],
+      "ad": [
+        50,
+        75,
+        113
+      ],
+      "armor": 40,
+      "mr": 40,
+      "attackSpeed": 60,
+      "range": 1,
+      "mana": {
+        "start": 40,
+        "max": 100
+      },
+      "ability": {
+        "name": "Nightfall",
+        "trigger": "Mana",
+        "cast": 0.5,
+        "effects": [
+          {
+            "type": "Shield",
+            "target": {
+              "kind": "Self"
+            },
+            "amount": [
+              250,
+              375,
+              560
+            ],
+            "duration": 3
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "AdjacentEnemies"
+            },
+            "status": "Blind",
+            "duration": [
+              1.5,
+              2,
+              2.5
+            ]
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
+      "id": 105,
+      "name": "Pyra",
+      "cost": 1,
+      "role": "Marksman",
+      "traits": [
+        "Helios",
+        "Marksman"
+      ],
+      "hp": [
+        500,
+        900,
+        1620
+      ],
+      "ad": [
+        55,
+        83,
+        124
+      ],
+      "armor": 20,
+      "mr": 20,
+      "attackSpeed": 75,
+      "range": 4,
+      "mana": {
+        "start": 0,
+        "max": 60
+      },
+      "unsupported": [
+        "Sunpierce Arrow: line pierce that grows +25% per enemy hit"
+      ]
+    },
+    {
+      "id": 106,
+      "name": "Rot",
+      "cost": 1,
+      "role": "Caster",
+      "traits": [
+        "Coregons",
+        "Sorcerer"
+      ],
+      "hp": [
+        500,
+        900,
+        1620
+      ],
+      "ad": [
+        40,
+        60,
+        90
+      ],
+      "armor": 20,
+      "mr": 20,
+      "attackSpeed": 70,
+      "range": 4,
+      "mana": {
+        "start": 20,
+        "max": 80
+      },
+      "ability": {
+        "name": "Plague",
+        "trigger": "Mana",
+        "cast": 0.5,
+        "effects": [
+          {
+            "type": "DoT",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "damageType": "Magic",
+            "amount": [
+              260,
+              390,
+              585
+            ],
+            "duration": 4,
+            "visual": "Poison"
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "status": "Wound",
+            "amount": 33,
+            "duration": 4
+          }
+        ]
+      },
+      "unsupported": [
+        "Plague jump: the poison spreads to the nearest enemy when the target dies"
+      ]
+    },
+    {
+      "id": 201,
+      "name": "Fern",
+      "cost": 2,
+      "role": "Support",
+      "traits": [
+        "Nature",
+        "Mystic"
+      ],
+      "hp": [
+        630,
+        1130,
+        2040
+      ],
+      "ad": [
+        39,
+        59,
+        88
+      ],
+      "armor": 30,
+      "mr": 30,
+      "attackSpeed": 65,
+      "range": 3,
+      "mana": {
+        "start": 30,
+        "max": 80
+      },
+      "ability": {
+        "name": "Verdant Bloom",
+        "trigger": "Mana",
+        "cast": 0.5,
+        "effects": [
+          {
+            "type": "Heal",
+            "target": {
+              "kind": "LowestHpAllies",
+              "count": 3
+            },
+            "amount": [
+              170,
+              255,
+              380
+            ]
+          }
+        ]
+      },
+      "unsupported": [
+        "Verdant Bloom overheal: healing beyond max Health becomes a shield"
+      ]
+    },
+    {
+      "id": 202,
+      "name": "Lunis",
+      "cost": 2,
+      "role": "Assassin",
+      "traits": [
+        "Selini",
+        "Assassin",
+        "Blade Brothers"
+      ],
+      "hp": [
+        630,
+        1130,
+        2040
+      ],
+      "ad": [
+        66,
+        99,
+        149
+      ],
+      "armor": 35,
+      "mr": 35,
+      "attackSpeed": 85,
+      "range": 1,
+      "mana": {
+        "start": 0,
+        "max": 50
+      },
+      "unsupported": [
+        "Crescent Slash cone and kill-drop aggro",
+        "Shadow Dive passive: opening leap and untargetable"
+      ]
+    },
+    {
+      "id": 301,
+      "name": "Baira",
+      "cost": 3,
+      "role": "Caster",
+      "traits": [
+        "Selini",
+        "Sorcerer"
+      ],
+      "hp": [
+        650,
+        1170,
+        2110
+      ],
+      "ad": [
+        48,
+        72,
+        108
+      ],
+      "armor": 30,
+      "mr": 30,
+      "attackSpeed": 70,
+      "range": 4,
+      "mana": {
+        "start": 20,
+        "max": 80
+      },
+      "unsupported": [
+        "Crashing Tide: three waves on the densest enemy group"
+      ]
+    },
+    {
+      "id": 302,
+      "name": "Cyla",
+      "cost": 3,
+      "role": "Marksman",
+      "traits": [
+        "Hexagon",
+        "Marksman"
+      ],
+      "hp": [
+        650,
+        1170,
+        2110
+      ],
+      "ad": [
+        66,
+        99,
+        149
+      ],
+      "armor": 30,
+      "mr": 30,
+      "attackSpeed": 75,
+      "range": 4,
+      "mana": {
+        "start": 0,
+        "max": 0
+      },
+      "unsupported": [
+        "Two Guns passive: Spin-Up stacks and the Rocketbox form switch"
+      ]
+    },
+    {
+      "id": 303,
+      "name": "Faire",
+      "cost": 3,
+      "role": "Fighter",
+      "traits": [
+        "Hexagon",
+        "Duelist"
+      ],
+      "hp": [
+        780,
+        1400,
+        2530
+      ],
+      "ad": [
+        72,
+        108,
+        162
+      ],
+      "armor": 45,
+      "mr": 45,
+      "attackSpeed": 75,
+      "range": 2,
+      "mana": {
+        "start": 20,
+        "max": 70
+      },
+      "unsupported": [
+        "Temporal Stun: stun that scales with recent damage dealt",
+        "Arm of the Future: casts on death"
+      ]
+    },
+    {
+      "id": 304,
+      "name": "Ravik",
+      "cost": 3,
+      "role": "Assassin",
+      "traits": [
+        "Phaisa",
+        "Assassin"
+      ],
+      "hp": [
+        720,
+        1300,
+        2330
+      ],
+      "ad": [
+        72,
+        108,
+        162
+      ],
+      "armor": 40,
+      "mr": 40,
+      "attackSpeed": 85,
+      "range": 1,
+      "mana": {
+        "start": 0,
+        "max": 50
+      },
+      "unsupported": [
+        "Cull: blink to the lowest Health enemy, recast on kill"
+      ]
+    },
+    {
+      "id": 305,
+      "name": "Soul",
+      "cost": 3,
+      "role": "Tank",
+      "traits": [
+        "Coregons",
+        "Bruiser"
+      ],
+      "hp": [
+        850,
+        1530,
+        2750
+      ],
+      "ad": [
+        60,
+        90,
+        135
+      ],
+      "armor": 50,
+      "mr": 50,
+      "attackSpeed": 60,
+      "range": 1,
+      "mana": {
+        "start": 40,
+        "max": 100
+      },
+      "unsupported": [
+        "Soul Rend: permanent AD/Armor steal",
+        "Undying Shell passive: permanent shield, cannot be healed"
+      ]
+    },
+    {
+      "id": 401,
+      "name": "Alesk",
+      "cost": 4,
+      "role": "Tank",
+      "traits": [
+        "Helios",
+        "Bastion"
+      ],
+      "hp": [
+        980,
+        1760,
+        3180
+      ],
+      "ad": [
+        68,
+        102,
+        153
+      ],
+      "armor": 55,
+      "mr": 55,
+      "attackSpeed": 65,
+      "range": 1,
+      "mana": {
+        "start": 40,
+        "max": 100
+      },
+      "unsupported": [
+        "AESA - Solar Aegis: taunt and shield burst",
+        "Helios Plating passive"
+      ]
+    }
+  ]
+}

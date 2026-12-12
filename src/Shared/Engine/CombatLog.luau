@@ -1,0 +1,318 @@
+--!strict
+-- Event constructors, checksum and replay validation for the combat log.
+-- An event's `tick` is the tick of IMPACT; the client starts animations `windup` (+ `flight`) ticks earlier.
+
+local Fixed = require("./Fixed")
+local Hex = require("./Hex")
+local Types = require("./Types")
+
+local CombatLog = {}
+
+function CombatLog.Move(
+	tick: number,
+	unit: number,
+	fromX: number,
+	fromY: number,
+	toX: number,
+	toY: number,
+	duration: number
+): Types.Event
+	return {
+		t = "Move",
+		tick = tick,
+		unit = unit,
+		fromX = fromX,
+		fromY = fromY,
+		toX = toX,
+		toY = toY,
+		duration = duration,
+	}
+end
+
+function CombatLog.Attack(
+	tick: number,
+	unit: number,
+	target: number,
+	miss: boolean,
+	crit: boolean,
+	windup: number,
+	flight: number
+): Types.Event
+	return {
+		t = "Attack",
+		tick = tick,
+		unit = unit,
+		target = target,
+		miss = miss,
+		crit = crit,
+		windup = windup,
+		flight = flight,
+	}
+end
+
+-- amount = Health lost (after shields), absorbed = taken by shields, hp = target Health afterwards.
+function CombatLog.Damage(
+	tick: number,
+	source: number,
+	target: number,
+	amount: number,
+	absorbed: number,
+	damageType: string,
+	cause: string,
+	hp: number
+): Types.Event
+	return {
+		t = "Damage",
+		tick = tick,
+		source = source,
+		target = target,
+		amount = amount,
+		absorbed = absorbed,
+		damageType = damageType,
+		cause = cause,
+		hp = hp,
+	}
+end
+
+function CombatLog.Heal(tick: number, source: number, target: number, amount: number, hp: number): Types.Event
+	return { t = "Heal", tick = tick, source = source, target = target, amount = amount, hp = hp }
+end
+
+function CombatLog.Shield(tick: number, source: number, target: number, amount: number, expires: number): Types.Event
+	return { t = "Shield", tick = tick, source = source, target = target, amount = amount, expires = expires }
+end
+
+function CombatLog.Status(
+	tick: number,
+	source: number,
+	target: number,
+	status: string,
+	duration: number,
+	amount: number
+): Types.Event
+	return {
+		t = "Status",
+		tick = tick,
+		source = source,
+		target = target,
+		status = status,
+		duration = duration,
+		amount = amount,
+	}
+end
+
+function CombatLog.Dot(
+	tick: number,
+	source: number,
+	target: number,
+	visual: string,
+	damageType: string,
+	total: number,
+	duration: number
+): Types.Event
+	return {
+		t = "Dot",
+		tick = tick,
+		source = source,
+		target = target,
+		visual = visual,
+		damageType = damageType,
+		total = total,
+		duration = duration,
+	}
+end
+
+function CombatLog.Mana(tick: number, unit: number, mana: number): Types.Event
+	return { t = "Mana", tick = tick, unit = unit, mana = mana }
+end
+
+function CombatLog.SpellCast(
+	tick: number,
+	unit: number,
+	ability: string,
+	targets: { number },
+	castTicks: number
+): Types.Event
+	return { t = "SpellCast", tick = tick, unit = unit, ability = ability, targets = targets, castTicks = castTicks }
+end
+
+function CombatLog.Death(tick: number, unit: number, killer: number): Types.Event
+	return { t = "Death", tick = tick, unit = unit, killer = killer }
+end
+
+function CombatLog.Overtime(tick: number): Types.Event
+	return { t = "Overtime", tick = tick }
+end
+
+function CombatLog.End(tick: number, winner: string, reason: string): Types.Event
+	return { t = "End", tick = tick, winner = winner, reason = reason }
+end
+
+-- Canonical text of a value: tables are written in sorted-key order, so the result never depends on table order.
+local function serialize(value: any, out: { string })
+	local kind = type(value)
+	if kind == "table" then
+		local keys: { any } = {}
+		for k in value do
+			table.insert(keys, k)
+		end
+		table.sort(keys, function(a, b)
+			return tostring(a) < tostring(b)
+		end)
+		table.insert(out, "{")
+		for _, k in keys do
+			table.insert(out, tostring(k))
+			table.insert(out, "=")
+			serialize(value[k], out)
+			table.insert(out, ",")
+		end
+		table.insert(out, "}")
+	elseif kind == "boolean" then
+		table.insert(out, if value then "1" else "0")
+	else
+		table.insert(out, tostring(value))
+	end
+end
+
+-- FNV-1a 32-bit over the seed, the starting units and every event.
+function CombatLog.Checksum(seed: number, units: { Types.UnitInfo }, events: { Types.Event }): number
+	local parts: { string } = {}
+	serialize({ seed = seed, units = units, events = events }, parts)
+	local text = table.concat(parts)
+	local hash = 0x811C9DC5
+	for i = 1, #text do
+		hash = Fixed.Mul32(bit32.bxor(hash, string.byte(text, i)), 0x01000193)
+	end
+	return hash
+end
+
+-- Replays the log and returns every inconsistency found (empty = the log is valid).
+function CombatLog.Validate(log: Types.CombatLog): { string }
+	local errors: { string } = {}
+	local function fail(message: string)
+		if #errors < 20 then
+			table.insert(errors, message)
+		end
+	end
+
+	local hp: { [number]: number } = {}
+	local maxHp: { [number]: number } = {}
+	local side: { [number]: string } = {}
+	local px: { [number]: number } = {}
+	local py: { [number]: number } = {}
+	local dead: { [number]: boolean } = {}
+	local grid: { [number]: number } = {}
+	local function key(x: number, y: number): number
+		return y * Hex.WIDTH + x
+	end
+
+	for _, u in ipairs(log.units) do
+		hp[u.id], maxHp[u.id], side[u.id], px[u.id], py[u.id] = u.hp, u.maxHp, u.side, u.x, u.y
+		if not Hex.InBounds(u.x, u.y) then
+			fail(`unit {u.id} starts out of bounds`)
+		elseif grid[key(u.x, u.y)] ~= nil then
+			fail(`unit {u.id} starts on an occupied hex`)
+		end
+		grid[key(u.x, u.y)] = u.id
+	end
+
+	local lastTick = 0
+	local ends = 0
+	for i, e in ipairs(log.events) do
+		local at = `event {i} ({e.t})`
+		if e.tick < lastTick then
+			fail(`{at}: tick goes backwards`)
+		end
+		lastTick = e.tick
+		if ends > 0 then
+			fail(`{at}: event after End`)
+		end
+
+		if e.t == "Move" then
+			if hp[e.unit] == nil or dead[e.unit] then
+				fail(`{at}: unknown or dead unit {e.unit}`)
+			elseif px[e.unit] ~= e.fromX or py[e.unit] ~= e.fromY then
+				fail(`{at}: unit {e.unit} was not on the 'from' hex`)
+			elseif not Hex.InBounds(e.toX, e.toY) then
+				fail(`{at}: destination out of bounds`)
+			elseif Hex.Distance(e.fromX, e.fromY, e.toX, e.toY) ~= 1 then
+				fail(`{at}: move is not one hex`)
+			elseif grid[key(e.toX, e.toY)] ~= nil then
+				fail(`{at}: destination hex is occupied`)
+			else
+				grid[key(e.fromX, e.fromY)] = nil
+				grid[key(e.toX, e.toY)] = e.unit
+				px[e.unit], py[e.unit] = e.toX, e.toY
+			end
+		elseif e.t == "Attack" then
+			if hp[e.unit] == nil or dead[e.unit] then
+				fail(`{at}: attacker {e.unit} unknown or dead`)
+			elseif hp[e.target] == nil or hp[e.target] <= 0 then
+				fail(`{at}: target {e.target} unknown or already at 0 Health`)
+			elseif side[e.unit] == side[e.target] then
+				fail(`{at}: attack on an ally`)
+			end
+		elseif e.t == "Damage" then
+			if hp[e.target] == nil then
+				fail(`{at}: unknown target {e.target}`)
+			else
+				if hp[e.target] - e.amount ~= e.hp then
+					fail(
+						`{at}: Health {hp[e.target]} - {e.amount} should be {hp[e.target] - e.amount}, log says {e.hp}`
+					)
+				end
+				if e.hp < 0 then
+					fail(`{at}: negative Health`)
+				end
+				hp[e.target] = e.hp
+			end
+		elseif e.t == "Heal" then
+			if hp[e.target] == nil then
+				fail(`{at}: unknown target {e.target}`)
+			else
+				if hp[e.target] <= 0 then
+					fail(`{at}: healing a unit at 0 Health`)
+				end
+				if hp[e.target] + e.amount ~= e.hp or e.hp > maxHp[e.target] then
+					fail(`{at}: heal does not add up`)
+				end
+				hp[e.target] = e.hp
+			end
+		elseif e.t == "Death" then
+			if hp[e.unit] == nil or dead[e.unit] then
+				fail(`{at}: unknown or already dead unit {e.unit}`)
+			else
+				if hp[e.unit] ~= 0 then
+					fail(`{at}: unit {e.unit} died with {hp[e.unit]} Health`)
+				end
+				dead[e.unit] = true
+				grid[key(px[e.unit], py[e.unit])] = nil
+			end
+		elseif e.t == "End" then
+			ends += 1
+			local alive = { A = 0, B = 0 }
+			for _, u in ipairs(log.units) do
+				if not dead[u.id] then
+					alive[u.side] += 1
+				end
+			end
+			if e.reason == "Wipe" then
+				local expected = if alive.A > 0 and alive.B == 0
+					then "A"
+					elseif alive.B > 0 and alive.A == 0 then "B"
+					else "Draw"
+				if alive.A > 0 and alive.B > 0 then
+					fail(`{at}: Wipe with survivors on both sides`)
+				elseif e.winner ~= expected then
+					fail(`{at}: winner {e.winner}, survivors say {expected}`)
+				end
+			end
+		end
+	end
+	if ends ~= 1 then
+		fail(`expected exactly one End event, found {ends}`)
+	end
+	return errors
+end
+
+return CombatLog

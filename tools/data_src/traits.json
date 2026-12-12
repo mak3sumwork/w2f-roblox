@@ -1,0 +1,129 @@
+{
+  "traits": [
+    {
+      "name": "Helios",
+      "kind": "Origin",
+      "breakpoints": [
+        2,
+        3,
+        5
+      ],
+      "members": [
+        "Pyra",
+        "Solis",
+        "Sunna",
+        "Alesk",
+        "Aureon"
+      ]
+    },
+    {
+      "name": "Bastion",
+      "kind": "Class",
+      "breakpoints": [
+        2,
+        4,
+        6
+      ],
+      "members": [
+        "Moss",
+        "Nyx",
+        "Null",
+        "Alesk",
+        "Hexa",
+        "Les"
+      ]
+    },
+    {
+      "name": "Bruiser",
+      "kind": "Class",
+      "breakpoints": [
+        2,
+        4
+      ],
+      "members": [
+        "Bone",
+        "Gorse",
+        "Oakheart",
+        "Soul"
+      ]
+    },
+    {
+      "name": "Duelist",
+      "kind": "Class",
+      "breakpoints": [
+        2,
+        4
+      ],
+      "members": [
+        "Bit",
+        "Solis",
+        "Faire",
+        "Kryx",
+        "Sola"
+      ]
+    },
+    {
+      "name": "Assassin",
+      "kind": "Class",
+      "breakpoints": [
+        2,
+        4
+      ],
+      "members": [
+        "Lunis",
+        "Ravik",
+        "Sola",
+        "Nihila"
+      ]
+    },
+    {
+      "name": "Marksman",
+      "kind": "Class",
+      "breakpoints": [
+        2,
+        4,
+        6
+      ],
+      "members": [
+        "Pyra",
+        "Thorn",
+        "Orion",
+        "Cyla",
+        "Sylva",
+        "Vector"
+      ]
+    },
+    {
+      "name": "Sorcerer",
+      "kind": "Class",
+      "breakpoints": [
+        2,
+        4,
+        6
+      ],
+      "members": [
+        "Rot",
+        "Xul",
+        "Baira",
+        "Lich",
+        "Aureon",
+        "Vega"
+      ]
+    },
+    {
+      "name": "Mystic",
+      "kind": "Class",
+      "breakpoints": [
+        2,
+        4
+      ],
+      "members": [
+        "Mira",
+        "Fern",
+        "Grave",
+        "Sunna",
+        "Myna"
+      ]
+    }
+  ]
+}

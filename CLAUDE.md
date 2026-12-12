@@ -29,11 +29,14 @@ Tools are pinned in `rokit.toml` (Rokit is the toolchain manager; install once w
 | One test file | `lune run tests -- combat` |
 | Lint | `selene src tests tools` |
 | Format | `stylua src tests tools` (check only: `stylua --check src tests tools`) |
-| Type check | `luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=sourcemap.json src` (sourcemap via `rojo sourcemap -o sourcemap.json`) |
-| Convert the original game's data to Luau tables | `lune run tools/convert_data -- ../w2f/server/data` |
+| Type check (pure code) | `luau-lsp analyze --platform=standard src/Shared` |
+| Type check (Roblox scripts) | `luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=sourcemap.json src` (sourcemap via `rojo sourcemap -o sourcemap.json`; needs the Roblox definitions file) |
+| **Everything at once** | `./check.sh` (tests, selene, stylua, types, rojo build) |
+| Regenerate the data tables (from `tools/data_src/*.json`, allow-list in `tools/mvp_roster.luau`) | `lune run tools/convert_data` |
+| Print a fight as text | `lune run tools/sim_fight -- --seed 7` (add `--quiet` for the summary only) |
 | Balance simulator (many bot matches, headless) | `lune run tools/balance -- --matches 200 --seed 1000` |
 
-* **A change is not done until `lune run tests`, `selene` and `stylua --check` are clean.** You can run all of these yourself; you can NOT click
+* **A change is not done until `./check.sh` is clean** (`lune run tests`, `selene`, `stylua --check`, the type check and `rojo build`). You can run all of these yourself; you can NOT click
   around in Studio. For anything visual, tell the user exactly what to look at in a playtest ("press Play, buy a unit, drag it onto the board:
   the hex should light up green").
 * Do **not** commit or push unless the user asks.
@@ -44,14 +47,14 @@ src/
   Shared/        -> ReplicatedStorage.Shared      pure Luau, NO Roblox APIs (runs in Studio AND in Lune)
     Engine/      combat simulator, hex math, rng, abilities, traits, items, statuses
     Match/       match manager, player state, shop, shared pool, economy, bots
-    Data/        generated + hand-written data tables (champions, traits, items, pve, config)
+    Data/        init.luau (validates on load) + Validate.luau + Generated/ (written by tools/convert_data, never edit by hand)
     Protocol/    command + message definitions, validators (shared by client and server)
     Story/       story mode: chapter/mission data + StoryMatch (single player vs hand-built boards)
   Server/        -> ServerScriptService.Server    Roblox glue: lobby, remotes, match runner, DataStores
   Client/        -> StarterPlayer.StarterPlayerScripts.Client   UI, board view, combat replay, input
   Assets/        -> ReplicatedStorage.Assets      .rbxm models / VFX (placeholders first)
 tests/           Lune test runner + test files (engine + match only)
-tools/           Lune scripts: data conversion, balance sim, fight recorder
+tools/           Lune scripts: convert_data (+ data_src/*.json, mvp_roster.luau), sim_fight, later balance sim
 docs/            ARCHITECTURE, PORTING, ROADMAP, DECISIONS, PROTOCOL
 ```
 
@@ -98,8 +101,12 @@ When we lock down a mechanic, rule or convention (a new primitive, a phase rule,
 When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write what's still open) in the same change.
 
 ## Status (update every session)
-* Phase: **R0 scaffold DONE (2026-12-12)**; `lune run tests`, `selene`, `stylua --check`, `rojo build` clean. Open: the user's Studio Play check (`rojo serve`).
-  R1 in progress: Fixed, Rng, Hex DONE with tests (92 checks). Next: Types.luau, convert_data + Validate, Unit + basic combat.
+* Phase: **R1 — engine core: DONE (2026-12-12)**, 543 checks green. R0's Studio Play check is still open for the user (`rojo serve`, press Play,
+  expect `[W2F server]` and `[W2F client]` lines saying 14 champions, 8 traits). **The one thing never run here is Studio itself**: the pure code
+  uses string `require("./X")`, which Roblox supports but we could only verify with Lune and luau-lsp.
+* Next: **R2 — match rules** (Config, SharedPool, Shop, Roster, PlayerState, MatchManager, traits + items in fights, bots, balance sim).
+* Only 4 of the 14 champions have abilities yet (Bone, Nyx, Rot, Fern); the other 10 fight with basic attacks until their primitives are built.
+  `lune run tools/convert_data` prints the full "not built yet" list.
 
 ## Locked Mechanics (living memory)
 * Board 7 columns x 4 rows per player (arena 7 x 8, "odd-r" hex offset coords, same as C++ `Hex.h`), bench 9, max 3 items per unit,
@@ -110,3 +117,29 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * Hex neighbour order is fixed: E, NE, NW, W, SW, SE (odd-r). `Hex.Path` is BFS in that order, excludes the start, includes the goal, and the goal may be blocked (it is the target's hex).
 * `Fixed.TruncDiv` is C++-style integer division (toward zero); Luau `//` floors. Use `PercentOf` / `MulDiv` for percent math.
 * In `tests/`, `init.luau` requires siblings with `@self/x`; the other test files use `./x`.
+* **Tick phases (built):** expire -> act (units only DECLARE cast / attack / move) -> resolve (DoTs first, then declarations in ascending unit id, deaths LAST).
+  A unit at 0 Health still finishes its declared action; deaths are processed together at the end of the tick, so unit id never decides who lands the last hit.
+  Two units that kill each other on the same tick = a draw.
+* **Targeting:** sticky. A unit keeps its target until it dies, then picks the nearest living enemy (ties: lowest id). Units block paths; the target's own hex does not.
+  If a step is taken by someone else earlier in the same resolve, the move is skipped and retried next tick.
+* **Casting:** needs `mana >= manaMax` AND `Ability.CanCast` (the first effect must have targets; a CurrentTarget must be within range). A cast replaces the attack, sets mana to 0
+  and keeps the unit busy for `castTicks`. Units with `mana.max = 0` never cast. Effects pick their targets at resolve time, in order.
+* **Mana:** +10 per basic attack (also on a miss), +1 per 10 PRE-mitigation damage taken. Overtime multiplies every gain by 4.
+* **Damage:** physical/magic `amount * 100 // (100 + resist)`, minimum 1; true damage is unmitigated. Shields absorb first, oldest first. A Damage event's `amount` is Health actually lost
+  (capped at the Health left), `absorbed` is what shields took, `hp` is Health afterwards; Health never goes negative. Armor/MR floor at 0 after statuses.
+* **Basic attacks:** crit 25% for 140%, rolled once per attack (even on a miss) from the `"combat"` stream. Abilities never crit yet. Blind = the attack misses and cannot crit.
+* **Ability scaling:** magic ability damage and DoT totals scale with AP (everyone has 100). Physical ability damage scales with `current AD / star base AD` (1.0 until AD buffs exist).
+  Heals and shields do not scale yet.
+* **Statuses:** active while `tick < expires`; same kind + key refreshes instead of stacking, different keys stack. Stun = no acting, Root = no moving, Blind = attacks miss,
+  Wound = heals reduced by `amount`% (strongest wins), AttackSpeed / AttackDamage = percent, Armor / MagicResist = flat. A status lands the tick AFTER actions already declared that tick.
+* **DoT:** pays out every 30 ticks, the total split evenly, the remainder on the last payout. Same source + ability refreshes (replaces) the old one. Resolved before the tick's declarations.
+* **Time:** a hex step takes 12 ticks. Overtime starts at tick 900 (30 s): attack speed, movement and mana gain x4. Hard limit at tick 3600 (120 s): more total Health wins, equal = draw.
+* **Log:** an event's tick is the tick of IMPACT. Attack carries `windup` (min(10, interval // 4)) and `flight` (2 ticks per hex for range > 1), presentation only.
+  `CombatLog.Validate` replays a log (Health, positions, deaths, winner) and returns every inconsistency; `CombatLog.Checksum` is FNV-1a over the seed, units and events in sorted-key form.
+* **Simulate(setup):** `setup = { boardA, boardB, seed, champions }`; boards use ABSOLUTE arena coordinates (A rows 0..3, B rows 4..7 by convention, not enforced). Bad input is an error.
+  Traits and items join the setup in R2. Unit ids are 1..n, side A first.
+* **Data pipeline:** `tools/data_src/*.json` (seconds, per-star lists as written in ROSTER_V2) -> `tools/convert_data` (allow-list, seconds -> ticks, drops non-MVP traits with a warning)
+  -> `Data/Generated/*.luau` (`--!nocheck` on purpose) -> `Data/init.luau` runs `Validate` on every load and errors with exact paths. Ability seconds fields: `cast`, effect `duration`.
+* **require paths:** string requires. In a normal file `./X` is a sibling and `../Engine/X` a cousin; in an `init.luau` module `./X` is relative to the module's PARENT and children are `@self/X`.
+  (This is how Lune resolves them; Roblox follows the same Luau rule, to be confirmed in the Studio Play check.)
+

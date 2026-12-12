@@ -10,8 +10,8 @@ Hex.WIDTH = 7
 Hex.HEIGHT = 8
 
 -- Order: E, NE, NW, W, SW, SE.
-local EVEN_ROW = { { 1, 0 }, { 0, -1 }, { -1, -1 }, { -1, 0 }, { -1, 1 }, { 0, 1 } }
-local ODD_ROW = { { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 1 }, { 1, 1 } }
+local EVEN_ROW: { { number } } = { { 1, 0 }, { 0, -1 }, { -1, -1 }, { -1, 0 }, { -1, 1 }, { 0, 1 } }
+local ODD_ROW: { { number } } = { { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 1 }, { 1, 1 } }
 
 function Hex.InBounds(x: number, y: number): boolean
 	return x >= 0 and x < Hex.WIDTH and y >= 0 and y < Hex.HEIGHT
@@ -19,7 +19,10 @@ end
 
 -- In-bounds neighbours in fixed order.
 function Hex.Neighbors(x: number, y: number): { Pos }
-	local offsets = if y % 2 == 0 then EVEN_ROW else ODD_ROW
+	local offsets: { { number } } = EVEN_ROW
+	if y % 2 ~= 0 then
+		offsets = ODD_ROW
+	end
 	local out: { Pos } = {}
 	for _, o in offsets do
 		local nx, ny = x + o[1], y + o[2]

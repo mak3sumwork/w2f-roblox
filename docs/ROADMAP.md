@@ -30,13 +30,15 @@ The roster is **`docs/design/ROSTER_V2.md`** (35 champions, 8 origins + 3 unique
 * Hello-world `Main.server.luau` / `Main.client.luau` that print the loaded data count.
 * **Exit:** `rokit install && lune run tests` is green; the user runs `rojo serve`, connects Studio, presses Play, sees the prints.
 
-## R1 — Engine core (headless)
+## R1 — Engine core (headless) — DONE 2026-12-12
 * `Fixed`, `Rng` (xoshiro128** with `bit32`, named streams), `Hex` (+ BFS path) with tests.
 * `Types.luau` + `tools/convert_data` + `Data/Validate` for the MVP allow-list.
 * `Unit` + basic combat: move to nearest enemy, attack with attack speed / range / armor, deaths, end of fight. `CombatLog` + checksum.
 * Mana + abilities: Damage, Shield, Heal, Status, DoT + targeting set. Overtime + hard limit.
 * `tools/sim_fight`: prints a fight log as text for two hand-written boards.
 * **Exit:** 100+ checks green; same seed → same checksum; `lune run tools/sim_fight` shows a believable fight between two MVP boards.
+* **Done:** 543 checks green (`./check.sh`); same seed gives the same checksum; `lune run tools/sim_fight` shows a believable 27 s fight; 120 random fights with the real roster all replay cleanly.
+* **Still open from R1:** the primitives for the other 10 champions (built when each champion's batch enters, see ROSTER_V2 "Engine work"); crits on abilities; heal/shield scaling; the Studio Play check of the string requires.
 
 ## R2 — Match rules (headless)
 * `Config`, `SharedPool` (+ integrity check), `Shop` (level odds, reroll, tier fallback), `Roster` (bench/board, star-ups, board = level).

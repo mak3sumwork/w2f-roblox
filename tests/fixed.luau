@@ -1,0 +1,20 @@
+--!strict
+local Check = require("./check")
+local Fixed = require("../src/Shared/Engine/Fixed")
+
+return function()
+	Check.equal(Fixed.Clamp(5, 0, 3), 3, "clamp high")
+	Check.equal(Fixed.Clamp(-5, 0, 3), 0, "clamp low")
+	Check.equal(Fixed.Clamp(2, 0, 3), 2, "clamp inside")
+	Check.equal(Fixed.PercentOf(250, 30), 75, "30% of 250")
+	Check.equal(Fixed.PercentOf(99, 50), 49, "percent floors")
+	Check.equal(Fixed.MulDiv(7, 3, 2), 10, "muldiv floors")
+	Check.equal(Fixed.TruncDiv(7, 2), 3, "truncdiv positive")
+	Check.equal(Fixed.TruncDiv(-7, 2), -3, "truncdiv truncates toward zero")
+	Check.equal(-7 // 2, -4, "luau // floors (why TruncDiv exists)")
+	Check.equal(Fixed.TruncDiv(-8, 2), -4, "truncdiv exact negative")
+	Check.equal(Fixed.SecondsToTicks(1), 30, "1 s")
+	Check.equal(Fixed.SecondsToTicks(1.5), 45, "1.5 s")
+	Check.equal(Fixed.SecondsToTicks(0.75), 23, "0.75 s = 22.5 ticks rounds up")
+	Check.equal(Fixed.SecondsToTicks(0.4), 12, "0.4 s")
+end

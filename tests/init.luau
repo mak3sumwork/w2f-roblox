@@ -6,8 +6,11 @@ local Check = require("@self/check")
 local suites: { [string]: () -> () } = {
 	isolation = require("@self/isolation"),
 	data = require("@self/data"),
+	fixed = require("@self/fixed"),
+	rng = require("@self/rng"),
+	hex = require("@self/hex"),
 }
-local order = { "isolation", "data" }
+local order = { "isolation", "data", "fixed", "rng", "hex" }
 
 local filter = process.args[1]
 for _, name in order do

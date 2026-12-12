@@ -99,10 +99,14 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 
 ## Status (update every session)
 * Phase: **R0 scaffold DONE (2026-12-12)**; `lune run tests`, `selene`, `stylua --check`, `rojo build` clean. Open: the user's Studio Play check (`rojo serve`).
-  Now: **R1 — engine core** (Fixed, Rng, Hex, Types, combat core).
+  R1 in progress: Fixed, Rng, Hex DONE with tests (92 checks). Next: Types.luau, convert_data + Validate, Unit + basic combat.
 
 ## Locked Mechanics (living memory)
 * Board 7 columns x 4 rows per player (arena 7 x 8, "odd-r" hex offset coords, same as C++ `Hex.h`), bench 9, max 3 items per unit,
   max level 10, board holds `level` units, 3 copies -> 2-star, 3 two-stars -> 3-star.
 * Economy starts as the C++ `GameConfig` defaults: income {2,2,3,4} then 5, interest +1 per 10 gold (cap 5), streak bonuses {2:+1, 4:+2, 5:+3},
   passive XP 2/round, 100 starting HP.
+* Rng = xoshiro128** seeded by splitmix32; 32-bit multiplies go through `mul32` because `a * b` of two 32-bit values passes 2^53 and silently loses bits in Luau. `Rng:Stream(name)` derives an independent stream from seed + name. Tests compare against reference vectors from an independent Python implementation.
+* Hex neighbour order is fixed: E, NE, NW, W, SW, SE (odd-r). `Hex.Path` is BFS in that order, excludes the start, includes the goal, and the goal may be blocked (it is the target's hex).
+* `Fixed.TruncDiv` is C++-style integer division (toward zero); Luau `//` floors. Use `PercentOf` / `MulDiv` for percent math.
+* In `tests/`, `init.luau` requires siblings with `@self/x`; the other test files use `./x`.

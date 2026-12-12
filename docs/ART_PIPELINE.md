@@ -1,6 +1,6 @@
 # W2F art pipeline
 
-Dec 12, 2026
+Dec 12, 2026 · @mehmet (fitted to the repo's architecture the same day)
 
 ## Tools
 
@@ -16,6 +16,16 @@ One tool per job. Units and their spells only; other VFX comes later.
 | Generic sounds (hits, footsteps) | Roblox Creator Store audio |
 | Splash art | Midjourney |
 | Backup if Meshy model is bad | Tripo |
+| Cleanup (decimate, rescale, fix) | Blender (Claude Code can drive it through the Blender MCP) |
+
+## Before the first unit (do once)
+
+1. **Pick ONE owner for every uploaded asset** (animations, sounds, images, meshes): a Roblox group is best. An animation only plays in a game owned
+   by the same account or group that uploaded it. Upload under the wrong owner and it silently stops loading when the game moves.
+2. **Check the licences for commercial use:** Meshy (the free tier is CC BY: attribution required; paid = yours), Midjourney (paid plan), ElevenLabs
+   (plan must allow commercial use). Do it before making 35 units, not after.
+3. Check the 6 old UE5 models (`~/dev/w2f/server/docs/models/SM_Champion_*.glb`) against the style below before redoing them in Meshy.
+   (One of them is named Vex: that champion was renamed, the name never ships.)
 
 ## Unit models
 
@@ -30,6 +40,15 @@ Goal: a simple low-poly stylized model, about 5k triangles, rigged and in Studio
 7. If the result is bad, try the same image in Tripo, then reduce triangles before import.
 8. Use the same style words in every design sheet prompt so all units match.
 
+**Into the repo (nothing may exist only inside Studio, see CLAUDE.md "MCP safety"):**
+
+9. Save the source `.glb` in `assets/units/<unit>/` (and the Midjourney image next to it).
+10. In Studio: remove the `Humanoid` if the bridge added one and use an `AnimationController` + `Animator` instead (board units never have a
+    Humanoid). Anchored, `CanCollide` off, `CanQuery` off.
+11. Save the model as `src/Assets/Units/<Unit>.rbxm` so Rojo owns it. Claude Code can do steps 10-11 through the Studio MCP.
+
+Budget: both boards are on screen in a fight, about 20 units at once, on a phone. Keep the 5k triangles and few textures.
+
 ## Animations
 
 Presets for movement, your own work for ability casts.
@@ -43,9 +62,11 @@ Presets for movement, your own work for ability casts.
 | Death (optional) | Meshy preset or simple fall in Animation Editor |
 
 1. Keep ability casts short: 0.5 to 1 second.
-2. Publish each animation to Roblox to get its animation ID.
-3. Play it from the ability script with `Animator:LoadAnimation()`.
+2. Publish each animation to Roblox (under the ONE owner) to get its animation ID.
+3. Paste the IDs into the unit's file (`docs/units/<unit>.md`). Claude Code wires them up; the replayer plays them with `Animator:LoadAnimation()`.
 4. Make one cast pose per unit first. Polish later.
+5. Meshy's auto-rig probably gives every humanoid unit the same skeleton. If the Alesk pilot confirms it, one idle / walk / attack set can serve
+   every humanoid unit. Monsters and non-humanoid units (Gloop, Spitter, Boulder) need their own rig or simple tweens.
 
 ## VFX for units and spells
 
@@ -61,10 +82,12 @@ VFX sells the ability more than the animation does. A simple swing plus good par
 
 1. Every spell gets 3 parts: cast effect on the caster, travel effect (if it flies), impact effect on the target.
 2. Give each trait or element one color set (e.g. ice = white and light blue) so spells read instantly.
-3. Store each spell's VFX as a model in ReplicatedStorage. Clone it, play it, destroy it after.
+3. Store each spell's VFX as a model in `src/Assets/Vfx/<Spell>.rbxm` (Rojo puts it in ReplicatedStorage). Clone it, play it, destroy it after.
 4. Use `ParticleEmitter:Emit(n)` for one-shot bursts instead of leaving emitters on.
-5. Run VFX on the client. The server only says which spell fired, where and on whom.
-6. Keep particle counts low. Eight units casting at once must not lag.
+5. VFX run on the client only. They come from the combat log (see below); they never decide anything.
+6. Keep particle counts low: about 20 units on screen, several casting at once, on a phone.
+7. Start from a small shared set (projectile + trail, area ring + burst, beam, shield bubble, heal sparkle, hit flash, death fade) recoloured per
+   element; give a unit its own custom effect only when the shared ones can't sell its spell.
 
 ## Spell sounds
 
@@ -75,8 +98,8 @@ ElevenLabs for custom spell sounds, Roblox's free library for everything generic
 3. Make a cast sound and an impact sound per spell.
 4. Check your ElevenLabs plan allows commercial use before you ship.
 5. Get hits, footsteps and basic swings from the Roblox Creator Store audio.
-6. Upload your own sounds to Roblox. They go through moderation, then you get a sound ID.
-7. Play the sound in the same ability script as the animation and VFX.
+6. Upload your own sounds to Roblox (under the ONE owner). They go through moderation, then you get a sound ID.
+7. Paste the IDs into the unit's file; the replayer plays them with the cast and impact.
 8. Vary pitch slightly (`PlaybackSpeed` 0.9 to 1.1) so repeated casts don't sound robotic.
 
 ## Splash art
@@ -89,25 +112,80 @@ Done last, after the unit's model exists, so the splash matches the model.
 4. Don't prompt with Riot or TFT names. Build your own style.
 5. Fix wrong hands, weapons and signature details with inpainting.
 
-## One ability, start to finish
+## One ability, start to finish (how it works in this game)
 
-One ability = animation + VFX + sound, fired together from one script.
+The server never plays an ability live. It **simulates the whole fight instantly** and sends each fighter the **combat log**: every attack, move,
+cast, hit, heal and death with the tick it happens on (30 ticks per second). The client **replays** that log. So an ability is not a script: its
+rules are data in the engine (`tools/data_src/champions.json`, ROSTER_V2), and its look is data in the unit's file. One replayer plays every unit.
 
-1. Server decides the ability fires and tells clients: caster, target, spell name.
-2. Client plays the cast animation on the caster.
-3. At the cast moment, client plays the cast VFX and cast sound.
-4. If it flies, client moves the projectile with its Trail.
-5. On hit, client plays the impact VFX and impact sound on the target.
-6. Server applies damage. Visuals never decide damage.
+1. The log says: on tick T, caster X casts spell S on targets Y (a `SpellCast` event), and the hits follow as `Damage` / `Heal` / `Status` events.
+2. Because the client has the whole log in advance, it starts the cast animation early, so the animation's **cast moment** lands exactly on tick T.
+3. At the cast moment: cast VFX + cast sound on the caster.
+4. If it flies: the projectile travels with its Trail for the log's flight time.
+5. On each hit event: impact VFX + impact sound on the target, the damage number, the HP bar.
+6. The damage was already decided by the server's simulation. Visuals never decide anything, and a slow client skips effects, never results.
 
-## Order of work
+## Order of work (fits ROADMAP)
 
-- [ ] Finish game logic and multiplayer with grey placeholder blocks
-- [ ] Alesk end to end: design sheet, Meshy model, rig, presets, one ability with VFX and sound
-- [ ] Write down every problem from Alesk and fix the process
-- [ ] Roll out to 8 to 10 launch units
-- [ ] Splash art for launch units
-- [ ] Add the rest of the units after launch
+- [ ] R4: real 3D board and a readable replay, with grey placeholder units
+- [ ] R5: every first-batch ability works in the engine (still placeholders)
+- [ ] R6: Alesk end to end: design sheet, Meshy model, rig, presets, cast animation, VFX and sound, all wired through the replayer
+- [ ] R6: write down every problem from Alesk and fix this process
+- [ ] R6: roll out to the first 14 units, then splash art for them
+- [ ] R7: the rest of the roster, same process
+
+## Unit spec file
+
+One file per unit: `docs/units/<unit>.md`. It holds **only the look** (art IDs and visual decisions). Cost, traits, role and what the ability does
+live in `docs/design/ROSTER_V2.md` and the champion data; don't copy them here (two copies drift apart). Fields marked (you) are yours; (CC) are
+Claude Code's.
+
+```markdown
+# <Unit name>
+
+Rules: see docs/design/ROSTER_V2.md (<Unit name>). Lore: 2-3 lines (you).
+
+## Look (you)
+- Style words used in Midjourney prompt:
+- Main colors:
+- Design sheet: done / not done
+- Model: not started / in Meshy / in Studio / in repo (src/Assets/Units/<Unit>.rbxm)
+- Triangle count:
+
+## Animations (you upload under the one owner, paste IDs)
+- Idle: rbxassetid://
+- Walk: rbxassetid://
+- Attack: rbxassetid://
+- Ability cast: rbxassetid://
+- Cast moment (seconds into cast animation):
+
+## VFX (you describe, CC builds)
+- Element color set:
+- Cast effect:
+- Travel effect:
+- Impact effect:
+- Objects: (ParticleEmitter / Beam / Trail / Highlight / PointLight)
+
+## Sounds (you upload under the one owner, paste IDs)
+- Cast: rbxassetid://
+- Impact: rbxassetid://
+- Attack hit: rbxassetid://
+
+## Splash art (you)
+- Status: not started / done
+- File:
+
+## Code status (CC)
+- [ ] Model saved as .rbxm in src/Assets (Humanoid removed, AnimationController)
+- [ ] VFX built (src/Assets/Vfx)
+- [ ] Animations, VFX and sounds hooked into the replayer data
+- [ ] Tested in Studio (CC through the MCP, then you)
+
+## Notes / problems
+-
+```
+
+Prompt for Claude Code: "Read docs/units/alesk.md and do everything under Code status that isn't checked. Don't change fields marked (you)."
 
 ## Later
 

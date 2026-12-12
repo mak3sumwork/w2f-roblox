@@ -81,3 +81,5 @@ session would otherwise have to re-think.
   champion's ability, before multiplayer and story mode." Multiplayer rules stay in force throughout.
 * 2026-12-12 — New phase R9 "mobile + faster game" right before multiplayer (user): 6 players per match, a faster pace (shorter phases and fights), phone layout.
   Multiplayer is now R10, story R11, launch R12. Until R9 the game stays at 8 players and the current timings.
+* 2026-12-12 — Art pipeline (user's, docs/ART_PIPELINE.md) fitted to the architecture: a unit's look is data (unit file -> replayer), not a per-ability script;
+  Meshy models are saved as .rbxm in src/Assets with an AnimationController (no Humanoid); one owner (a group) for every uploaded asset — open: the user picks it.

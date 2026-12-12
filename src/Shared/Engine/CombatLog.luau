@@ -59,7 +59,8 @@ function CombatLog.Damage(
 	absorbed: number,
 	damageType: string,
 	cause: string,
-	hp: number
+	hp: number,
+	crit: boolean?
 ): Types.Event
 	return {
 		t = "Damage",
@@ -71,6 +72,7 @@ function CombatLog.Damage(
 		damageType = damageType,
 		cause = cause,
 		hp = hp,
+		crit = if crit then true else nil,
 	}
 end
 
@@ -147,6 +149,11 @@ end
 
 function CombatLog.Death(tick: number, unit: number, killer: number): Types.Event
 	return { t = "Death", tick = tick, unit = unit, killer = killer }
+end
+
+-- A side lost another step of its starting Health and rallied (`count` = rallies so far). Presentation only.
+function CombatLog.Rally(tick: number, side: string, count: number): Types.Event
+	return { t = "Rally", tick = tick, side = side, count = count }
 end
 
 function CombatLog.Overtime(tick: number): Types.Event

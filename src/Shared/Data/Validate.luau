@@ -2,6 +2,7 @@
 -- Checks data tables and reports every problem with its exact path, like `champions[104].ability.effects[2].target.kind`.
 
 local Ability = require("../Engine/Ability")
+local Mods = require("../Engine/Mods")
 local Statuses = require("../Engine/Statuses")
 local Targeting = require("../Engine/Targeting")
 local Types = require("../Engine/Types")
@@ -17,7 +18,8 @@ local CHAMPION_FIELDS =
 local ABILITY_FIELDS = { "name", "trigger", "castTicks", "effects" }
 local EFFECT_FIELDS = { "type", "target", "damageType", "amount", "duration", "status", "visual" }
 local TARGET_FIELDS = { "kind", "count" }
-local TRAIT_FIELDS = { "name", "kind", "breakpoints", "members" }
+local TRAIT_FIELDS = { "name", "kind", "breakpoints", "members", "tiers" }
+local TIER_FIELDS = { "members", "team", "others" }
 
 local function isInt(v: any): boolean
 	return type(v) == "number" and v == math.floor(v)
@@ -206,6 +208,25 @@ function Validate.Traits(traits: { [string]: Types.TraitDef }): { string }
 		if type(t.members) ~= "table" or #t.members == 0 then
 			table.insert(errors, `{path}.members: needs at least one`)
 		end
+		if type(t.tiers) ~= "table" or type(t.breakpoints) ~= "table" or #t.tiers ~= #t.breakpoints then
+			table.insert(errors, `{path}.tiers: needs one tier per breakpoint`)
+		else
+			for i, tier in ipairs(t.tiers) do
+				checkFields(tier, TIER_FIELDS, `{path}.tiers[{i}]`, errors)
+				local any = false
+				for _, scope in TIER_FIELDS do
+					if tier[scope] ~= nil then
+						any = true
+						for _, e in Mods.Validate(tier[scope], `{path}.tiers[{i}].{scope}`) do
+							table.insert(errors, e)
+						end
+					end
+				end
+				if not any then
+					table.insert(errors, `{path}.tiers[{i}]: does nothing`)
+				end
+			end
+		end
 	end
 	return errors
 end
@@ -308,7 +329,7 @@ function Validate.Monsters(monsters: { [number]: Types.ChampionDef }): { string 
 	return checkUnits(monsters, {}, true)
 end
 
-local ITEM_FIELDS = { "id", "name", "component", "components", "stats" }
+local ITEM_FIELDS = { "id", "name", "component", "components", "stats", "effects" }
 Validate.ITEM_STATS =
 	{ "magicResist", "manaRegen", "attackDamage", "armor", "attackSpeed", "abilityPower", "critChance", "health" }
 
@@ -342,6 +363,16 @@ function Validate.Items(items: { [number]: Types.ItemDef }): { string }
 					table.insert(errors, `{path}.stats.{stat}: must be an integer of 0 or more`)
 				end
 			end
+		end
+		if item.effects ~= nil then
+			if item.component == true then
+				table.insert(errors, `{path}.effects: a component is only its stats`)
+			end
+			for _, e in Mods.Validate(item.effects, `{path}.effects`) do
+				table.insert(errors, e)
+			end
+		elseif item.component == false then
+			table.insert(errors, `{path}.effects: a finished item's identity is its effect`)
 		end
 		if item.component == true then
 			if item.components ~= nil then

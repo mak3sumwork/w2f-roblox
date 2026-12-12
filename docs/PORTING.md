@@ -74,3 +74,17 @@ We take the **rules, data and architecture**, and rewrite them in idiomatic Luau
 What the production data uses most (count of effect types in `champions.json`): Status 70, Damage 55, Shield 14, Teleport 6, Heal 6,
 DoT 4, Displace 4, Summon/Mana/AllyStrike 1 each. Triggers: Mana 54, OnBasicAttack 4, EveryNthAttack 3, and one each of
 EveryInterval / OnAllyDealDamage / OnAllyDeath / OnDeath / OnEnemyDeath / OnTeamHpLoss. → Status + Damage + Shield + Mana trigger cover most champions.
+
+## Modifiers: how traits and items reach a fight (built in R2)
+Traits and items never get their own code paths. Both are **data that lists `Engine/Mods` keys**; the simulator implements each key once.
+* A trait tier says which mods go to its `members`, to the whole `team`, and to the allies WITHOUT the trait (`others`). An item lists its
+  `effects`; its stats (the sum of its components) become mods of the same names. JSON writes timers as `xSeconds`, the converter makes `xTicks`.
+* Before tick 1 (`CombatSimulator.Prepare`): items -> traits (count DISTINCT champions per side, highest breakpoint) -> row auras -> `Unit.Bake`
+  (flat stats first, then percents: Health `(base + flat) x (100 + %)`, AD the same) -> early-resist statuses -> each side's starting Health.
+* Merge rule per key (`Mods.KEYS`): "sum" adds (two Soul's Swords stack), "max" keeps the larger (intervals, caps, timers), "any" ORs flags.
+* Where each behaviour runs in the tick: regeneration and pulses at the start of resolve; attack streaks, twin shots, wound-on-hit and attack
+  stacks in the attack; damage amp, damage reduction, shield-break mana, takedown tracking and execute in `Damage.Deal`; heal/shield amps in
+  `Damage.Heal` / `GrantShield`; ability crit and ability damage in `Ability`; rallies after mana-from-damage; takedown mana and the last
+  ally standing in the death pass.
+* A new trait or item that only needs existing keys is data only. A new behaviour = a new key in `Mods.KEYS` (+ `Validate` pairing rules) +
+  one implementation in the simulator + a test in `tests/traits.luau` or `tests/items.luau`.

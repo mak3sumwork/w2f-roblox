@@ -75,11 +75,15 @@ export type ChampionDef = {
 	ability: Ability?,
 }
 
+-- What one breakpoint does: mods for the trait's members, for every ally, and for the allies WITHOUT the trait.
+export type TraitTier = { members: { [string]: any }?, team: { [string]: any }?, others: { [string]: any }? }
+
 export type TraitDef = {
 	name: string,
 	kind: "Origin" | "Class",
 	breakpoints: { number },
 	members: { string },
+	tiers: { TraitTier }, -- one per breakpoint
 }
 
 -- What an item adds to its holder. Every field is present (0 when the item gives none of it).
@@ -100,6 +104,7 @@ export type ItemDef = {
 	component: boolean, -- a component combines with another component; a finished item never combines again
 	components: { number }?, -- finished items: the two components it is made of
 	stats: ItemStats,
+	effects: { [string]: any }?, -- finished items: Engine/Mods keys (what makes the item more than its stats)
 }
 
 -- A drop-table line. Gold pays minGold..maxGold, Champion draws a copy of one of `costs` from the pool, Item one of `items`.
@@ -127,13 +132,16 @@ export type Encounter = {
 
 -- `unit` is the owner's roster unit id (nil for monsters and test boards); it is copied to the log so a viewer can
 -- tell which roster unit is which fighter.
-export type Placement = { champion: number, star: number, x: number, y: number, unit: number? }
+export type Placement = { champion: number, star: number, x: number, y: number, unit: number?, items: { number }? }
 
+-- `traits` turns synergies on (nil = no trait does anything); `items` is needed when a placement carries items.
 export type Setup = {
 	boardA: { Placement },
 	boardB: { Placement },
 	seed: number,
 	champions: { [number]: ChampionDef },
+	traits: { [string]: TraitDef }?,
+	items: { [number]: ItemDef }?,
 }
 
 export type Status = { kind: StatusKind, amount: number, expires: number, source: number, key: string }
@@ -161,16 +169,28 @@ export type Unit = {
 	y: number,
 	hp: number,
 	maxHp: number,
-	ad: number,
+	ad: number, -- with bonuses (items, traits)
+	baseAd: number, -- the star's AD: physical abilities scale with current AD / baseAd
 	armor: number,
 	mr: number,
 	ap: number,
 	attackSpeed: number,
+	attackSpeedBonus: number, -- percent, from mods (added to statuses and stacks)
 	range: number,
 	mana: number,
 	manaMax: number,
+	manaRegen: number, -- per second
+	manaFraction: number, -- regen carried between ticks (thirtieths of a mana)
 	critChance: number,
 	critDamage: number,
+	mods: { [string]: number | boolean }, -- Engine/Mods: everything traits and items do
+	startRow: number,
+	attackCount: number,
+	attackStacks: number,
+	streakTarget: number?,
+	streakCount: number,
+	recentHits: { [number]: number }, -- enemy id -> last tick it damaged this unit (takedowns)
+	lastStandingDone: boolean,
 	ability: Ability?,
 	target: number?,
 	attackReady: number, -- tick of the next basic attack
@@ -202,7 +222,10 @@ export type UnitInfo = {
 	manaMax: number,
 	range: number,
 	unit: number?, -- the owner's roster unit id (Placement.unit)
+	items: { number }?, -- the items it fights with (Placement.items)
 }
+
+export type TraitCount = { name: string, count: number, tier: number }
 
 export type CombatLog = {
 	seed: number,
@@ -212,6 +235,7 @@ export type CombatLog = {
 	reason: "Wipe" | "Limit",
 	endTick: number,
 	survivors: { A: number, B: number }, -- units alive at the end, per side (player damage counts the winner's)
+	traits: { A: { TraitCount }, B: { TraitCount } }, -- every trait on each side, with its count and tier (0 = inactive)
 	checksum: number,
 }
 
@@ -222,6 +246,9 @@ export type Sim = {
 	rng: Rng.Rng,
 	events: { Event },
 	overtime: boolean,
+	deaths: { A: number, B: number }, -- units of each side that died so far
+	teamMaxHp: { A: number, B: number }, -- each side's total max Health at the start
+	rallies: { A: number, B: number }, -- team-Health-loss rallies fired so far
 }
 
 return {}

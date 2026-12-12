@@ -35,6 +35,23 @@ local function ticks(value: any): any
 	return out
 end
 
+-- Modifier tables: `xSeconds` keys become `xTicks`.
+local function convertMods(m: { [string]: any }?): { [string]: any }?
+	if m == nil then
+		return nil
+	end
+	local out = {}
+	for k, v in m do
+		local base = string.match(k, "^(.+)Seconds$")
+		if base then
+			out[base .. "Ticks"] = Fixed.SecondsToTicks(v)
+		else
+			out[k] = v
+		end
+	end
+	return out
+end
+
 local function convertEffect(e: any): any
 	local out = table.clone(e)
 	if e.duration ~= nil then
@@ -130,8 +147,18 @@ for _, name in Roster.traits do
 	if found == nil then
 		error(`mvp_roster lists trait '{name}' but tools/data_src/traits.json has no such trait`)
 	end
-	traitsByName[name] =
-		{ name = found.name, kind = found.kind, breakpoints = found.breakpoints, members = found.members }
+	local tiers = {}
+	for i, tier in found.tiers or {} do
+		tiers[i] =
+			{ members = convertMods(tier.members), team = convertMods(tier.team), others = convertMods(tier.others) }
+	end
+	traitsByName[name] = {
+		name = found.name,
+		kind = found.kind,
+		breakpoints = found.breakpoints,
+		members = found.members,
+		tiers = tiers,
+	}
 	table.insert(traitNames, name)
 end
 
@@ -214,7 +241,14 @@ for _, it in itemSource.items do
 			stats[stat] += component.stats[stat]
 		end
 	end
-	itemsById[it.id] = { id = it.id, name = it.name, component = false, components = it.components, stats = stats }
+	itemsById[it.id] = {
+		id = it.id,
+		name = it.name,
+		component = false,
+		components = it.components,
+		stats = stats,
+		effects = convertMods(it.effects),
+	}
 	table.insert(itemIds, it.id)
 end
 table.sort(itemIds)

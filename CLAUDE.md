@@ -162,8 +162,23 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **Log:** an event's tick is the tick of IMPACT. Presentation only: Attack `windup` = 6 ticks, `flight` = ceil(hexes * 2.5) ticks at 12 hexes/s for range >= 2 (min 1);
   SpellCast `windup` = 9 ticks; all three divided by 4 in overtime. Validate also checks the hard-limit decision (survivors, then Health; only a full tie may go either way).
   `CombatLog.Validate` replays a log (Health, positions, deaths, winner) and returns every inconsistency; `CombatLog.Checksum` is FNV-1a over the seed, units and events in sorted-key form.
-* **Simulate(setup):** `setup = { boardA, boardB, seed, champions }`; boards use ABSOLUTE arena coordinates (A rows 0..3, B rows 4..7 by convention, not enforced). Bad input is an error.
-  Traits and items join the setup in R2. Unit ids are 1..n, side A first.
+* **Simulate(setup):** `setup = { boardA, boardB, seed, champions, traits?, items? }`; boards use ABSOLUTE arena coordinates (A rows 0..3, B rows 4..7 by convention, not enforced).
+  Bad input is an error (unknown item included). No `traits` = no synergies. Unit ids are 1..n, side A first. `Prepare(setup)` = the fight before tick 1, `Step(sim)` = one tick.
+* **Mods (traits + items, see docs/PORTING.md):** every trait/item effect is an `Engine/Mods` key implemented once in the engine. Trait tiers give mods to `members` / `team` /
+  `others` (allies without the trait); items give stats + `effects`. Baked before tick 1: flat, then percent. Merge: sum / max / any per key.
+* **Trait rules (MVP):** count DISTINCT champions per side, highest breakpoint. Bastion: +X Armor & MR, the same again as statuses until tick 300; (6) others +25 (not doubled).
+  Bruiser: team +100/200 Health, Bruisers also +20/40% (of base + flat). Sorcerer: team +10 AP, Sorcerers +20/45/80 in all. Duelist: +4/8% AS per attack (12 stacks, counted
+  on misses too), (4) 15% less damage at full stacks. Marksman: +12/28/50% AD, +5% per previous attack in a row on the same target (max 6). Assassin: crit chance and crit damage
+  +15/35, ability hits can crit, 15/30 mana per takedown (damaged the victim in the last 90 ticks). Mystic: team +20/50 MR, (4) heals + shields received +20%.
+  Helios: +15/30/55 Armor & MR; each 25% of the side's STARTING total Health lost (max 3) = one Rally: every living Helios heals 8/12/18% of max Health + 20 mana, (5) every enemy
+  takes 6% of its own max Health as true damage once per Rally.
+* **Item rules (MVP):** Sayona's Casket: allies in the wearer's START row (itself too) +2 mana/s, +20 MR. Fishtank: shields received +40%, +20 mana per shield broken by damage.
+  Soul's Sword: +6% damage per dead enemy (all damage it deals). Full Kit: ability hits can crit; its attacks, twin shots and ability hits (not DoTs) execute below 12% Health
+  (an `Execute` Damage event for the rest). Final Rampart: 20% less damage while another ally lives; when an ally's death leaves it alone: heal 25% + permanent +60% AS, once.
+  Twin Snipers: every 2nd attack a `TwinShot` for 60% of the first bullet (same crit; not an attack for counters, mana or stacks); every bullet Wounds 33% for 90 ticks.
+  Overcharger: +40% ability damage (Damage and DoT effects), +20 max mana (casters only). Pulsing Heart: every 120 ticks (no overtime speed-up) heal 3% max Health and 3% max Health
+  magic damage (no AP) to each adjacent enemy. Mana regeneration: per second, carried in thirtieths, x4 in overtime, lost while casting.
+* **Damage order:** source damage amp -> sudden-death ramp -> armor / MR (min 1) -> target damage reduction (no floor) -> shields -> Health -> execute. Heals: amp -> sudden death -> Wound.
 * **Data pipeline:** `tools/data_src/*.json` (seconds, per-star lists as written in ROSTER_V2) -> `tools/convert_data` (allow-list, seconds -> ticks, drops non-MVP traits with a warning)
   -> `Data/Generated/*.luau` (`--!nocheck` on purpose) -> `Data/init.luau` runs `Validate` on every load and errors with exact paths. Ability seconds fields: `cast`, effect `duration`.
 * **Items data:** `tools/data_src/items.json` -> `Data.items` (by id). Components 1..8 (C++ ids); finished items 10..45 numbered along the recipe grid's upper triangle

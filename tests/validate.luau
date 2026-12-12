@@ -80,6 +80,69 @@ return function()
 		"duplicate names are caught"
 	)
 
+	-- Trait tiers and item effects are Engine/Mods tables.
+	local function traitError(change: (any) -> ()): string
+		local copy = clone(Data.traits)
+		change(copy)
+		return Validate.Traits(copy)[1] or ""
+	end
+	Check.equal(
+		traitError(function(t)
+			t.Bastion.tiers[1].members.shine = 5
+		end),
+		"traits[Bastion].tiers[1].members.shine: unknown modifier",
+		"unknown modifiers are caught"
+	)
+	Check.equal(
+		traitError(function(t)
+			t.Bastion.tiers[1].members.armor = 2.5
+		end),
+		"traits[Bastion].tiers[1].members.armor: must be a positive integer",
+		"modifier values are positive integers"
+	)
+	Check.equal(
+		traitError(function(t)
+			t.Mystic.tiers[2] = nil
+		end),
+		"traits[Mystic].tiers: needs one tier per breakpoint",
+		"one tier per breakpoint"
+	)
+	Check.equal(
+		traitError(function(t)
+			t.Duelist.tiers[1].members.attackStacksMax = nil
+		end),
+		"traits[Duelist].tiers[1].members: attackSpeedPerAttack and attackStacksMax go together",
+		"paired modifiers"
+	)
+	Check.equal(
+		traitError(function(t)
+			t.Bruiser.tiers[1] = {}
+		end),
+		"traits[Bruiser].tiers[1]: does nothing",
+		"an empty tier"
+	)
+	Check.equal(
+		itemError(function(i)
+			i[3].effects = { armor = 5 }
+		end),
+		"items[3].effects: a component is only its stats",
+		"components have no effects"
+	)
+	Check.equal(
+		itemError(function(i)
+			i[40].effects = nil
+		end),
+		"items[40].effects: a finished item's identity is its effect",
+		"finished items need an effect"
+	)
+	Check.equal(
+		itemError(function(i)
+			i[45].effects.pulseTicks = nil
+		end),
+		"items[45].effects: pulseHeal / pulseDamage need pulseTicks",
+		"a pulse needs its interval"
+	)
+
 	-- Monsters and encounters.
 	local monsters = clone(Data.monsters)
 	monsters[10001].cost = 1

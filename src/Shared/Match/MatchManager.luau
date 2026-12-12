@@ -35,6 +35,7 @@ export type Outcome = {
 
 export type MatchData = {
 	champions: { [number]: Types.ChampionDef },
+	traits: { [string]: Types.TraitDef },
 	items: { [number]: Types.ItemDef },
 	monsters: { [number]: Types.ChampionDef },
 	encounters: { [number]: Types.Encounter },
@@ -310,6 +311,7 @@ local function boardOf(self: MatchManager, seat: number, away: boolean): { Types
 				x = if away then self.config.boardColumns - 1 - u.x else u.x,
 				y = if away then 2 * self.config.boardRows - 1 - u.y else u.y,
 				unit = u.id,
+				items = table.clone(u.items),
 			})
 		end
 	end
@@ -350,6 +352,8 @@ local function runCombat(self: MatchManager)
 				boardB = away,
 				seed = Rng.new(self.seed):Stream(`fight{self.round}:{index}`):NextU32(),
 				champions = self.library,
+				traits = self.data.traits,
+				items = self.data.items,
 			})
 			outcome.log = log
 			outcome.winner = if log.winner == "A" then "Home" elseif log.winner == "B" then "Away" else "Draw"

@@ -6,6 +6,7 @@ local Config = require("./CombatConfig")
 local Damage = require("./Damage")
 local Fixed = require("./Fixed")
 local Hex = require("./Hex")
+local Mods = require("./Mods")
 local Statuses = require("./Statuses")
 local Targeting = require("./Targeting")
 local Types = require("./Types")
@@ -29,23 +30,27 @@ local function durationOf(caster: Types.Unit, effect: Types.Effect): number
 	return Unit.Value(effect.duration or 0, caster.star)
 end
 
--- Magic damage scales with AP; physical damage scales with the caster's Attack Damage growth from buffs.
+-- Magic damage scales with AP; physical damage scales with the caster's AD growth over its star's AD (items,
+-- traits, buffs). Then the caster's ability damage bonus (Mods abilityDamage).
 local function scaled(caster: Types.Unit, damageType: Types.DamageType, amount: number): number
 	if damageType == "Magic" then
-		return Fixed.PercentOf(amount, caster.ap)
-	elseif damageType == "Physical" and caster.ad > 0 then
-		return Fixed.MulDiv(amount, Unit.AttackDamage(caster), caster.ad)
+		amount = Fixed.PercentOf(amount, caster.ap)
+	elseif damageType == "Physical" and caster.baseAd > 0 then
+		amount = Fixed.MulDiv(amount, Unit.AttackDamage(caster), caster.baseAd)
 	end
-	return amount
+	return Fixed.PercentOf(amount, 100 + Mods.Get(caster.mods, "abilityDamage"))
 end
 
 local handlers: { [string]: Handler } = {}
 
+-- Ability hits crit only for casters with Mods abilityCrit (rolled per target from the "combat" stream).
 handlers.Damage = function(sim, caster, _ability, effect, targets)
 	local damageType: Types.DamageType = effect.damageType or "Physical"
 	local amount = scaled(caster, damageType, amountOf(caster, effect))
+	local canCrit = Mods.Has(caster.mods, "abilityCrit")
 	for _, t in targets do
-		Damage.Deal(sim, caster, t, amount, damageType, "Spell")
+		local crit = canCrit and t.hp > 0 and sim.rng:Chance(caster.critChance)
+		Damage.Deal(sim, caster, t, if crit then Unit.CritAmount(caster, amount) else amount, damageType, "Spell", crit)
 	end
 end
 

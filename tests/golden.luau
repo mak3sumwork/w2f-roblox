@@ -43,7 +43,28 @@ local boneRotB: { Types.Placement } = {
 	{ champion = 106, star = 1, x = 5, y = 6 },
 }
 
-local golden = {
+-- Every MVP trait active (A: Bruiser, Bastion, Helios, Marksman; B: Duelist, Assassin, Sorcerer, Mystic) and every MVP
+-- item carried: pins the trait and item hooks in a real fight.
+local fullA: { Types.Placement } = {
+	{ champion = 102, star = 1, x = 1, y = 3, items = { 35, 45 } }, -- Bone: Final Rampart, Pulsing Heart
+	{ champion = 305, star = 1, x = 3, y = 3, items = { 25 } }, -- Soul: Soul's Sword
+	{ champion = 104, star = 1, x = 5, y = 3, items = { 20 } }, -- Nyx: Fishtank
+	{ champion = 401, star = 1, x = 2, y = 2, items = { 11 } }, -- Alesk: Sayona's Casket
+	{ champion = 105, star = 1, x = 1, y = 0, items = { 36, 29 } }, -- Pyra: Twin Snipers, Full Kit
+	{ champion = 302, star = 1, x = 5, y = 0, items = { 36 } }, -- Cyla: Twin Snipers
+}
+local fullB: { Types.Placement } = {
+	{ champion = 101, star = 1, x = 1, y = 4, items = { 25 } }, -- Bit
+	{ champion = 303, star = 1, x = 3, y = 4, items = { 29 } }, -- Faire
+	{ champion = 202, star = 1, x = 5, y = 4, items = { 29 } }, -- Lunis
+	{ champion = 304, star = 1, x = 4, y = 5, items = { 36 } }, -- Ravik
+	{ champion = 106, star = 1, x = 0, y = 7, items = { 40 } }, -- Rot: Overcharger
+	{ champion = 301, star = 1, x = 2, y = 7, items = { 40, 6 } }, -- Baira
+	{ champion = 103, star = 1, x = 4, y = 7, items = { 11 } }, -- Mira
+	{ champion = 201, star = 1, x = 6, y = 7, items = { 20 } }, -- Fern
+}
+
+local golden: { any } = {
 	{
 		name = "mixed",
 		a = mixedA,
@@ -74,11 +95,29 @@ local golden = {
 		events = 366,
 		checksum = 3231127304,
 	},
+	{
+		name = "traits and items",
+		a = fullA,
+		b = fullB,
+		seed = 4,
+		full = true,
+		winner = "A",
+		endTick = 653,
+		events = 869,
+		checksum = 826532711,
+	},
 }
 
 return function()
 	for _, g in golden do
-		local log = CombatSimulator.Simulate({ boardA = g.a, boardB = g.b, seed = g.seed, champions = Data.champions })
+		local log = CombatSimulator.Simulate({
+			boardA = g.a,
+			boardB = g.b,
+			seed = g.seed,
+			champions = Data.champions,
+			traits = if g.full then Data.traits else nil,
+			items = if g.full then Data.items else nil,
+		})
 		Check.equal(log.winner, g.winner, `golden {g.name}: winner`)
 		Check.equal(log.endTick, g.endTick, `golden {g.name}: end tick`)
 		Check.equal(#log.events, g.events, `golden {g.name}: event count`)

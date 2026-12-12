@@ -18,6 +18,24 @@ return {
 				"Nihila",
 			},
 			name = "Assassin",
+			tiers = {
+				{
+					members = {
+						abilityCrit = true,
+						critChance = 15,
+						critDamage = 15,
+						manaOnTakedown = 15,
+					},
+				},
+				{
+					members = {
+						abilityCrit = true,
+						critChance = 35,
+						critDamage = 35,
+						manaOnTakedown = 30,
+					},
+				},
+			},
 		},
 		Bastion = {
 			breakpoints = {
@@ -35,6 +53,36 @@ return {
 				"Les",
 			},
 			name = "Bastion",
+			tiers = {
+				{
+					members = {
+						armor = 20,
+						earlyResist = 20,
+						earlyResistTicks = 300,
+						magicResist = 20,
+					},
+				},
+				{
+					members = {
+						armor = 45,
+						earlyResist = 45,
+						earlyResistTicks = 300,
+						magicResist = 45,
+					},
+				},
+				{
+					members = {
+						armor = 80,
+						earlyResist = 80,
+						earlyResistTicks = 300,
+						magicResist = 80,
+					},
+					others = {
+						armor = 25,
+						magicResist = 25,
+					},
+				},
+			},
 		},
 		Bruiser = {
 			breakpoints = {
@@ -49,6 +97,24 @@ return {
 				"Soul",
 			},
 			name = "Bruiser",
+			tiers = {
+				{
+					members = {
+						healthPercent = 20,
+					},
+					team = {
+						health = 100,
+					},
+				},
+				{
+					members = {
+						healthPercent = 40,
+					},
+					team = {
+						health = 200,
+					},
+				},
+			},
 		},
 		Duelist = {
 			breakpoints = {
@@ -64,6 +130,21 @@ return {
 				"Sola",
 			},
 			name = "Duelist",
+			tiers = {
+				{
+					members = {
+						attackSpeedPerAttack = 4,
+						attackStacksMax = 12,
+					},
+				},
+				{
+					members = {
+						attackSpeedPerAttack = 8,
+						attackStacksMax = 12,
+						fullStacksDamageReduction = 15,
+					},
+				},
+			},
 		},
 		Helios = {
 			breakpoints = {
@@ -80,6 +161,39 @@ return {
 				"Aureon",
 			},
 			name = "Helios",
+			tiers = {
+				{
+					members = {
+						armor = 15,
+						magicResist = 15,
+						rallyHeal = 8,
+						rallyMana = 20,
+						rallyMax = 3,
+						rallyStep = 25,
+					},
+				},
+				{
+					members = {
+						armor = 30,
+						magicResist = 30,
+						rallyHeal = 12,
+						rallyMana = 20,
+						rallyMax = 3,
+						rallyStep = 25,
+					},
+				},
+				{
+					members = {
+						armor = 55,
+						magicResist = 55,
+						rallyHeal = 18,
+						rallyMana = 20,
+						rallyMax = 3,
+						rallySmite = 6,
+						rallyStep = 25,
+					},
+				},
+			},
 		},
 		Marksman = {
 			breakpoints = {
@@ -97,6 +211,29 @@ return {
 				"Vector",
 			},
 			name = "Marksman",
+			tiers = {
+				{
+					members = {
+						attackDamagePercent = 12,
+						sameTargetDamage = 5,
+						sameTargetMax = 6,
+					},
+				},
+				{
+					members = {
+						attackDamagePercent = 28,
+						sameTargetDamage = 5,
+						sameTargetMax = 6,
+					},
+				},
+				{
+					members = {
+						attackDamagePercent = 50,
+						sameTargetDamage = 5,
+						sameTargetMax = 6,
+					},
+				},
+			},
 		},
 		Mystic = {
 			breakpoints = {
@@ -112,6 +249,20 @@ return {
 				"Myna",
 			},
 			name = "Mystic",
+			tiers = {
+				{
+					team = {
+						magicResist = 20,
+					},
+				},
+				{
+					team = {
+						healingReceived = 20,
+						magicResist = 50,
+						shieldingReceived = 20,
+					},
+				},
+			},
 		},
 		Sorcerer = {
 			breakpoints = {
@@ -129,6 +280,32 @@ return {
 				"Vega",
 			},
 			name = "Sorcerer",
+			tiers = {
+				{
+					members = {
+						abilityPower = 10,
+					},
+					team = {
+						abilityPower = 10,
+					},
+				},
+				{
+					members = {
+						abilityPower = 35,
+					},
+					team = {
+						abilityPower = 10,
+					},
+				},
+				{
+					members = {
+						abilityPower = 70,
+					},
+					team = {
+						abilityPower = 10,
+					},
+				},
+			},
 		},
 	},
 	names = {

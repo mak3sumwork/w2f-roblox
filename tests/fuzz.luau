@@ -9,8 +9,8 @@ local Types = require("../src/Shared/Engine/Types")
 
 local FIGHTS = 120
 
--- A random board of 3..8 units in rows [firstRow, firstRow + 3].
-local function randomBoard(rng: Rng.Rng, firstRow: number): { Types.Placement }
+-- A random board of 3..8 units in rows [firstRow, firstRow + 3]; with `items`, each unit may carry up to 3 MVP items.
+local function randomBoard(rng: Rng.Rng, firstRow: number, items: boolean): { Types.Placement }
 	local cells: { { number } } = {}
 	for y = firstRow, firstRow + 3 do
 		for x = 0, 6 do
@@ -27,11 +27,18 @@ local function randomBoard(rng: Rng.Rng, firstRow: number): { Types.Placement }
 		if rng:Chance(5) then
 			star = 3
 		end
+		local carried: { number } = {}
+		if items then
+			for _ = 1, rng:Range(0, 3) do
+				table.insert(carried, Data.itemIds[rng:Range(1, #Data.itemIds)])
+			end
+		end
 		table.insert(board, {
 			champion = Data.championIds[rng:Range(1, #Data.championIds)],
 			star = star,
 			x = pick[1],
 			y = pick[2],
+			items = carried,
 		})
 	end
 	return board
@@ -47,11 +54,14 @@ return function()
 
 	for seed = 1, FIGHTS do
 		local rng = Rng.new(seed * 7919):Stream("boards")
+		local full = seed % 2 == 0 -- every other fight with traits and items
 		local setup: Types.Setup = {
-			boardA = randomBoard(rng, 0),
-			boardB = randomBoard(rng, 4),
+			boardA = randomBoard(rng, 0, full),
+			boardB = randomBoard(rng, 4, full),
 			seed = seed,
 			champions = Data.champions,
+			traits = if full then Data.traits else nil,
+			items = if full then Data.items else nil,
 		}
 		local log = CombatSimulator.Simulate(setup)
 		if #CombatLog.Validate(log) > 0 then

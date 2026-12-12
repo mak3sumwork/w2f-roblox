@@ -40,10 +40,10 @@ Update `Engine/CombatConfig.luau`, the simulator, the tests and the golden fight
 4. **DONE** **`Match/PlayerState.luau`** (gold, interest, streak, XP/level, HP) and **`Match/MatchManager.luau`**: driven by `Tick()` + `Try*` methods, reports through a listener table, knows nothing about Roblox.
    Phases Planning -> Combat -> Resolution, pairings (8 players; **odd count = ghost board, see below**), player damage by stage + survivors, elimination, PvE rounds 1-1..1-3 (`Match/Pve.luau`,
    2 monster types, drops = gold or a component). Fights call `CombatSimulator.Simulate` and apply the result afterwards.
-5. **Traits in fights** (`Engine/Traits.luau`): count DISTINCT champions, highest breakpoint, scopes. MVP traits = Bastion, Bruiser, Duelist, Assassin, Marksman, Sorcerer, Mystic, Helios — their effects are
+5. **DONE** **Traits in fights** (`Engine/Traits.luau`): count DISTINCT champions, highest breakpoint, scopes. MVP traits = Bastion, Bruiser, Duelist, Assassin, Marksman, Sorcerer, Mystic, Helios — their effects are
    written in `docs/design/ROSTER_V2.md` (Traits section). Each needs hooks the engine lacks: Bastion "doubled for the first 10 s", Duelist stacking AS, Marksman same-target stacks, Assassin ability crits +
    mana on takedown, Mystic heal/shield amp, Helios Rally (`OnTeamHpLoss`). Add each as a general primitive + test; extend `Types.Setup` with the traits data and extend the golden fights deliberately.
-6. **Items in fights** (`Engine/Items.luau`, data from `docs/design/ITEMS.md`): the 8 components + 8 MVP items. Max 3 per unit, an item's stats = the sum of its two components, a finished item never
+6. **DONE** **Items in fights** (`Engine/Items.luau`, data from `docs/design/ITEMS.md`): the 8 components + 8 MVP items. Max 3 per unit, an item's stats = the sum of its two components, a finished item never
    combines again, any other recipe returns `NoRecipe`. Extend `tools/data_src` (items.json) + `convert_data` + `Validate`. Component stats need new stat plumbing: Magic Resist, Armor, Attack Damage,
    +% Attack Speed, Ability Power, crit chance, Health, and **Mana per second** (the engine has no mana regeneration yet). The 8 MVP items need these engine pieces (each a general primitive + tests):
    * Sayona's Casket: row target (C++ `AlliesInStartLine`), start-of-combat aura.

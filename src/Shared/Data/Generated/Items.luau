@@ -26,6 +26,10 @@ return {
 				1,
 				2,
 			},
+			effects = {
+				rowMagicResist = 20,
+				rowManaRegen = 2,
+			},
 			id = 11,
 			name = "Sayona's Casket",
 			stats = {
@@ -60,6 +64,10 @@ return {
 				2,
 				4,
 			},
+			effects = {
+				manaOnShieldBreak = 20,
+				shieldingReceived = 40,
+			},
 			id = 20,
 			name = "Fishtank",
 			stats = {
@@ -79,6 +87,9 @@ return {
 				3,
 				3,
 			},
+			effects = {
+				damagePerEnemyDeath = 6,
+			},
 			id = 25,
 			name = "Soul's Sword",
 			stats = {
@@ -97,6 +108,10 @@ return {
 			components = {
 				3,
 				7,
+			},
+			effects = {
+				abilityCrit = true,
+				executeBelow = 12,
 			},
 			id = 29,
 			name = "Full Kit",
@@ -132,6 +147,11 @@ return {
 				4,
 				8,
 			},
+			effects = {
+				damageReductionWithAllies = 20,
+				lastStandingAttackSpeed = 60,
+				lastStandingHeal = 25,
+			},
 			id = 35,
 			name = "Final Rampart",
 			stats = {
@@ -150,6 +170,12 @@ return {
 			components = {
 				5,
 				5,
+			},
+			effects = {
+				attackWound = 33,
+				attackWoundTicks = 90,
+				twinShotDamage = 60,
+				twinShotEvery = 2,
 			},
 			id = 36,
 			name = "Twin Snipers",
@@ -185,6 +211,10 @@ return {
 				6,
 				6,
 			},
+			effects = {
+				abilityDamage = 40,
+				maxMana = 20,
+			},
 			id = 40,
 			name = "Overcharger",
 			stats = {
@@ -203,6 +233,11 @@ return {
 			components = {
 				8,
 				8,
+			},
+			effects = {
+				pulseDamage = 3,
+				pulseHeal = 3,
+				pulseTicks = 120,
 			},
 			id = 45,
 			name = "Pulsing Heart",

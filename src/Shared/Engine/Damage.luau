@@ -4,6 +4,7 @@
 local CombatLog = require("./CombatLog")
 local Config = require("./CombatConfig")
 local Fixed = require("./Fixed")
+local Mods = require("./Mods")
 local Statuses = require("./Statuses")
 local Types = require("./Types")
 local Unit = require("./Unit")
@@ -51,17 +52,47 @@ function Damage.ApplyDamageMana(sim: Types.Sim)
 	end
 end
 
--- Deals damage after armor / magic resist, then shields, then Health. Returns the Health lost.
+-- Percent less damage the target takes after mitigation: Mods damageReductionWithAllies (while another ally lives)
+-- and fullStacksDamageReduction (while its attack stacks are full). Capped at 100.
+local function damageReduction(sim: Types.Sim, target: Types.Unit): number
+	local reduction = 0
+	local withAllies = Mods.Get(target.mods, "damageReductionWithAllies")
+	if withAllies > 0 then
+		for _, u in ipairs(sim.units) do
+			if u ~= target and u.side == target.side and u.hp > 0 then
+				reduction += withAllies
+				break
+			end
+		end
+	end
+	if Unit.StacksFull(target) then
+		reduction += Mods.Get(target.mods, "fullStacksDamageReduction")
+	end
+	return math.min(100, reduction)
+end
+
+local EXECUTING_CAUSES = { Attack = true, Spell = true, TwinShot = true }
+
+-- Deals damage: the source's damage amp (Mods damagePerEnemyDeath) and sudden death grow the hit, then armor /
+-- magic resist, then the target's damage reduction, then shields, then Health. A source with Mods executeBelow kills a
+-- target its attack or ability left below that percent of max Health. Returns the Health lost.
 function Damage.Deal(
 	sim: Types.Sim,
 	source: Types.Unit?,
 	target: Types.Unit,
 	amount: number,
 	damageType: Types.DamageType,
-	cause: string
+	cause: string,
+	crit: boolean?
 ): number
 	if target.hp <= 0 or amount <= 0 then
 		return 0
+	end
+	if source and source.side ~= target.side then
+		local perDeath = Mods.Get(source.mods, "damagePerEnemyDeath")
+		if perDeath > 0 then
+			amount = Fixed.PercentOf(amount, 100 + perDeath * sim.deaths[target.side])
+		end
 	end
 	local ramp = Damage.SuddenDeathRamp(sim)
 	if ramp > 0 then
@@ -74,8 +105,13 @@ function Damage.Deal(
 		remaining = (amount * 100) // (100 + Unit.MagicResist(target))
 	end
 	remaining = math.max(1, remaining)
+	local reduction = damageReduction(sim, target)
+	if reduction > 0 then
+		remaining = Fixed.PercentOf(remaining, 100 - reduction)
+	end
 
 	local absorbed = 0
+	local broken = 0
 	while remaining > 0 and #target.shields > 0 do
 		local shield = target.shields[1]
 		local take = math.min(shield.amount, remaining)
@@ -84,6 +120,7 @@ function Damage.Deal(
 		absorbed += take
 		if shield.amount <= 0 then
 			table.remove(target.shields, 1)
+			broken += 1
 		end
 	end
 
@@ -91,6 +128,9 @@ function Damage.Deal(
 	target.hp -= lost
 	if source then
 		target.lastHitBy = source.id
+		if source.side ~= target.side then
+			target.recentHits[source.id] = sim.tick
+		end
 	end
 	table.insert(
 		sim.events,
@@ -102,18 +142,33 @@ function Damage.Deal(
 			absorbed,
 			damageType,
 			cause,
-			target.hp
+			target.hp,
+			crit
 		)
 	)
 	if target.manaMax > 0 then
 		target.damageTaken += amount
 	end
+	local shieldMana = Mods.Get(target.mods, "manaOnShieldBreak")
+	if broken > 0 and shieldMana > 0 then
+		Damage.GainMana(sim, target, broken * shieldMana)
+	end
+	if source and EXECUTING_CAUSES[cause] and target.hp > 0 then
+		local below = Mods.Get(source.mods, "executeBelow")
+		if below > 0 and target.hp * 100 < below * target.maxHp then
+			local rest = target.hp
+			target.hp = 0
+			table.insert(sim.events, CombatLog.Damage(sim.tick, source.id, target.id, rest, 0, "True", "Execute", 0))
+			lost += rest
+		end
+	end
 	return lost
 end
 
--- Heals up to max Health. Sudden death, then Wound, reduce the heal. Returns the Health restored.
+-- Heals up to max Health: the target's healing bonus (Mods healingReceived), then sudden death, then Wound.
+-- Returns the Health restored.
 function Damage.Heal(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amount: number): number
-	amount = Damage.SuddenDeathHealing(sim, amount)
+	amount = Damage.SuddenDeathHealing(sim, Fixed.PercentOf(amount, 100 + Mods.Get(target.mods, "healingReceived")))
 	if target.hp <= 0 or amount <= 0 then
 		return 0
 	end
@@ -127,9 +182,9 @@ function Damage.Heal(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amo
 	return healed
 end
 
--- Adds a shield (cut by sudden death in overtime).
+-- Adds a shield: the target's shielding bonus (Mods shieldingReceived), then the sudden-death cut.
 function Damage.GrantShield(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amount: number, expires: number)
-	amount = Damage.SuddenDeathHealing(sim, amount)
+	amount = Damage.SuddenDeathHealing(sim, Fixed.PercentOf(amount, 100 + Mods.Get(target.mods, "shieldingReceived")))
 	if target.hp <= 0 or amount <= 0 then
 		return
 	end

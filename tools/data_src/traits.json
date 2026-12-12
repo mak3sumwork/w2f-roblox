@@ -14,6 +14,39 @@
         "Sunna",
         "Alesk",
         "Aureon"
+      ],
+      "tiers": [
+        {
+          "members": {
+            "armor": 15,
+            "magicResist": 15,
+            "rallyHeal": 8,
+            "rallyMana": 20,
+            "rallyStep": 25,
+            "rallyMax": 3
+          }
+        },
+        {
+          "members": {
+            "armor": 30,
+            "magicResist": 30,
+            "rallyHeal": 12,
+            "rallyMana": 20,
+            "rallyStep": 25,
+            "rallyMax": 3
+          }
+        },
+        {
+          "members": {
+            "armor": 55,
+            "magicResist": 55,
+            "rallyHeal": 18,
+            "rallyMana": 20,
+            "rallySmite": 6,
+            "rallyStep": 25,
+            "rallyMax": 3
+          }
+        }
       ]
     },
     {
@@ -31,6 +64,36 @@
         "Alesk",
         "Hexa",
         "Les"
+      ],
+      "tiers": [
+        {
+          "members": {
+            "armor": 20,
+            "magicResist": 20,
+            "earlyResist": 20,
+            "earlyResistSeconds": 10
+          }
+        },
+        {
+          "members": {
+            "armor": 45,
+            "magicResist": 45,
+            "earlyResist": 45,
+            "earlyResistSeconds": 10
+          }
+        },
+        {
+          "members": {
+            "armor": 80,
+            "magicResist": 80,
+            "earlyResist": 80,
+            "earlyResistSeconds": 10
+          },
+          "others": {
+            "armor": 25,
+            "magicResist": 25
+          }
+        }
       ]
     },
     {
@@ -45,6 +108,24 @@
         "Gorse",
         "Oakheart",
         "Soul"
+      ],
+      "tiers": [
+        {
+          "team": {
+            "health": 100
+          },
+          "members": {
+            "healthPercent": 20
+          }
+        },
+        {
+          "team": {
+            "health": 200
+          },
+          "members": {
+            "healthPercent": 40
+          }
+        }
       ]
     },
     {
@@ -60,6 +141,21 @@
         "Faire",
         "Kryx",
         "Sola"
+      ],
+      "tiers": [
+        {
+          "members": {
+            "attackSpeedPerAttack": 4,
+            "attackStacksMax": 12
+          }
+        },
+        {
+          "members": {
+            "attackSpeedPerAttack": 8,
+            "attackStacksMax": 12,
+            "fullStacksDamageReduction": 15
+          }
+        }
       ]
     },
     {
@@ -74,6 +170,24 @@
         "Ravik",
         "Sola",
         "Nihila"
+      ],
+      "tiers": [
+        {
+          "members": {
+            "abilityCrit": true,
+            "critChance": 15,
+            "critDamage": 15,
+            "manaOnTakedown": 15
+          }
+        },
+        {
+          "members": {
+            "abilityCrit": true,
+            "critChance": 35,
+            "critDamage": 35,
+            "manaOnTakedown": 30
+          }
+        }
       ]
     },
     {
@@ -91,6 +205,29 @@
         "Cyla",
         "Sylva",
         "Vector"
+      ],
+      "tiers": [
+        {
+          "members": {
+            "attackDamagePercent": 12,
+            "sameTargetDamage": 5,
+            "sameTargetMax": 6
+          }
+        },
+        {
+          "members": {
+            "attackDamagePercent": 28,
+            "sameTargetDamage": 5,
+            "sameTargetMax": 6
+          }
+        },
+        {
+          "members": {
+            "attackDamagePercent": 50,
+            "sameTargetDamage": 5,
+            "sameTargetMax": 6
+          }
+        }
       ]
     },
     {
@@ -108,6 +245,32 @@
         "Lich",
         "Aureon",
         "Vega"
+      ],
+      "tiers": [
+        {
+          "team": {
+            "abilityPower": 10
+          },
+          "members": {
+            "abilityPower": 10
+          }
+        },
+        {
+          "team": {
+            "abilityPower": 10
+          },
+          "members": {
+            "abilityPower": 35
+          }
+        },
+        {
+          "team": {
+            "abilityPower": 10
+          },
+          "members": {
+            "abilityPower": 70
+          }
+        }
       ]
     },
     {
@@ -123,6 +286,20 @@
         "Grave",
         "Sunna",
         "Myna"
+      ],
+      "tiers": [
+        {
+          "team": {
+            "magicResist": 20
+          }
+        },
+        {
+          "team": {
+            "magicResist": 50,
+            "healingReceived": 20,
+            "shieldingReceived": 20
+          }
+        }
       ]
     }
   ]

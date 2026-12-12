@@ -50,4 +50,13 @@ session would otherwise have to re-think.
 * 2026-12-12 — The Item Remover is not in the MVP (ITEMS.md's MVP list is components + 8 items), so the C++ 1-1 guaranteed drop of three removers is left out; Unequip stays.
 * 2026-12-12 — Stage-1 PvE ported as in C++: Gloop, Spitter, Boulder (3 monster types, not the 2 NEXTUP guessed) and their encounters and drop tables. Spitter's -20% Armor
   needed a percent status, so ArmorPercent / MagicResistPercent were added (the roster needs them too: Autumn, the Queen, Phaisa casters).
+* 2026-12-12 — Traits and items are data (Engine/Mods keys) with one engine implementation per key; no item or trait has its own code path.
+* 2026-12-12 — Trait readings where ROSTER_V2 leaves room (confirm or change in tools/data_src/traits.json): Bruisers get the team Health AND their percent; Sorcerers get
+  +20/45/80 AP in all (the team's 10 included); Bastion (6) "+25 for every other ally" is not doubled in the first 10 s; Helios rallies are a team event, so the (5) smite
+  hits each enemy once per Rally, not once per Helios unit; a Duelist stack is gained on every attack, misses included.
+* 2026-12-12 — Item readings where ITEMS.md leaves room: Twin Snipers' second bullet copies the first bullet's crit, applies Wound and execute, but is not an attack (no mana,
+  no Duelist stack, no Marksman streak, no twin of its own); Pulsing Heart's damage does not scale with AP and its 4 s does not speed up in overtime; Final Rampart's last stand
+  fires only when an ally's death leaves the wearer alone (a lone wearer from the start gets neither the reduction nor the last stand); Full Kit executes on attacks, twin
+  shots and ability hits, never DoTs; Overcharger's +20 max mana skips units that never cast; Soul's Sword counts enemies that died this fight, on all damage the wearer deals.
+* 2026-12-12 — Mana regeneration (items) follows C++: per tick, remainders carried, x4 in overtime, gains while locked in a cast are lost.
 * 2026-12-12 — Interrupt (cancel an enemy cast or channel), the OnCrit hook and the hex zone are shared engine primitives: Interrupt serves Vega's channel + Head Shot, OnCrit serves Head Shot, Shatterguard and Hunter's Grip, and the hex zone serves Thorn's traps + Sanctuary Stone.

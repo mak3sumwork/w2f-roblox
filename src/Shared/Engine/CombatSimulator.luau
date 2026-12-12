@@ -4,10 +4,13 @@
 -- Each tick has three phases:
 --   expire:  statuses and shields that ran out are removed.
 --   act:     every living unit, in ascending id, only DECLARES what it does (cast, attack or move).
---   resolve: damage over time, then the declarations in ascending id: mana, effects, damage, statuses;
---            then mana from the damage taken this tick. Units that reach 0 Health this tick still finish their
---            declared action; deaths are processed together at the end of the tick, so unit id never decides who
---            gets the last hit in.
+--   resolve: timers (mana regeneration, pulses), damage over time, then the declarations in ascending id: mana,
+--            effects, damage, statuses; then mana from the damage taken this tick, then team rallies. Units that
+--            reach 0 Health this tick still finish their declared action; deaths are processed together at the end
+--            of the tick (with their hooks: takedowns, last ally standing), so unit id never decides who gets the
+--            last hit in.
+--
+-- Before tick 1 every unit collects its mods (items, traits, row auras: Engine/Mods) and bakes them into its stats.
 
 local Ability = require("./Ability")
 local CombatLog = require("./CombatLog")
@@ -15,9 +18,12 @@ local Config = require("./CombatConfig")
 local Damage = require("./Damage")
 local Fixed = require("./Fixed")
 local Hex = require("./Hex")
+local Items = require("./Items")
+local Mods = require("./Mods")
 local Rng = require("./Rng")
 local Statuses = require("./Statuses")
 local Targeting = require("./Targeting")
+local Traits = require("./Traits")
 local Types = require("./Types")
 local Unit = require("./Unit")
 
@@ -33,13 +39,16 @@ type Declaration = {
 
 local CombatSimulator = {}
 
+local SIDES: { Types.Side } = { "A", "B" }
+
 local function key(x: number, y: number): number
 	return y * Hex.WIDTH + x
 end
 
--- Returns each fighter's roster unit id (Placement.unit), by fight unit id.
-local function buildUnits(setup: Types.Setup, sim: Types.Sim): { [number]: number }
+-- Returns each fighter's roster unit id (Placement.unit) and items, by fight unit id.
+local function buildUnits(setup: Types.Setup, sim: Types.Sim): ({ [number]: number }, { [number]: { number } })
 	local refs: { [number]: number } = {}
+	local items: { [number]: { number } } = {}
 	local function place(board: { Types.Placement }, side: Types.Side)
 		for i, p in ipairs(board) do
 			local where = `board{side}[{i}]`
@@ -54,11 +63,19 @@ local function buildUnits(setup: Types.Setup, sim: Types.Sim): { [number]: numbe
 			if p.unit ~= nil then
 				refs[unit.id] = p.unit
 			end
+			if p.items ~= nil and #p.items > 0 then
+				local catalog = setup.items
+				assert(catalog ~= nil, `{where}: carries items but the setup has no item data`)
+				for _, id in p.items do
+					assert(catalog[id] ~= nil, `{where}: unknown item {id}`)
+				end
+				items[unit.id] = table.clone(p.items)
+			end
 		end
 	end
 	place(setup.boardA, "A")
 	place(setup.boardB, "B")
-	return refs
+	return refs, items
 end
 
 local function emit(sim: Types.Sim, event: Types.Event)
@@ -113,6 +130,75 @@ local function flightTicks(sim: Types.Sim, u: Types.Unit, distance: number): num
 	local hexMilli = math.max(1, distance) * Fixed.TICKS_PER_SECOND * 1000
 	local ticks = (hexMilli + Config.PROJECTILE_SPEED_MILLI - 1) // Config.PROJECTILE_SPEED_MILLI
 	return math.max(1, ticks // speedFactor(sim))
+end
+
+local function emitStatus(
+	sim: Types.Sim,
+	source: Types.Unit,
+	target: Types.Unit,
+	kind: Types.StatusKind,
+	amount: number,
+	duration: number
+)
+	emit(sim, CombatLog.Status(sim.tick, source.id, target.id, kind, duration, amount))
+end
+
+-- Before tick 1: items, traits and row auras become mods, then every unit bakes them into its stats.
+-- Returns each side's traits.
+local function prepare(
+	setup: Types.Setup,
+	sim: Types.Sim,
+	items: { [number]: { number } }
+): { A: { Types.TraitCount }, B: { Types.TraitCount } }
+	for _, u in ipairs(sim.units) do
+		local carried: { number } = items[u.id] or {}
+		for _, id in carried do
+			Mods.Add(u.mods, Items.Mods((setup.items :: { [number]: Types.ItemDef })[id]))
+		end
+	end
+	local traits = { A = {}, B = {} }
+	if setup.traits then
+		for _, side in SIDES do
+			local mine: { Types.Unit } = {}
+			for _, u in ipairs(sim.units) do
+				if u.side == side then
+					table.insert(mine, u)
+				end
+			end
+			traits[side] = Traits.Apply(mine, setup.champions, setup.traits)
+		end
+	end
+	-- Row auras: every ally that starts in the holder's row (the holder too).
+	for _, holder in ipairs(sim.units) do
+		local aura: Mods.Mods = {}
+		local regen, mr = Mods.Get(holder.mods, "rowManaRegen"), Mods.Get(holder.mods, "rowMagicResist")
+		if regen > 0 then
+			aura.manaRegen = regen
+		end
+		if mr > 0 then
+			aura.magicResist = mr
+		end
+		if next(aura) ~= nil then
+			for _, ally in ipairs(sim.units) do
+				if ally.side == holder.side and ally.startRow == holder.startRow then
+					Mods.Add(ally.mods, aura)
+				end
+			end
+		end
+	end
+	for _, u in ipairs(sim.units) do
+		Unit.Bake(u)
+		sim.teamMaxHp[u.side] += u.maxHp
+		local early = Mods.Get(u.mods, "earlyResist")
+		if early > 0 then
+			local untilTick = Mods.Get(u.mods, "earlyResistTicks")
+			Statuses.Apply(u, "Armor", early, untilTick, u.id, "earlyResist")
+			Statuses.Apply(u, "MagicResist", early, untilTick, u.id, "earlyResist")
+			emitStatus(sim, u, u, "Armor", early, untilTick)
+			emitStatus(sim, u, u, "MagicResist", early, untilTick)
+		end
+	end
+	return traits
 end
 
 local function expirePhase(sim: Types.Sim)
@@ -190,12 +276,55 @@ local function resolveDots(sim: Types.Sim)
 	end
 end
 
+-- Mana regeneration (x4 in overtime, carried in thirtieths, nothing while casting) and pulses (Mods pulseTicks).
+local function resolveTimers(sim: Types.Sim)
+	local factor = speedFactor(sim)
+	for _, u in ipairs(sim.units) do
+		if u.hp > 0 then
+			if u.manaRegen > 0 then
+				u.manaFraction += u.manaRegen * factor
+				local gain = u.manaFraction // Fixed.TICKS_PER_SECOND
+				u.manaFraction -= gain * Fixed.TICKS_PER_SECOND
+				if gain > 0 and sim.tick >= u.castUntil then
+					Damage.GainMana(sim, u, gain)
+				end
+			end
+			local every = Mods.Get(u.mods, "pulseTicks")
+			if every > 0 and sim.tick % every == 0 then
+				local heal = Mods.Get(u.mods, "pulseHeal")
+				if heal > 0 then
+					Damage.Heal(sim, u, u, Fixed.PercentOf(u.maxHp, heal))
+				end
+				local damage = Fixed.PercentOf(u.maxHp, Mods.Get(u.mods, "pulseDamage"))
+				if damage > 0 then
+					for _, e in ipairs(sim.units) do
+						if e.side ~= u.side and e.hp > 0 and Hex.Distance(u.x, u.y, e.x, e.y) == 1 then
+							Damage.Deal(sim, u, e, damage, "Magic", "Pulse")
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Mods attackWound: every bullet Wounds the target.
+local function woundOnHit(sim: Types.Sim, attacker: Types.Unit, target: Types.Unit)
+	local wound = Mods.Get(attacker.mods, "attackWound")
+	if wound > 0 and target.hp > 0 then
+		local duration = Mods.Get(attacker.mods, "attackWoundTicks")
+		Statuses.Apply(target, "Wound", wound, sim.tick + duration, attacker.id, `{attacker.id}:attackWound`)
+		emitStatus(sim, attacker, target, "Wound", wound, duration)
+	end
+end
+
 local function resolveAttack(sim: Types.Sim, d: Declaration)
 	local attacker = d.unit
 	local target = d.target :: Types.Unit
 	if target.hp <= 0 then
 		return
 	end
+	local m = attacker.mods
 	local crit = sim.rng:Chance(attacker.critChance)
 	local miss = Statuses.Has(attacker, "Blind")
 	emit(
@@ -210,12 +339,36 @@ local function resolveAttack(sim: Types.Sim, d: Declaration)
 			d.flight :: number
 		)
 	)
+	attacker.attackCount += 1
+	-- Same-target streak (Mods sameTargetDamage): +X% per previous attack in a row on this target.
+	local streakMax = Mods.Get(m, "sameTargetMax")
+	if streakMax > 0 then
+		if attacker.streakTarget == target.id then
+			attacker.streakCount = math.min(attacker.streakCount + 1, streakMax)
+		else
+			attacker.streakTarget = target.id
+			attacker.streakCount = 0
+		end
+	end
 	if not miss then
-		local amount = Unit.AttackDamage(attacker)
+		local amount =
+			Fixed.PercentOf(Unit.AttackDamage(attacker), 100 + attacker.streakCount * Mods.Get(m, "sameTargetDamage"))
 		if crit then
 			amount = Unit.CritAmount(attacker, amount)
 		end
-		Damage.Deal(sim, attacker, target, amount, "Physical", "Attack")
+		Damage.Deal(sim, attacker, target, amount, "Physical", "Attack", crit)
+		woundOnHit(sim, attacker, target)
+		-- Twin shot: every Nth attack a second bullet hits the same target for a share of the first one.
+		local every = Mods.Get(m, "twinShotEvery")
+		if every > 0 and attacker.attackCount % every == 0 and target.hp > 0 then
+			local twin = Fixed.PercentOf(amount, Mods.Get(m, "twinShotDamage"))
+			Damage.Deal(sim, attacker, target, twin, "Physical", "TwinShot", crit)
+			woundOnHit(sim, attacker, target)
+		end
+	end
+	local stacksMax = Mods.Get(m, "attackStacksMax")
+	if stacksMax > 0 then
+		attacker.attackStacks = math.min(attacker.attackStacks + 1, stacksMax)
 	end
 	Damage.GainMana(sim, attacker, Config.ATTACK_MANA)
 end
@@ -244,7 +397,59 @@ local function resolveCast(sim: Types.Sim, d: Declaration)
 	Ability.Cast(sim, u, ability, Config.CAST_WINDUP_TICKS // speedFactor(sim))
 end
 
+-- A side lost another rallyStep percent of its starting Health: every living unit that rallies heals and gains mana,
+-- and with a smite every living enemy takes a share of its own max Health as true damage (once per rally).
+local function rally(sim: Types.Sim, side: Types.Side)
+	emit(sim, CombatLog.Rally(sim.tick, side, sim.rallies[side]))
+	local smite, smiter = 0, nil :: Types.Unit?
+	for _, u in ipairs(sim.units) do
+		if u.side == side and u.hp > 0 then
+			local heal = Mods.Get(u.mods, "rallyHeal")
+			if heal > 0 then
+				Damage.Heal(sim, u, u, Fixed.PercentOf(u.maxHp, heal))
+			end
+			Damage.GainMana(sim, u, Mods.Get(u.mods, "rallyMana"))
+			if Mods.Get(u.mods, "rallySmite") > smite then
+				smite = Mods.Get(u.mods, "rallySmite")
+				smiter = u
+			end
+		end
+	end
+	if smiter then
+		for _, e in ipairs(sim.units) do
+			if e.side ~= side and e.hp > 0 then
+				Damage.Deal(sim, smiter, e, Fixed.PercentOf(e.maxHp, smite), "True", "Rally")
+			end
+		end
+	end
+end
+
+local function checkRallies(sim: Types.Sim)
+	for _, side in SIDES do
+		local step, cap, current = 0, 0, 0
+		for _, u in ipairs(sim.units) do
+			if u.side == side and u.hp > 0 then
+				step = math.max(step, Mods.Get(u.mods, "rallyStep"))
+				cap = math.max(cap, Mods.Get(u.mods, "rallyMax"))
+				current += u.hp
+			end
+		end
+		local max = sim.teamMaxHp[side]
+		if step > 0 and max > 0 then
+			local lost = math.max(0, max - current)
+			local steps = math.min(cap, (lost * 100) // (max * step))
+			while sim.rallies[side] < steps do
+				sim.rallies[side] += 1
+				rally(sim, side :: Types.Side)
+			end
+		end
+	end
+end
+
+-- Deaths with their hooks: takedown mana for every enemy that hurt the unit in the last TAKEDOWN_TICKS, and the last
+-- ally standing (Mods lastStanding*, once per fight).
 local function processDeaths(sim: Types.Sim)
+	local died = { A = false, B = false }
 	for _, u in ipairs(sim.units) do
 		if u.hp <= 0 and not u.dead then
 			u.dead = true
@@ -253,11 +458,46 @@ local function processDeaths(sim: Types.Sim)
 			u.shields = {}
 			u.dots = {}
 			emit(sim, CombatLog.Death(sim.tick, u.id, u.lastHitBy or 0))
+			sim.deaths[u.side] += 1
+			died[u.side] = true
+			for _, e in ipairs(sim.units) do
+				local at = u.recentHits[e.id]
+				if at ~= nil and e.hp > 0 and sim.tick - at < Config.TAKEDOWN_TICKS then
+					Damage.GainMana(sim, e, Mods.Get(e.mods, "manaOnTakedown"))
+				end
+			end
+		end
+	end
+	for _, side in SIDES do
+		if died[side] then
+			local alive, last = 0, nil :: Types.Unit?
+			for _, u in ipairs(sim.units) do
+				if u.side == side and u.hp > 0 then
+					alive += 1
+					last = u
+				end
+			end
+			if alive == 1 and last and not last.lastStandingDone then
+				local heal = Mods.Get(last.mods, "lastStandingHeal")
+				local speed = Mods.Get(last.mods, "lastStandingAttackSpeed")
+				if heal > 0 or speed > 0 then
+					last.lastStandingDone = true
+					if heal > 0 then
+						Damage.Heal(sim, last, last, Fixed.PercentOf(last.maxHp, heal))
+					end
+					if speed > 0 then
+						local forever = Config.HARD_LIMIT_TICK + 1
+						Statuses.Apply(last, "AttackSpeed", speed, forever, last.id, "lastStanding")
+						emitStatus(sim, last, last, "AttackSpeed", speed, forever - sim.tick)
+					end
+				end
+			end
 		end
 	end
 end
 
 local function resolvePhase(sim: Types.Sim, declarations: { Declaration })
+	resolveTimers(sim)
 	resolveDots(sim)
 	for _, d in declarations do
 		if d.kind == "attack" then
@@ -269,6 +509,7 @@ local function resolvePhase(sim: Types.Sim, declarations: { Declaration })
 		end
 	end
 	Damage.ApplyDamageMana(sim)
+	checkRallies(sim)
 	processDeaths(sim)
 end
 
@@ -298,7 +539,26 @@ local function decideAtLimit(sim: Types.Sim): "A" | "B"
 	return if sim.rng:Below(2) == 0 then "A" else "B"
 end
 
-function CombatSimulator.Simulate(setup: Types.Setup): Types.CombatLog
+-- One tick: expire -> act -> resolve. (Simulate loops it; tests step a prepared fight to look inside.)
+function CombatSimulator.Step(sim: Types.Sim)
+	sim.tick += 1
+	if sim.tick == Config.OVERTIME_TICK then
+		enterOvertime(sim)
+	end
+	expirePhase(sim)
+	resolvePhase(sim, actPhase(sim))
+end
+
+export type Prepared = {
+	sim: Types.Sim,
+	refs: { [number]: number },
+	items: { [number]: { number } },
+	traits: { A: { Types.TraitCount }, B: { Types.TraitCount } },
+}
+
+-- The fight as it stands before tick 1: units placed, mods collected and baked. (Simulate starts from this; tests
+-- use it to look at baked stats.)
+function CombatSimulator.Prepare(setup: Types.Setup): Prepared
 	local sim: Types.Sim = {
 		tick = 0,
 		units = {},
@@ -306,8 +566,18 @@ function CombatSimulator.Simulate(setup: Types.Setup): Types.CombatLog
 		rng = Rng.new(setup.seed):Stream("combat"),
 		events = {},
 		overtime = false,
+		deaths = { A = 0, B = 0 },
+		teamMaxHp = { A = 0, B = 0 },
+		rallies = { A = 0, B = 0 },
 	}
-	local refs = buildUnits(setup, sim)
+	local refs, items = buildUnits(setup, sim)
+	local traits = prepare(setup, sim, items)
+	return { sim = sim, refs = refs, items = items, traits = traits }
+end
+
+function CombatSimulator.Simulate(setup: Types.Setup): Types.CombatLog
+	local prepared = CombatSimulator.Prepare(setup)
+	local sim, refs, items, traits = prepared.sim, prepared.refs, prepared.items, prepared.traits
 
 	local infos: { Types.UnitInfo } = {}
 	for _, u in ipairs(sim.units) do
@@ -325,17 +595,13 @@ function CombatSimulator.Simulate(setup: Types.Setup): Types.CombatLog
 			manaMax = u.manaMax,
 			range = u.range,
 			unit = refs[u.id],
+			items = items[u.id],
 		})
 	end
 
 	local winner: ("A" | "B" | "Draw")?, reason: ("Wipe" | "Limit")? = checkEnd(sim)
 	while winner == nil and sim.tick < Config.HARD_LIMIT_TICK do
-		sim.tick += 1
-		if sim.tick == Config.OVERTIME_TICK then
-			enterOvertime(sim)
-		end
-		expirePhase(sim)
-		resolvePhase(sim, actPhase(sim))
+		CombatSimulator.Step(sim)
 		winner, reason = checkEnd(sim)
 	end
 	local finalWinner: "A" | "B" | "Draw" = "Draw"
@@ -357,6 +623,7 @@ function CombatSimulator.Simulate(setup: Types.Setup): Types.CombatLog
 		reason = finalReason,
 		endTick = sim.tick,
 		survivors = { A = aliveA, B = aliveB },
+		traits = traits,
 		checksum = CombatLog.Checksum(setup.seed, infos, sim.events),
 	}
 end

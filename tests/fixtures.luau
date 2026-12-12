@@ -34,7 +34,17 @@ end
 function Fixtures.sim(
 	units: { { def: Types.ChampionDef, side: Types.Side, x: number, y: number, star: number? } }
 ): Types.Sim
-	local sim: Types.Sim = { tick = 0, units = {}, grid = {}, rng = Rng.new(1), events = {}, overtime = false }
+	local sim: Types.Sim = {
+		tick = 0,
+		units = {},
+		grid = {},
+		rng = Rng.new(1),
+		events = {},
+		overtime = false,
+		deaths = { A = 0, B = 0 },
+		teamMaxHp = { A = 0, B = 0 },
+		rallies = { A = 0, B = 0 },
+	}
 	for i, u in units do
 		local unit = Unit.new(i, u.side, u.def, u.star or 1, u.x, u.y)
 		table.insert(sim.units, unit)

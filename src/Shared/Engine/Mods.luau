@@ -1,0 +1,141 @@
+--!strict
+-- Modifiers: what traits and items do to a unit in a fight, as data. Every key is one general primitive the simulator
+-- implements once (never "if item == X"). A unit collects mods from its items, its traits' tiers and auras, then the
+-- simulator bakes the stats and runs the behaviours.
+--
+-- How two sources combine: "sum" adds, "max" keeps the larger (timers, intervals, caps), "any" is true if one says so.
+
+export type Mods = { [string]: number | boolean }
+
+local Mods = {}
+
+-- key -> how it merges, what it means. Ticks fields are written in seconds in the JSON (`xSeconds`) and converted.
+Mods.KEYS = {
+	-- Stats, baked at the start of the fight (flat first, then percent).
+	armor = "sum", -- flat Armor
+	magicResist = "sum", -- flat Magic Resist
+	health = "sum", -- flat max Health
+	healthPercent = "sum", -- percent of (base + flat) max Health
+	attackDamage = "sum", -- flat AD
+	attackDamagePercent = "sum", -- percent of (base + flat) AD
+	attackSpeed = "sum", -- percent, added to every other attack speed bonus
+	abilityPower = "sum", -- added to AP (everyone starts at 100)
+	critChance = "sum", -- percent
+	critDamage = "sum", -- percent added to the +40% of a crit
+	manaRegen = "sum", -- mana per second (x4 in overtime, none while casting)
+	maxMana = "sum", -- added to max mana (units that never cast stay at 0)
+
+	-- Behaviours.
+	earlyResist = "sum", -- extra Armor AND Magic Resist until earlyResistTicks
+	earlyResistTicks = "max",
+	abilityCrit = "any", -- ability damage can crit (rolled per hit)
+	abilityDamage = "sum", -- percent more ability damage (Damage and DoT effects)
+	damagePerEnemyDeath = "sum", -- percent more damage dealt per enemy that died this fight
+	executeBelow = "max", -- its attacks and ability hits kill an enemy left below this percent of max Health
+	manaOnTakedown = "sum", -- mana when an enemy it damaged in the last 3 s dies
+	attackSpeedPerAttack = "sum", -- percent attack speed per attack (stacks)...
+	attackStacksMax = "max", -- ...up to this many attacks
+	fullStacksDamageReduction = "sum", -- percent less damage taken while the attack stacks are full
+	sameTargetDamage = "sum", -- percent more attack damage per previous attack in a row on the same target...
+	sameTargetMax = "max", -- ...up to this many
+	healingReceived = "sum", -- percent stronger heals received
+	shieldingReceived = "sum", -- percent stronger shields received
+	rallyHeal = "max", -- team lost another rallyStep percent of its starting Health: heal this percent of max Health...
+	rallyMana = "max", -- ...and gain this much mana...
+	rallySmite = "max", -- ...and every enemy takes this percent of ITS max Health as true damage (once per rally)
+	rallyStep = "max",
+	rallyMax = "max", -- at most this many rallies per fight
+	manaOnShieldBreak = "sum", -- mana each time a shield on it is broken by damage
+	damageReductionWithAllies = "sum", -- percent less damage taken while another ally lives
+	lastStandingHeal = "sum", -- when it is the last ally alive (once): heal this percent of max Health...
+	lastStandingAttackSpeed = "sum", -- ...and gain this much attack speed for the rest of the fight
+	twinShotEvery = "max", -- every Nth attack fires a second bullet at the same target...
+	twinShotDamage = "sum", -- ...for this percent of the first bullet's damage
+	attackWound = "max", -- every bullet it fires Wounds (percent less healing)...
+	attackWoundTicks = "max", -- ...for this long
+	pulseTicks = "max", -- every pulseTicks: ...
+	pulseHeal = "sum", -- ...heal this percent of max Health...
+	pulseDamage = "sum", -- ...and deal this percent of max Health as magic damage to every adjacent enemy
+	rowManaRegen = "sum", -- at the start of the fight every ally in its row (itself too) gains this mana per second...
+	rowMagicResist = "sum", -- ...and this much Magic Resist
+}
+
+function Mods.new(): Mods
+	return {}
+end
+
+-- Adds `from` into `into` following each key's merge rule.
+function Mods.Add(into: Mods, from: Mods)
+	for key, value in from do
+		local rule = Mods.KEYS[key]
+		assert(rule ~= nil, `Mods: unknown key {key}`)
+		local old = into[key]
+		if rule == "any" then
+			into[key] = old == true or value == true
+		elseif old == nil then
+			into[key] = value
+		elseif rule == "sum" then
+			into[key] = (old :: number) + (value :: number)
+		else
+			into[key] = math.max(old :: number, value :: number)
+		end
+	end
+end
+
+function Mods.Get(m: Mods, key: string): number
+	local v = m[key]
+	return if type(v) == "number" then v else 0
+end
+
+function Mods.Has(m: Mods, key: string): boolean
+	return m[key] == true
+end
+
+-- Every problem with a mods table, with its path (empty = valid).
+function Mods.Validate(m: any, path: string): { string }
+	local errors: { string } = {}
+	if type(m) ~= "table" then
+		return { `{path}: must be a table` }
+	end
+	local keys: { string } = {}
+	for k in m do
+		table.insert(keys, tostring(k))
+	end
+	table.sort(keys)
+	for _, key in keys do
+		local rule = Mods.KEYS[key]
+		local v = m[key]
+		if rule == nil then
+			table.insert(errors, `{path}.{key}: unknown modifier`)
+		elseif rule == "any" then
+			if v ~= true then
+				table.insert(errors, `{path}.{key}: must be true`)
+			end
+		elseif type(v) ~= "number" or v ~= v // 1 or v <= 0 then
+			table.insert(errors, `{path}.{key}: must be a positive integer`)
+		end
+	end
+	local function pair(a: string, b: string)
+		if (m[a] == nil) ~= (m[b] == nil) then
+			table.insert(errors, `{path}: {a} and {b} go together`)
+		end
+	end
+	pair("earlyResist", "earlyResistTicks")
+	pair("attackSpeedPerAttack", "attackStacksMax")
+	pair("sameTargetDamage", "sameTargetMax")
+	pair("twinShotEvery", "twinShotDamage")
+	pair("attackWound", "attackWoundTicks")
+	pair("rallyStep", "rallyMax")
+	if m.pulseTicks == nil and (m.pulseHeal ~= nil or m.pulseDamage ~= nil) then
+		table.insert(errors, `{path}: pulseHeal / pulseDamage need pulseTicks`)
+	end
+	if m.rallyStep == nil and (m.rallyHeal ~= nil or m.rallyMana ~= nil or m.rallySmite ~= nil) then
+		table.insert(errors, `{path}: rally effects need rallyStep and rallyMax`)
+	end
+	if m.fullStacksDamageReduction ~= nil and m.attackStacksMax == nil then
+		table.insert(errors, `{path}: fullStacksDamageReduction needs attack stacks`)
+	end
+	return errors
+end
+
+return Mods

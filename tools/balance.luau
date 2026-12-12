@@ -11,7 +11,6 @@ local Config = require("../src/Shared/Match/Config")
 local Data = require("../src/Shared/Data")
 local MatchManager = require("../src/Shared/Match/MatchManager")
 local Traits = require("../src/Shared/Engine/Traits")
-local Types = require("../src/Shared/Engine/Types")
 
 local matches, firstSeed = 200, 1000
 local args = process.args
@@ -122,11 +121,7 @@ for seed = firstSeed, firstSeed + matches - 1 do
 			for _, champion in board do
 				tally(byChampion, champion, p.placement)
 			end
-			local units: { Types.Unit } = {}
-			for _, champion in board do
-				table.insert(units, { champion = champion } :: any)
-			end
-			for _, a in Traits.Count(units, Data.champions, Data.traits) do
+			for _, a in Traits.Count(board, Data.champions, Data.traits) do
 				if a.tier > 0 then
 					tally(byTrait, `{a.name} ({Data.traits[a.name].breakpoints[a.tier]})`, p.placement)
 				end

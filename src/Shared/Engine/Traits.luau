@@ -20,20 +20,21 @@ function Traits.Tier(trait: Types.TraitDef, count: number): number
 	return tier
 end
 
--- Every trait carried by at least one unit of the list, with its distinct-champion count and tier, sorted by name.
+-- Every trait carried by at least one of the champions (ids, repeats allowed), with its distinct-champion count and tier,
+-- sorted by name.
 function Traits.Count(
-	units: { Types.Unit },
+	championIds: { number },
 	champions: { [number]: Types.ChampionDef },
 	traits: { [string]: Types.TraitDef }
 ): { Active }
 	local seen: { [string]: { [number]: boolean } } = {}
 	local counts: { [string]: number } = {}
-	for _, u in units do
-		for _, name in champions[u.champion].traits do
+	for _, id in championIds do
+		for _, name in champions[id].traits do
 			if traits[name] ~= nil then
 				seen[name] = seen[name] or {}
-				if not seen[name][u.champion] then
-					seen[name][u.champion] = true
+				if not seen[name][id] then
+					seen[name][id] = true
 					counts[name] = (counts[name] or 0) + 1
 				end
 			end
@@ -55,7 +56,11 @@ function Traits.Apply(
 	champions: { [number]: Types.ChampionDef },
 	traits: { [string]: Types.TraitDef }
 ): { Active }
-	local active = Traits.Count(units, champions, traits)
+	local ids: { number } = {}
+	for _, u in units do
+		table.insert(ids, u.champion)
+	end
+	local active = Traits.Count(ids, champions, traits)
 	for _, a in active do
 		if a.tier > 0 then
 			local tier = traits[a.name].tiers[a.tier]

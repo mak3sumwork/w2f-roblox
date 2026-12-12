@@ -1,6 +1,7 @@
 # W2F Roblox — Roadmap
 
 Each phase ends with an **exit check**. Each bullet is about one Claude Code session. Don't start a phase before the previous exit check passes.
+Order chosen by the user (2026-12-12): engine → first playable vs bots → **multiplayer** → visuals → **story mode** → more content.
 Mark phases DONE here (with the date and what's still open) in the same change that finishes them.
 
 > Honest scope note: the C++ game has 49 champions, 9+ classes, trait system v2, 55 items, Mother Nature, bots and a whole UE5 client.
@@ -8,14 +9,14 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 > half-working port of 49. Content gets added back in R7 once the engine and the client are solid.
 
 ## MVP content (allow-list for `tools/convert_data`)
-* **13 champions**, costs 1–3 only (5 one-costs, 4 two-costs, 4 three-costs). Pick ones whose abilities use only Damage / Shield / Heal /
-  Status / DoT with the Mana trigger. **Include Alesk and Baira** (the designer's own). The user picks the rest.
-* **4 traits** (2 origins, 2 classes), breakpoints 2/4.
-* **8 base components + 8 legendaries** with simple stats or one hook. No emblems, no Seed/Orb, no consumables.
-* PvE: rounds 1-1..1-3 with 2 monster types; drops = gold or a component.
-* No Mother Nature, no gods, no augments yet (the user is redesigning those — see R8).
-
----
+The roster is **`docs/design/ROSTER_V2.md`** (35 champions, 8 origins + 3 unique traits, 7 classes, one stat formula). The old
+`../w2f/server/data/champions.json` is NOT the roster any more: use it only for the data FORMAT and for abilities that were kept.
+* **Engine phase (R1–R3): 13 champions** from ROSTER_V2, chosen so they need the FEWEST new primitives (the list at the bottom of ROSTER_V2).
+  **Include Alesk and Baira** (the designer's own). The user picks the rest.
+* **Before multiplayer playtests (R4): 24–28 champions**, all 5 costs, every origin at its first breakpoint at least.
+* **Full roster: all 35** (R8). Build each new primitive only when a champion that needs it enters the game.
+* **MVP traits: the 7 classes + Helios only.** Other origins need match-level systems (ROSTER_V2 "Engine work" section C) and come in R8.
+* Items: 8 base components + 8 legendaries for the MVP. No Mother Nature / gods / augments yet (R9).
 
 ## R0 — Project setup (scaffold DONE 2026-12-12; open: Studio Play check by the user)
 * Create `rokit.toml` (rojo, wally, lune, selene, stylua, luau-lsp), `default.project.json` per ARCHITECTURE, `selene.toml`, `stylua.toml`,
@@ -49,18 +50,19 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 * Click-to-select, click-to-place (works on touch too). Combat replay as **moving colored blocks + floating damage numbers**.
 * **Exit:** the user plays a whole match vs 7 bots in Studio from start to win/lose. No visual polish needed.
 
-## R4 — Real board & replay
+## R4 — Multiplayer (moved up: the user wants it right after the first playable)
+* Several humans in one server (Studio "Local Server" test with 2–4 players), bots fill after 30 s.
+* Disconnect = seat becomes a bot (keeps playing); reconnect within the match takes it back.
+* Start place (lobby) + `TeleportService` reserved server per match; queue for 2–8 humans.
+* Still with the R3 debug visuals: the point is to prove sync, privacy and anti-exploit before any art.
+* **Exit:** 4 people (friends) play one match together with no desync and no exploit through a modified client (test by firing bad commands).
+
+## R5 — Real board & replay
 * 3D arena: hex tiles, bench pedestals, the user's board and the opponent's mirrored; fixed angled camera; jump to the opponent's arena when away.
 * Unit placeholders from the `.glb` blockouts (imported once by the user, saved as models in `src/Assets`), star pips, item icons, HP/mana bars.
 * Replayer with the presentation contract: windup, projectiles with flight time, spell area previews, DoT tints, death fade, overtime banner.
 * Drag-and-drop with hex highlight (valid = green, invalid = red), sell by dragging onto the shop.
 * **Exit:** a fight is readable: you can tell who's attacking whom, when a spell lands, and why a unit died.
-
-## R5 — Multiplayer for real
-* Several humans in one server (Studio "Local Server" test with 2–4 players), bots fill after 30 s.
-* Disconnect = seat becomes a bot (keeps playing); reconnect within the match takes it back.
-* Start place (lobby) + `TeleportService` reserved server per match; queue for 2–8 humans.
-* **Exit:** 4 people (friends) play one match together with no desync and no exploit through a modified client (test by firing bad commands).
 
 ## R6 — Look, sound, feel
 * Champion models: the user's own art pipeline (Blender → FBX → Studio 3D Importer, or Roblox's avatar-style rigs). Animations via
@@ -70,17 +72,29 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 * Mobile layout pass.
 * **Exit:** a stranger can learn to play from the screen alone in one match.
 
-## R7 — Content back in
+## R7 — Story mode (single player)
+Design: `docs/design/STORY_MODE.md`. Claude Code: **the lore, chapters and characters come from the user** (`../w2f/W2F_GameDesignDocument.md`
+section 1 + what they write). Build the systems; don't invent the story.
+* `Shared/Story/` (pure Luau): chapter + mission data, mission rules, star ratings. A mission = a sequence of fights against **hand-built enemy
+  boards** (data, not bots), with optional modifiers (fixed starting units, limited gold, a banned trait, a boss with a special ability).
+* Reuses the engine unchanged: every story fight is `CombatSimulator.Simulate(...)`. A mission is a small `StoryMatch` (no shared pool, no
+  other players), so it can be tested headless like everything else.
+* Story server: one player per server (or a private server), reached from the lobby; no matchmaking.
+* Progress in DataStores: missions cleared, stars, unlocked champions/cosmetics. Rewards are **cosmetic or story unlocks**, never power in PvP.
+* Dialogue + cutscene-lite: portraits + text boxes between fights, camera moves on the arena. No full cinematics.
+* **Exit:** chapter 1 (5–8 missions) playable start to finish, progress survives leaving and rejoining.
+
+## R8 — Content back in
 * Add champions in batches of ~8 (each batch: convert, port any missing primitive, test, balance sim). Cost 4–5 units, more traits.
 * Emblems, Seed/Orb, Item Remover, trait system v2 extras one by one (each needs its primitive + tests).
 * **Exit per batch:** balance sim has no extreme outlier, every ability's text matches what it does.
 
-## R8 — The new systems (user's redesign)
+## R9 — The new systems (user's redesign)
 * The user's planned **god system** and **augment system** (not TFT's carousel, not a copy of Set 17). Design doc first
   (`docs/design/gods.md`, `docs/design/augments.md`), then data + primitives, then UI. Claude Code: **ask the user for the design; don't invent it.**
 * Mother Nature only if the new systems don't replace her.
 
-## R9 — Launch
+## R10 — Launch
 * DataStore profiles (wins, top-4s, rank), a leaderboard, daily first-win bonus (cosmetic currency only).
 * Cosmetics shop (board skins, unit skins, emotes) — never gameplay power.
 * Thumbnail, icon, description, a 30 s trailer; private test with friends → public.

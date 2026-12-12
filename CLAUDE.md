@@ -14,7 +14,7 @@ Clone both repos side by side so you can read the original while working:
 The canonical design is still `../w2f/W2F_GameDesignDocument.md`. Where Roblox forces a change, write it down in `docs/DECISIONS.md` (one line per decision).
 
 Read these before your first change: `docs/ARCHITECTURE.md`, `docs/PORTING.md`, `docs/ROADMAP.md` (what we are doing now).
-`docs/PROTOCOL.md` does not exist yet; the v0 protocol is in `docs/ARCHITECTURE.md` until it is split out.
+The plan: PvP multiplayer first, then a **story mode** (`docs/design/STORY_MODE.md`). Story lore and missions come from the user — never invent them.
 
 ## Toolchain & Commands
 Tools are pinned in `rokit.toml` (Rokit is the toolchain manager; install once with its installer, then `rokit install` in the repo).
@@ -46,6 +46,7 @@ src/
     Match/       match manager, player state, shop, shared pool, economy, bots
     Data/        generated + hand-written data tables (champions, traits, items, pve, config)
     Protocol/    command + message definitions, validators (shared by client and server)
+    Story/       story mode: chapter/mission data + StoryMatch (single player vs hand-built boards)
   Server/        -> ServerScriptService.Server    Roblox glue: lobby, remotes, match runner, DataStores
   Client/        -> StarterPlayer.StarterPlayerScripts.Client   UI, board view, combat replay, input
   Assets/        -> ReplicatedStorage.Assets      .rbxm models / VFX (placeholders first)
@@ -77,6 +78,7 @@ docs/            ARCHITECTURE, PORTING, ROADMAP, DECISIONS, PROTOCOL
 * **The shared champion pool is finite.** Every copy is in exactly one place (pool, a shop slot, a roster). `VerifyPoolIntegrity()` runs
   in tests after every action.
 * **Privacy**: gold, shop and bench go only to their owner; boards are public; a combat log goes to the fight's participants (others can ask).
+* **Original names only.** No champion, ability, item, unit or trait may reuse a name from League of Legends, TFT, Valorant, Dota 2 or other big games (Briar, Vex, Astra, Rift Herald and Fishbones were already renamed for this). Generic words (Assassin, Marksman) are fine. When unsure, ask the user.
 * `--!strict` at the top of every file. Types for every public function and every data shape (`Types.luau`).
 * Match the style around you. No dead code, no commented-out blocks. Add a test for every rule you add.
 
@@ -96,8 +98,8 @@ When we lock down a mechanic, rule or convention (a new primitive, a phase rule,
 When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write what's still open) in the same change.
 
 ## Status (update every session)
-* Phase: **R0 — project setup: scaffold DONE (2026-12-12)**. `lune run tests`, `selene`, `stylua --check` and `rojo build` are clean. Still to do for the R0 exit:
-  the user runs `rojo serve`, connects Studio, presses Play and sees the `[W2F server]` / `[W2F client]` prints. Next: R1 (Fixed, Rng, Hex).
+* Phase: **R0 scaffold DONE (2026-12-12)**; `lune run tests`, `selene`, `stylua --check`, `rojo build` clean. Open: the user's Studio Play check (`rojo serve`).
+  Now: **R1 — engine core** (Fixed, Rng, Hex, Types, combat core).
 
 ## Locked Mechanics (living memory)
 * Board 7 columns x 4 rows per player (arena 7 x 8, "odd-r" hex offset coords, same as C++ `Hex.h`), bench 9, max 3 items per unit,

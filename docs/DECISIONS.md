@@ -11,5 +11,12 @@ session would otherwise have to re-think.
 * 2026-12-12 — Own RNG (xoshiro128** via bit32), not Roblox `Random` — must run in Lune too and be reproducible from a seed.
 * 2026-12-12 — Fights won't match the C++ fights bit-for-bit — different RNG; we compare winners, lengths and balance instead.
 * 2026-12-12 — MVP = 13 champions (1–3 cost), 4 traits, 16 items, no Mother Nature / gods / augments — finish a fun full match first.
+* 2026-12-12 — Order: engine → playable vs bots → multiplayer → visuals → story mode → content — the user's choice; multiplayer is tested with debug visuals first.
+* 2026-12-12 — Story mode reuses the same round loop and simulator (StoryMatch), enemies are hand-built boards in data, rewards are never PvP power.
+* 2026-12-12 — Roster v2: 35 champions (8/8/7/7/5), 8 origins + Blade Brothers + Hexa, 7 classes; stats from one formula (role × cost × star) — the old roster had inconsistent stats and many copy-paste spells. Source: docs/design/ROSTER_V2.md + the W2F Roster v2 sheet.
+* 2026-12-12 — Renamed League/Valorant names: Briar -> Gorse, Vex -> Ravik (Talon already merged into it), Astra -> Mira, Rift Herald -> Void Vanguard, Cyla's Fishbones/Pow-Pow -> Rocketbox/Spin-Up.
+* 2026-12-12 — Rounding: halves round UP. Health to the nearest 10, AD to the nearest whole, ability numbers >=100 to the nearest 5 and <100 to the nearest whole. Per-star values in ROSTER_V2 are stored as written; nothing recomputes them at runtime.
+* 2026-12-12 — MVP traits = the 7 classes + Helios. ROSTER_V2 engine work split into: new primitives / port from C++ / trait systems.
 * 2026-12-12 — Tests use `require("@self/...")` in `tests/init.luau` — in Lune an `init` file acts as the directory itself, so `./x` resolves beside `tests`.
-* 2026-12-12 — Tools installed via Rokit from the pinned `rokit.toml` (rojo 7.7.1, wally 0.3.2, lune 0.11.2, selene 0.33.0, StyLua 2.6.0, luau-lsp 1.70.1).
+* 2026-12-12 — Tools come from the pinned `rokit.toml` (rojo 7.7.1, wally 0.3.2, lune 0.11.2, selene 0.33.0, StyLua 2.6.0, luau-lsp 1.70.1).
+* 2026-12-12 — The `w2f-roblox` repo is PUBLIC (the user wants it on their GitHub profile).

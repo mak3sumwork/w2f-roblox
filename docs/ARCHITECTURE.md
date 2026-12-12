@@ -73,6 +73,16 @@ That is exactly the C++ model, and it fits Roblox well: one cheap computation, o
 `MatchManager` is driven by `Tick()` calls and `Try*` methods, and reports through a **listener** table
 (`OnUnitBought`, `OnPhaseChanged`, `OnFightResolved` …). It knows nothing about Roblox. Server glue implements the listener.
 
+### Shared/Story (story mode, ROADMAP R7)
+| Module | Job |
+|---|---|
+| `Data/*.luau` | chapters, missions, enemy boards, dialogue (format in `docs/design/STORY_MODE.md`) |
+| `StoryMatch.luau` | one player vs a list of fixed enemy boards; reuses `PlayerState`, `Roster`, `Shop` (with its own small pool or a fixed shop) and `CombatSimulator`; same listener style as `MatchManager` |
+| `Stars.luau` | checks a mission's 3 optional goals from the match events |
+
+Design `MatchManager` so the round loop (planning → combat → resolution) is reusable: StoryMatch only swaps *who you fight* and *what the shop offers*.
+Don't fork the rules.
+
 ### Server (Roblox glue)
 | Module | Job |
 |---|---|
@@ -82,7 +92,8 @@ That is exactly the C++ model, and it fits Roblox well: one cheap computation, o
 | `Net/CommandRouter.luau` | decode + validate + rate-limit commands, call `Try*` |
 | `Net/Broadcaster.luau` | turn listener events into messages; private vs public routing |
 | `Persistence.luau` | DataStore profile (wins, top-4s, LP, owned cosmetics); later |
-| `Matchmaking.luau` | later: queue place → `TeleportService` reserved server per match |
+| `Matchmaking.luau` | queue place → `TeleportService` reserved server per match (R4) |
+| `StoryRunner.luau` | runs a `StoryMatch` for one player; saves progress through `Persistence` (R7) |
 
 ### Client
 | Module | Job |
@@ -94,6 +105,7 @@ That is exactly the C++ model, and it fits Roblox well: one cheap computation, o
 | `Board/DragDrop.luau` | mouse/touch drag: raycast hex, send `move` command; shows a *preview*, not a result |
 | `Combat/Replayer.luau` | plays a `CombatLog` on a clock: tweens, projectiles, popups, health/mana bars |
 | `UI/Shop.luau`, `UI/Traits.luau`, `UI/Players.luau`, `UI/Items.luau`, `UI/Hud.luau` | screens |
+| `UI/Dialogue.luau` | story text boxes with portraits, skip / next (R7) |
 | `Camera.luau` | fixed angled camera over your board; jump to the opponent's arena during fights |
 
 UI: start with plain Instances built in code (fast to iterate with Claude Code). Move to a UI library (React-lua / Fusion via Wally) only if the

@@ -75,3 +75,4 @@ session would otherwise have to re-think.
 * 2026-12-12 — R3 debug client is 2D (ScreenGui hexes, no 3D): tap-to-select / tap-to-place works with mouse and touch. The 3D arena comes in R4.
 * 2026-12-12 — Phases renumbered to match the build order (user): R4 = real board & replay (was R5), R5 = look, sound, feel (was R6), R6 = multiplayer (was R4);
   "R3.5" is now the unscheduled "Abilities batch". ROADMAP starts with a phase table.
+* 2026-12-12 — Order (user): R4, then the Abilities batch (A), then R5 onward; all champions come with R8.

@@ -123,7 +123,7 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **Next: R4 — real board & replay.** Then R5 (look, sound, feel), then R6 (multiplayer). Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).
-* Only 4 of the 14 champions have abilities yet (Bone, Nyx, Rot, Fern); the other 10 fight with basic attacks (the "Abilities batch" in ROADMAP; not scheduled yet).
+* Only 4 of the 14 champions have abilities yet (Bone, Nyx, Rot, Fern); the other 10 fight with basic attacks (Abilities batch "A" in ROADMAP, right after R4).
   `lune run tools/convert_data` prints the full "not built yet" list.
 
 ## Locked Mechanics (living memory)

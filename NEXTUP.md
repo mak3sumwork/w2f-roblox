@@ -2,7 +2,7 @@
 
 Rewritten at the end of every R-session. Last updated: **end of R3 (2026-12-12)**. Next session: **R4 — real board & replay**.
 Order (user, 2026-12-12): **R4 board & replay -> R5 look, sound, feel -> R6 multiplayer** (phase table at the top of `docs/ROADMAP.md`).
-The user plays against bots until the game feels real. The "Abilities batch" is not scheduled: ask the user once when it goes.
+The user plays against bots until the game feels real. After R4 comes the Abilities batch ("A" in ROADMAP), then R5 (user, 2026-12-12).
 
 ## Start of session (do this in order)
 1. Read `CLAUDE.md` (rules, **MCP safety**, Locked Mechanics), this file, `docs/ROADMAP.md` (R4 section), `docs/ARCHITECTURE.md` (Client section,

@@ -11,18 +11,19 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 | R2 | Match rules: shop, pool, economy, PvE, bots (headless) | DONE 2026-12-12 |
 | R3 | Server glue + 2D debug client: first playable in Studio | DONE 2026-12-12 |
 | **R4** | **Real board & replay (3D arena, camera, drag-and-drop, readable fights)** | **NEXT** |
+| A | **Abilities batch**: spells for the first 14 champions | after R4 |
 | R5 | Look, sound, feel (models, animation, VFX, SFX, real UI, mobile) | |
 | R6 | Multiplayer (several humans, reconnect, lobby + matchmaking) | |
 | R7 | Story mode (single player) | |
 | R8 | Content back in (the rest of the roster and items) | |
 | R9 | The new systems (user's redesign) | |
 | R10 | Launch | |
-| (side) | **Abilities batch** for the first 14 champions: not scheduled yet, the user picks when | open |
 
 Why this order (user, 2026-12-12): the user plays against bots until the game feels real, so the board, replay and feel (R4, R5) come before
 multiplayer (R6). Until then the multiplayer rules stay: all state on the server, the client only sends requests and shows what it receives,
 every command validated, no shortcut that only works for one player.
-(Renumbered 2026-12-12: the old R5/R6/R4 are now R4/R5/R6; the old "R3.5" is now the "Abilities batch".)
+(Renumbered 2026-12-12: the old R5/R6/R4 are now R4/R5/R6; the old "R3.5" is the Abilities batch "A", placed after R4 by the user.)
+Solo vs 7 bots is playable in Studio at every phase from R3 on; publishing (even solo vs bots, for friends) is the user's call and possible after R5.
 
 > Honest scope note: the C++ game has 49 champions, 9+ classes, trait system v2, 55 items, Mother Nature, bots and a whole UE5 client.
 > Rebuilding all of that on Roblox alone is many months. The MVP below is deliberately small: **a full, fun match with 13 champions** beats a
@@ -83,15 +84,6 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
   place on the board, buy, refused buy (no gold), Ready; the rest was played by a test driver sending the same commands as the buttons.
 * Open: the user has not played a match by hand yet.
 
-## Abilities batch — spells for the first 14 champions (not scheduled yet; was "R3.5")
-* Build the missing engine pieces (ROSTER_V2 "Engine work" A + B, only those the first 14 need) and turn on the 10 left-out spells and the 3 left-out
-  passives: Bit (dash behind the target), Mira (damage-redirect tether), Pyra (growing line pierce), Lunis (cone, opening leap + untargetable,
-  kill-drop aggro), Baira (waves on the densest group), Cyla (Spin-Up stacks + form switch), Faire (damage-scaled stun, cast on death), Ravik (blink to
-  lowest Health, recast on kill), Soul (permanent stat steal, permanent shield, cannot be healed), Alesk (taunt + shield burst, Helios Plating);
-  passives: Bone (self-revive), Rot (poison jump on death), Fern (overheal becomes a shield). `lune run tools/convert_data` lists them.
-* Each piece = a general primitive + tests (never `if champion == X`); data in `tools/data_src/champions.json`; update the goldens deliberately.
-* **Exit:** `convert_data` reports nothing "not built yet" for the 14; 200 bot matches clean; mean PvP fight 15-25 s; no champion above ~65% top 4.
-
 ## R4 — Real board & replay (NEXT)
 * 3D hex arena built in code (`Client/Board/Arena.luau`): tiles in the engine's odd-r coordinates, bench slots, your board and the opponent's mirrored;
   hex <-> world math in a pure module tested in Lune first.
@@ -101,6 +93,15 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
   `move`: the unit snaps back until the server's state says otherwise.
 * Readable replay with the presentation contract: windups, projectiles with flight time, spell areas, DoT tints, death fades, overtime banner.
 * **Exit:** a fight is readable: you can tell who's attacking whom, when a spell lands, and why a unit died.
+
+## A — Abilities batch: spells for the first 14 champions (after R4; was "R3.5")
+* Build the missing engine pieces (ROSTER_V2 "Engine work" A + B, only those the first 14 need) and turn on the 10 left-out spells and the 3 left-out
+  passives: Bit (dash behind the target), Mira (damage-redirect tether), Pyra (growing line pierce), Lunis (cone, opening leap + untargetable,
+  kill-drop aggro), Baira (waves on the densest group), Cyla (Spin-Up stacks + form switch), Faire (damage-scaled stun, cast on death), Ravik (blink to
+  lowest Health, recast on kill), Soul (permanent stat steal, permanent shield, cannot be healed), Alesk (taunt + shield burst, Helios Plating);
+  passives: Bone (self-revive), Rot (poison jump on death), Fern (overheal becomes a shield). `lune run tools/convert_data` lists them.
+* Each piece = a general primitive + tests (never `if champion == X`); data in `tools/data_src/champions.json`; update the goldens deliberately.
+* **Exit:** `convert_data` reports nothing "not built yet" for the 14; 200 bot matches clean; mean PvP fight 15-25 s; no champion above ~65% top 4.
 
 ## R5 — Look, sound, feel
 * Champion models: the user's own art pipeline (Blender → FBX → Studio 3D Importer, or Roblox's avatar-style rigs). Animations via

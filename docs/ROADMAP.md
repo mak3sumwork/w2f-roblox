@@ -12,15 +12,16 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 | R3 | Server glue + 2D debug client: first playable in Studio | DONE 2026-12-12 |
 | **R4** | **Real board & replay (3D arena, camera, drag-and-drop, readable fights)** | **NEXT** |
 | R5 | Abilities for the first 14 champions | |
-| R6 | Look, sound, feel (models, animation, VFX, SFX, real UI, mobile) | |
+| R6 | Look, sound, feel (models, animation, VFX, SFX, real UI) | |
 | R7 | **All champions, abilities and items: the full W2F game** | |
 | R8 | The new systems (gods, augments: the user's redesign) | |
-| R9 | Multiplayer (several humans, reconnect, lobby + matchmaking) | |
-| R10 | Story mode (single player) | |
-| R11 | Launch (profiles, leaderboard, cosmetics, store page) | |
+| R9 | **Mobile + faster game: 6 players, shorter rounds and fights, phone layout** | |
+| R10 | Multiplayer (several humans, reconnect, lobby + matchmaking) | |
+| R11 | Story mode (single player) | |
+| R12 | Launch (profiles, leaderboard, cosmetics, store page) | |
 
 Why this order (user, 2026-12-12): **the game must be the full W2F game (every champion with its ability) against 7 bots before multiplayer and story
-mode.** Story mode is last, multiplayer just before it. Until multiplayer, its rules still hold: all state on the server, the client only sends requests
+mode.** Then the mobile + faster version (R9, a whole new pace), then multiplayer, then story mode last. Until multiplayer, its rules still hold: all state on the server, the client only sends requests
 and shows what it receives, every command validated, no shortcut that only works for one player.
 Solo vs 7 bots is playable in Studio at every phase from R3 on. Publishing (e.g. solo vs bots for friends) is the user's call at any point; never without asking.
 (Renumbered twice on 2026-12-12; the old numbers in commit messages before that day's end do not match this table. See DECISIONS.)
@@ -37,7 +38,7 @@ The roster is **`docs/design/ROSTER_V2.md`** (35 champions, 8 origins + 3 unique
   Rot (DoT jumps on death), Fern (overheal -> shield), Ravik (recast on kill), Alesk (taunt, shield burst), Pyra / Bit / Cyla (small ones),
   plus the C++ ports in ROSTER_V2 section B. Build each primitive when its champion enters the game.
 * **The other 21 champions** come in later batches (R7). The full roster stays `docs/design/ROSTER_V2.md`.
-* **Before multiplayer (R9): the full roster** (the user's rule: the full W2F game first).
+* **Before multiplayer (R10): the full roster** (the user's rule: the full W2F game first).
 * **Full roster: all 35** (R7). Build each new primitive only when a champion that needs it enters the game.
 * **MVP traits: the 7 classes + Helios only.** Other origins need match-level systems (ROSTER_V2 "Engine work" section C) and come in R7.
 * **MVP items = the 8 components + 8 items from `docs/design/ITEMS.md` (marked MVP there):** Sayona's Casket, Fishtank, Soul's Sword, Full Kit, Final Rampart,
@@ -108,7 +109,6 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
   `AnimationController` + `Animator` (not Humanoid).
 * VFX per ability type (ParticleEmitters, Beams, Trails) driven by the log; SFX (the existing CC0 set in `../w2f/server/docs/sfx/` is reusable).
 * UI pass: TFT-readable shop cards, trait panel with breakpoints, item combine preview, round/stage banner, end screen with placement.
-* Mobile layout pass.
 * **Exit:** a stranger can learn to play from the screen alone in one match.
 
 ## R7 — All champions, abilities and items (the full W2F game)
@@ -123,14 +123,22 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
   (`docs/design/gods.md`, `docs/design/augments.md`), then data + primitives, then UI. Claude Code: **ask the user for the design; don't invent it.**
 * Mother Nature only if the new systems don't replace her.
 
-## R9 — Multiplayer
+## R9 — Mobile + faster game (right before multiplayer)
+* **6 players per match** instead of 8 (`Match/Config.playerCount`; the lobby seat limit and `tools/balance` must read it, not a hard-coded 8).
+* **Faster pace:** shorter Planning / Resolution, shorter fights (combat timings, overtime start), possibly fewer rounds per stage; every number in
+  `Match/Config` / `CombatConfig`, re-balanced with `tools/balance` (pool sizes per cost were sized for 8 players).
+* **Phone layout:** touch-first UI (big targets, tap-to-select / tap-to-place, drag optional), portrait/landscape check with the Device Simulator, performance budget
+  on a low-end phone (units on screen, particles, textures).
+* **Exit:** a 6-player match vs bots plays well on a phone and is clearly shorter than the R7 game; 200 bot matches clean at the new numbers.
+
+## R10 — Multiplayer
 * Several humans in one server (Studio "Local Server" test with 2–4 players), bots fill after 30 s.
 * Disconnect = seat becomes a bot (keeps playing); reconnect within the match takes it back.
 * Start place (lobby) + `TeleportService` reserved server per match; queue for 2–8 humans.
 * Uses the finished client: the point is to prove sync, privacy and anti-exploit with several real players.
 * **Exit:** 4 people (friends) play one match together with no desync and no exploit through a modified client (test by firing bad commands).
 
-## R10 — Story mode (single player, last)
+## R11 — Story mode (single player, last)
 Design: `docs/design/STORY_MODE.md`. Claude Code: **the lore, chapters and characters come from the user** (`../w2f/W2F_GameDesignDocument.md`
 section 1 + what they write). Build the systems; don't invent the story.
 * `Shared/Story/` (pure Luau): chapter + mission data, mission rules, star ratings. A mission = a sequence of fights against **hand-built enemy
@@ -142,7 +150,7 @@ section 1 + what they write). Build the systems; don't invent the story.
 * Dialogue + cutscene-lite: portraits + text boxes between fights, camera moves on the arena. No full cinematics.
 * **Exit:** chapter 1 (5–8 missions) playable start to finish, progress survives leaving and rejoining.
 
-## R11 — Launch
+## R12 — Launch
 * DataStore profiles (wins, top-4s, rank), a leaderboard, daily first-win bonus (cosmetic currency only).
 * Cosmetics shop (board skins, unit skins, emotes) — never gameplay power.
 * Thumbnail, icon, description, a 30 s trailer; private test with friends → public.

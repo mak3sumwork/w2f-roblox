@@ -2,7 +2,7 @@
 
 Rewritten at the end of every R-session. Last updated: **end of R3 (2026-12-12)**. Next session: **R4 — real board & replay**.
 Order (user, 2026-12-12): **R4 board & replay -> R5 abilities (14) -> R6 look, sound, feel -> R7 all champions (full W2F) -> R8 gods/augments ->
-R9 multiplayer -> R10 story mode -> R11 launch** (phase table at the top of `docs/ROADMAP.md`). The full W2F game vs 7 bots comes before multiplayer.
+R9 mobile + faster (6 players) -> R10 multiplayer -> R11 story mode -> R12 launch** (phase table at the top of `docs/ROADMAP.md`). The full W2F game vs 7 bots comes before multiplayer.
 
 ## Start of session (do this in order)
 1. Read `CLAUDE.md` (rules, **MCP safety**, Locked Mechanics), this file, `docs/ROADMAP.md` (R4 section), `docs/ARCHITECTURE.md` (Client section,
@@ -14,7 +14,7 @@ R9 multiplayer -> R10 story mode -> R11 launch** (phase table at the top of `doc
 4. Blender MCP is configured (`claude mcp add -s user blender -- uvx blender-mcp`); the user opens Blender and clicks "Connect to MCP server" before use.
 5. Say in one short message what you will do this session, then do it. Commit and push after each numbered step.
 
-## Multiplayer rules stay in force until R9 (user)
+## Multiplayer rules stay in force until R10 (user)
 All game state on the server; the client only sends requests and shows what it receives; every command validated; no shortcut that only works for 1 player
 (e.g. the camera and arena code must work for any seat, home or away, and for a spectator).
 

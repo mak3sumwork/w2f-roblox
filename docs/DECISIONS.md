@@ -79,3 +79,5 @@ session would otherwise have to re-think.
 * 2026-12-12 — Final order (user, replaces the two entries above): R4 real board & replay, R5 abilities for the 14, R6 look/sound/feel, R7 all champions +
   abilities + items (the full W2F game), R8 gods/augments, R9 multiplayer, R10 story mode (last), R11 launch. Reason: "the game must be W2F, with every
   champion's ability, before multiplayer and story mode." Multiplayer rules stay in force throughout.
+* 2026-12-12 — New phase R9 "mobile + faster game" right before multiplayer (user): 6 players per match, a faster pace (shorter phases and fights), phone layout.
+  Multiplayer is now R10, story R11, launch R12. Until R9 the game stays at 8 players and the current timings.

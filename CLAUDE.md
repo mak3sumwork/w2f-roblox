@@ -120,7 +120,7 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 ## Status (update every session)
 * Phase: **R3 — server glue + debug client: DONE (2026-12-12).** A whole match ran in Studio Play (1 human seat + 7 bots, start to 8th place, fast-forward
   to the end, `match_over`, new match after 15 s) with no errors. Largest combat log ~77 KB as JSON (fine, no buffer packing needed).
-* **Next: R4 — real board & replay.** Then R5 abilities (14), R6 look/sound/feel, R7 all champions (full W2F), R8 gods/augments, R9 multiplayer, R10 story, R11 launch.
+* **Next: R4 — real board & replay.** Then R5 abilities (14), R6 look/sound/feel, R7 all champions (full W2F), R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
   Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force the whole time.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).

@@ -18,6 +18,10 @@ function Unit.Value(value: Types.Value, star: number): number
 end
 
 function Unit.new(id: number, side: Types.Side, def: Types.ChampionDef, star: number, x: number, y: number): Types.Unit
+	local mods = Mods.new()
+	if def.passive then
+		Mods.Add(mods, Mods.AtStar(def.passive, star))
+	end
 	return {
 		id = id,
 		side = side,
@@ -42,7 +46,7 @@ function Unit.new(id: number, side: Types.Side, def: Types.ChampionDef, star: nu
 		manaFraction = 0,
 		critChance = Config.CRIT_CHANCE,
 		critDamage = Config.CRIT_DAMAGE,
-		mods = Mods.new(),
+		mods = mods,
 		startRow = y,
 		attackCount = 0,
 		attackStacks = 0,
@@ -62,6 +66,9 @@ function Unit.new(id: number, side: Types.Side, def: Types.ChampionDef, star: nu
 		dots = {},
 		dead = false,
 		lastHitBy = nil,
+		dealt = {},
+		reviveAt = nil,
+		revived = false,
 	}
 end
 

@@ -88,3 +88,29 @@ Traits and items never get their own code paths. Both are **data that lists `Eng
   ally standing in the death pass.
 * A new trait or item that only needs existing keys is data only. A new behaviour = a new key in `Mods.KEYS` (+ `Validate` pairing rules) +
   one implementation in the simulator + a test in `tests/traits.luau` or `tests/items.luau`.
+
+## R5 primitives (built 2026-12-13)
+Everything the first 14 champions need, each once in the engine and tested in `tests/abilities.luau`.
+| Primitive | Where | Data |
+|---|---|---|
+| Passives as mods | `Unit.new` adds `Mods.AtStar(def.passive, star)` | champion `passive` (Mods keys, per-star lists allowed, `xSeconds` -> `xTicks`) |
+| Revive (down, then up) | death pass + `resolveTimers` | `revivePercent`, `reviveSeconds` |
+| Cast on death | death pass (loops until nobody new dies) | `castOnDeath` |
+| Rally recast at % strength | `rally` | `rallyRecast` |
+| Opening leap + untargetable | tick 1, before acting | `openingLeap`, `openingUntargetableSeconds` |
+| Shell shield (permanent, refilled per attack, capped) | `prepare`, attack | `startShieldPercent`, `attackShieldPercent` |
+| Cannot be healed | `Damage.Heal` | `noHeal` |
+| Rocket form after N attacks | attack | `rocketAfter`, `rocketCount`, `rocketDamage` |
+| Dash behind target / Blink next to target | `Ability` (logs `Dash`) | effect `Dash` / `Blink` |
+| Steal stats (permanent) | `Ability` (logs `Steal`) | effect `Steal`: `amount` %, `stats` |
+| Growing pierce | `Ability.hit` | Damage `growth` + target `PierceLine` |
+| Waves with a bonus per wave in a row | `sim.pending`, resolved after timers | Damage `waves`, `waveInterval`, `waveBonus` (logs `Area`) |
+| Shield from % max Health, burst on break / expiry | `Damage.GrantShield` / `land` / `ExpireShields` | Shield `healthPercent`, `burstDamage`, `burstRadius`, `burstType` |
+| Overheal becomes a shield | `Damage.Heal` returns the overheal | Heal `overhealShield` |
+| Status for N attacks | `Statuses.CountAttack` | Status `attacks` |
+| Stun scaled by recent damage | `Targeting.RecentDamage` (5 s window per source) | Status `stepDamage`, `stepDuration`, `maxDuration`, `durationPercent` |
+| DoT jumps on death | death pass | DoT `jumps` |
+| Only after a kill / recast on kill | `Ability.Cast` | effect `onKill`, ability `recastOnKill` |
+| Tether (damage share), Untargetable, Taunt | `Damage.Deal`, `Targeting`, act phase | statuses `Tether` (amount %), `Untargetable`, `Taunt` |
+| New target kinds | `Targeting.Select` | `EnemiesWithin`, `AroundTarget`, `DensestEnemyArea`, `PierceLine`, `Cone` (`radius`), `TopDamageAlly` |
+

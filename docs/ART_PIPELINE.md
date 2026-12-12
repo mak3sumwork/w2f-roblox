@@ -127,8 +127,8 @@ rules are data in the engine (`tools/data_src/champions.json`, ROSTER_V2), and i
 
 ## Order of work (fits ROADMAP)
 
-- [ ] R4: real 3D board and a readable replay, with grey placeholder units
-- [ ] R5: every first-batch ability works in the engine (still placeholders)
+- [x] R4: real 3D board and a readable replay, with grey placeholder units (built 2026-12-13, user playtest open)
+- [x] R5: every first-batch ability works in the engine (still placeholders) (2026-12-13)
 - [ ] R6: Alesk end to end: design sheet, Meshy model, rig, presets, cast animation, VFX and sound, all wired through the replayer
 - [ ] R6: write down every problem from Alesk and fix this process
 - [ ] R6: roll out to the first 14 units, then splash art for them

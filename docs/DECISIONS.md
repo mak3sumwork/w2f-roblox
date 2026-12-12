@@ -90,3 +90,15 @@ session would otherwise have to re-think.
   Input Action System). One path for mouse and touch; a press that moves under 8 px is a tap. A drop only sends `move` / `sell`; the model snaps back.
 * 2026-12-13 — Unit billboards (name, stars, items, HP/mana) are sized in pixels, not studs, so they stay readable at the camera distance. A green / red team
   disc under every unit tells the sides apart even without the billboard.
+* 2026-12-13 — R5: champion passives are Engine/Mods keys on the champion (`passive`, a value per star allowed), the same path traits and items use. No per-champion code.
+* 2026-12-13 — Untargetable = never picked by any enemy selection (attacks AND every effect, areas included). Taunt = the holder must target the source while it lives.
+* 2026-12-13 — Bone's revive: the first drop to 0 is "down" (keeps the hex, counts as alive for the fight's end, no Death, no takedown mana, DoTs on it end
+  without jumping); up again after 2 s. The second drop is a real death.
+* 2026-12-13 — Soul's Undying Shell refills only up to its starting size (40% max Health); the design said "restores", no cap was written. Soul's noHeal also
+  blocks overheal shields aimed at him.
+* 2026-12-13 — Alesk's Solar Aegis bursts when the shield breaks or runs out; if Alesk dies with it up, no burst. The burst uses ability scaling (AP) on its base;
+  the absorbed part is added as is.
+* 2026-12-13 — Faire's stun grows with the damage she dealt to her CURRENT target in the last 5 s (the hit she just landed counts); the adjacent stun is 60% of
+  that same length. Her death cast skips the mana and uses the normal cast rules (needs a target in range).
+* 2026-12-13 — Lines (Pyra) and "behind the target" (Bit, Lunis) use one integer hex ray (`Hex.Ray`); cones (Lunis) widen by one hex each side per hex of length.
+* 2026-12-13 — Cyla's rockets replace the bullet from attack 19 (16 at 3 stars) on; each rocket picks a random targetable enemy and rolls its own crit.

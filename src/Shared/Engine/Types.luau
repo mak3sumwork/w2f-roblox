@@ -20,10 +20,16 @@ export type TargetKind =
 	| "LowestHpAllies"
 	| "AdjacentEnemies"
 	| "NearestEnemies"
+	| "EnemiesWithin" -- every enemy within `radius` of the caster
+	| "AroundTarget" -- every enemy within `radius` (default 1) of the current target, the target itself excluded
+	| "DensestEnemyArea" -- the enemy with the most enemies within `radius` around it (ties: lowest id), and those enemies
+	| "PierceLine" -- the current target, then every enemy on the straight line behind it (nearest first)
+	| "Cone" -- every enemy in a cone `radius` hexes long toward the current target
+	| "TopDamageAlly" -- the ally (not the caster) that dealt the most damage in the last RECENT_TICKS (ties: lowest id)
 
-export type TargetSpec = { kind: TargetKind, count: number? }
+export type TargetSpec = { kind: TargetKind, count: number?, radius: number? }
 
-export type EffectType = "Damage" | "Shield" | "Heal" | "Status" | "DoT"
+export type EffectType = "Damage" | "Shield" | "Heal" | "Status" | "DoT" | "Dash" | "Blink" | "Steal"
 
 export type StatusKind =
 	"Stun"
@@ -36,12 +42,27 @@ export type StatusKind =
 	| "MagicResist"
 	| "ArmorPercent"
 	| "MagicResistPercent"
+	| "Tether" -- amount percent of the damage the holder takes goes to the status source instead
+	| "Untargetable" -- enemies cannot pick it as a target (attacks and every effect)
+	| "Taunt" -- must target the status source while it lives
 
 -- Fields by effect type:
 --   Damage: damageType, amount          Shield: amount, duration (ticks)     Heal: amount
 --   Status: status, duration (ticks), amount (Wound, AttackSpeed, AttackDamage, ArmorPercent, MagicResistPercent: percent;
 --           Armor / MagicResist: flat)
 --   DoT:    damageType, amount (total), duration (ticks), visual
+-- Extras (docs/PORTING.md "R5 primitives"):
+--   any effect: onKill (only after an earlier effect of this cast killed an enemy)
+--   Damage: growth (percent more per enemy hit before, compounding), waves + waveInterval (ticks) + waveBonus (percent more
+--           per wave in a row that hit the same enemy)
+--   Shield: healthPercent (of the caster's max Health, instead of amount), burstDamage + burstRadius + burstType (when the
+--           shield breaks or runs out: damage to enemies around its holder, plus everything it absorbed)
+--   Heal: overhealShield (ticks): healing past max Health becomes a shield that lasts this long
+--   Status: attacks (ends after the holder's next N attacks), stepDamage + stepDuration + maxDuration (longer by stepDuration
+--           for every stepDamage the caster dealt to its current target in the last RECENT_TICKS), durationPercent
+--   DoT: jumps (when the holder dies the DoT starts again, fresh, on the nearest ally of the holder)
+--   Dash: to the hex behind the target (nearest free hex if taken)   Blink: next to the target, which becomes the current target
+--   Steal: amount (percent) of each of `stats` ("AttackDamage", "Armor", "MagicResist") moves from the target to the caster
 export type Effect = {
 	type: EffectType,
 	target: TargetSpec,
@@ -50,13 +71,32 @@ export type Effect = {
 	duration: Value?,
 	status: StatusKind?,
 	visual: string?,
+	onKill: boolean?,
+	growth: number?,
+	waves: number?,
+	waveInterval: number?,
+	waveBonus: number?,
+	healthPercent: Value?,
+	burstDamage: Value?,
+	burstRadius: number?,
+	burstType: DamageType?,
+	overhealShield: number?,
+	attacks: number?,
+	stepDamage: number?,
+	stepDuration: number?,
+	maxDuration: number?,
+	durationPercent: number?,
+	jumps: boolean?,
+	stats: { string }?,
 }
 
+-- recastOnKill: a cast that kills an enemy casts again at once, up to this many extra times.
 export type Ability = {
 	name: string,
 	trigger: "Mana",
 	castTicks: number,
 	effects: { Effect },
+	recastOnKill: number?,
 }
 
 export type ChampionDef = {
@@ -73,6 +113,7 @@ export type ChampionDef = {
 	range: number,
 	mana: { start: number, max: number }, -- max 0 = no mana, never casts
 	ability: Ability?,
+	passive: { [string]: Value }?, -- Engine/Mods keys, a value per star allowed (the champion's passive)
 }
 
 -- What one breakpoint does: mods for the trait's members, for every ally, and for the allies WITHOUT the trait.
@@ -144,9 +185,20 @@ export type Setup = {
 	items: { [number]: ItemDef }?,
 }
 
-export type Status = { kind: StatusKind, amount: number, expires: number, source: number, key: string }
+-- attacks: the status also ends after the holder's next this-many attacks.
+export type Status =
+	{ kind: StatusKind, amount: number, expires: number, source: number, key: string, attacks: number? }
 
-export type Shield = { amount: number, expires: number }
+-- key: a named shield (refills add to it, up to cap); burst: damage around the holder when it breaks or runs out.
+export type Burst = { source: number, amount: number, radius: number, damageType: DamageType }
+export type Shield = {
+	amount: number,
+	expires: number,
+	key: string?,
+	cap: number?,
+	absorbed: number,
+	burst: Burst?,
+}
 
 export type Dot = {
 	key: string,
@@ -157,6 +209,9 @@ export type Dot = {
 	ticksLeft: number,
 	nextTick: number,
 	visual: string,
+	total: number, -- for a jump: the DoT starts again with this total...
+	duration: number, -- ...over this many ticks
+	jumps: boolean,
 }
 
 export type Unit = {
@@ -203,6 +258,9 @@ export type Unit = {
 	dots: { Dot },
 	dead: boolean,
 	lastHitBy: number?,
+	dealt: { { tick: number, target: number, amount: number } }, -- damage dealt in the last RECENT_TICKS
+	reviveAt: number?, -- down (0 Health, not dead) until this tick, then it gets up again (Mods revivePercent)
+	revived: boolean,
 }
 
 -- An event of the combat log. `t` is the event type, `tick` the tick of impact.
@@ -249,6 +307,18 @@ export type Sim = {
 	deaths: { A: number, B: number }, -- units of each side that died so far
 	teamMaxHp: { A: number, B: number }, -- each side's total max Health at the start
 	rallies: { A: number, B: number }, -- team-Health-loss rallies fired so far
+	pending: { Pending }, -- effects that land on a later tick (waves), in the order they were scheduled
+}
+
+-- A wave still to come: `bonus` = percent extra per enemy id (the waves in a row that already hit it).
+export type Pending = {
+	at: number,
+	caster: Unit,
+	ability: Ability,
+	effect: Effect,
+	strength: number,
+	wave: number,
+	bonus: { [number]: number },
 }
 
 return {}

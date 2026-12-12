@@ -58,6 +58,20 @@ Mods.KEYS = {
 	pulseDamage = "sum", -- ...and deal this percent of max Health as magic damage to every adjacent enemy
 	rowManaRegen = "sum", -- at the start of the fight every ally in its row (itself too) gains this mana per second...
 	rowMagicResist = "sum", -- ...and this much Magic Resist
+
+	-- Champion passives (a champion's `passive`; a value may be per star).
+	revivePercent = "max", -- the first time it drops to 0 Health it is down, not dead, then gets up with this percent...
+	reviveTicks = "max", -- ...after this long, on the same hex
+	castOnDeath = "any", -- casts its ability the moment it dies
+	rallyRecast = "max", -- every rally of its team casts its ability again at this percent strength
+	openingLeap = "any", -- at the start of the fight jumps behind the farthest enemy...
+	openingUntargetableTicks = "max", -- ...and is untargetable this long
+	startShieldPercent = "max", -- starts with a shield of this percent of max Health that never runs out...
+	attackShieldPercent = "max", -- ...and each of its attacks refills it by this percent (up to the starting size)
+	noHeal = "any", -- cannot be healed
+	rocketAfter = "max", -- after this many attacks every attack fires rocketCount rockets instead...
+	rocketCount = "max",
+	rocketDamage = "max", -- ...of this much physical damage each, at random enemies (each can crit)
 }
 
 function Mods.new(): Mods
@@ -91,8 +105,17 @@ function Mods.Has(m: Mods, key: string): boolean
 	return m[key] == true
 end
 
--- Every problem with a mods table, with its path (empty = valid).
-function Mods.Validate(m: any, path: string): { string }
+-- A champion passive at one star level: per-star lists become that star's value.
+function Mods.AtStar(passive: { [string]: any }, star: number): Mods
+	local out: Mods = {}
+	for k, v in passive do
+		out[k] = if type(v) == "table" then v[star] else v
+	end
+	return out
+end
+
+-- Every problem with a mods table, with its path (empty = valid). `perStar` allows { 1-star, 2-star, 3-star } values.
+function Mods.Validate(m: any, path: string, perStar: boolean?): { string }
 	local errors: { string } = {}
 	if type(m) ~= "table" then
 		return { `{path}: must be a table` }
@@ -111,6 +134,15 @@ function Mods.Validate(m: any, path: string): { string }
 			if v ~= true then
 				table.insert(errors, `{path}.{key}: must be true`)
 			end
+		elseif perStar and type(v) == "table" then
+			if #v ~= 3 then
+				table.insert(errors, `{path}.{key}: per-star list needs exactly 3 values`)
+			end
+			for i, n in ipairs(v) do
+				if type(n) ~= "number" or n ~= n // 1 or n <= 0 then
+					table.insert(errors, `{path}.{key}[{i}]: must be a positive integer`)
+				end
+			end
 		elseif type(v) ~= "number" or v ~= v // 1 or v <= 0 then
 			table.insert(errors, `{path}.{key}: must be a positive integer`)
 		end
@@ -126,6 +158,13 @@ function Mods.Validate(m: any, path: string): { string }
 	pair("twinShotEvery", "twinShotDamage")
 	pair("attackWound", "attackWoundTicks")
 	pair("rallyStep", "rallyMax")
+	pair("revivePercent", "reviveTicks")
+	pair("openingLeap", "openingUntargetableTicks")
+	pair("rocketAfter", "rocketDamage")
+	pair("rocketAfter", "rocketCount")
+	if m.attackShieldPercent ~= nil and m.startShieldPercent == nil then
+		table.insert(errors, `{path}: attackShieldPercent refills the startShieldPercent shield`)
+	end
 	if m.pulseTicks == nil and (m.pulseHeal ~= nil or m.pulseDamage ~= nil) then
 		table.insert(errors, `{path}: pulseHeal / pulseDamage need pulseTicks`)
 	end

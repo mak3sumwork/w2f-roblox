@@ -49,7 +49,8 @@ return function()
 
 	Damage.GrantShield(sim, a, b, 40, 50)
 	Damage.GrantShield(sim, a, b, 40, 150)
-	Damage.ExpireShields(b, 50)
+	sim.tick = 50
+	Damage.ExpireShields(sim, b)
 	Check.equal(#b.shields, 1, "shield expires at its tick")
 	Check.equal(b.shields[1].expires, 150, "the later shield stays")
 	Damage.GrantShield(sim, a, b, 0, 999)

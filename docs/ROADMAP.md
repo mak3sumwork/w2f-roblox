@@ -11,7 +11,7 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 | R2 | Match rules: shop, pool, economy, PvE, bots (headless) | DONE 2026-12-12 |
 | R3 | Server glue + 2D debug client: first playable in Studio | DONE 2026-12-12 |
 | **R4** | **Real board & replay (3D arena, camera, drag-and-drop, readable fights)** | **IN PROGRESS** (built 2026-12-13, user playtest open) |
-| R5 | Abilities for the first 14 champions | |
+| R5 | Abilities for the first 14 champions | DONE 2026-12-13 |
 | R6 | Look, sound, feel (models, animation, VFX, SFX, real UI) | |
 | R7 | **All champions, abilities and items: the full W2F game** | |
 | R8 | The new systems (gods, augments: the user's redesign) | |
@@ -95,7 +95,10 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * Readable replay with the presentation contract: windups, projectiles with flight time, spell areas, DoT tints, death fades, overtime banner.
 * **Exit:** a fight is readable: you can tell who's attacking whom, when a spell lands, and why a unit died.
 
-## R5 — Abilities for the first 14 champions
+## R5 — Abilities for the first 14 champions (DONE 2026-12-13)
+* Done: all 10 spells + every passive of the 14 as general primitives (docs/PORTING.md "R5 primitives"); `convert_data` reports nothing "not built yet";
+  200 bot matches clean, mean PvP fight 22.5 s, top champion Ravik 61.5% top 4. Replayer shows every new event.
+* Open: the cheap 1-costs place low in bot games (Rot 17.5%, Bit 18.4% top 4; few boards, mostly early / losing ones): look again in R7 with the full roster.
 * Build the missing engine pieces (ROSTER_V2 "Engine work" A + B, only those the first 14 need) and turn on the 10 left-out spells and the 3 left-out
   passives: Bit (dash behind the target), Mira (damage-redirect tether), Pyra (growing line pierce), Lunis (cone, opening leap + untargetable,
   kill-drop aggro), Baira (waves on the densest group), Cyla (Spin-Up stacks + form switch), Faire (damage-scaled stun, cast on death), Ravik (blink to

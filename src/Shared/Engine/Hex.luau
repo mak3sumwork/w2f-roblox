@@ -39,6 +39,10 @@ local function toCube(x: number, y: number): (number, number, number)
 	return q, r, -q - r
 end
 
+local function fromCube(q: number, r: number): (number, number)
+	return q + (r - (r % 2)) // 2, r
+end
+
 function Hex.Distance(ax: number, ay: number, bx: number, by: number): number
 	local aq, ar, as = toCube(ax, ay)
 	local bq, br, bs = toCube(bx, by)
@@ -78,6 +82,86 @@ function Hex.Path(sx: number, sy: number, gx: number, gy: number, isBlocked: (nu
 		end
 	end
 	return nil
+end
+
+-- n / d rounded to the nearest integer, halves up (integers only).
+local function roundDiv(n: number, d: number): number
+	return (2 * n + d) // (2 * d)
+end
+
+-- The hexes on the straight line from a through b and beyond, steps 1..`steps` (step i = a + (b - a) * i / distance; step
+-- `distance` is b). Integer cube rounding: the component that rounded furthest is rebuilt from the other two, ties fixed in
+-- the order q, r, s, so the line is the same every time. Hexes off the arena are included; callers stop at the edge.
+function Hex.Ray(ax: number, ay: number, bx: number, by: number, steps: number): { Pos }
+	local d = Hex.Distance(ax, ay, bx, by)
+	local out: { Pos } = {}
+	if d == 0 then
+		return out
+	end
+	local aq, ar, as = toCube(ax, ay)
+	local bq, br, bs = toCube(bx, by)
+	for i = 1, steps do
+		local Q, R, S = aq * d + (bq - aq) * i, ar * d + (br - ar) * i, as * d + (bs - as) * i
+		local q, r, s = roundDiv(Q, d), roundDiv(R, d), roundDiv(S, d)
+		local eq, er, es = math.abs(q * d - Q), math.abs(r * d - R), math.abs(s * d - S)
+		if eq >= er and eq >= es then
+			q = -r - s
+		elseif er >= es then
+			r = -q - s
+		end
+		local x, y = fromCube(q, r)
+		table.insert(out, { x = x, y = y })
+	end
+	return out
+end
+
+-- The hex one step past b on the line from a through b (may be off the arena).
+function Hex.Behind(ax: number, ay: number, bx: number, by: number): Pos
+	local d = Hex.Distance(ax, ay, bx, by)
+	return Hex.Ray(ax, ay, bx, by, d + 1)[d + 1]
+end
+
+-- In-bounds hexes of a cone from (x, y) toward (tx, ty), `length` hexes long: at distance k from the origin, every hex
+-- within k - 1 of the cone's axis (1 hex, then 3, then 5...). Sorted by y, then x.
+function Hex.Cone(x: number, y: number, tx: number, ty: number, length: number): { Pos }
+	local out: { Pos } = {}
+	if x == tx and y == ty then
+		return out
+	end
+	local first = Hex.Ray(x, y, tx, ty, 1)[1]
+	local oq, orr = toCube(x, y)
+	local fq, fr = toCube(first.x, first.y)
+	local dq, dr = fq - oq, fr - orr
+	for hy = 0, Hex.HEIGHT - 1 do
+		for hx = 0, Hex.WIDTH - 1 do
+			local k = Hex.Distance(x, y, hx, hy)
+			if k >= 1 and k <= length then
+				local axX, axY = fromCube(oq + dq * k, orr + dr * k)
+				if Hex.Distance(hx, hy, axX, axY) <= k - 1 then
+					table.insert(out, { x = hx, y = hy })
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- The free in-bounds hex nearest to (x, y) (itself if free); ties: lowest y, then x. Nil if the arena is full.
+function Hex.NearestFree(x: number, y: number, isBlocked: (number, number) -> boolean): Pos?
+	local best: Pos? = nil
+	local bestDist = math.huge
+	for hy = 0, Hex.HEIGHT - 1 do
+		for hx = 0, Hex.WIDTH - 1 do
+			if not isBlocked(hx, hy) then
+				local d = Hex.Distance(x, y, hx, hy)
+				if d < bestDist then
+					best = { x = hx, y = hy }
+					bestDist = d
+				end
+			end
+		end
+	end
+	return best
 end
 
 return Hex

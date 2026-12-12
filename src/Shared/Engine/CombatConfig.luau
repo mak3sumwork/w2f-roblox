@@ -11,7 +11,10 @@ return {
 	OVERTIME_HEALING_CUT = 50, -- sudden death: percent cut from every heal and shield received in overtime
 	OVERTIME_DAMAGE_RAMP = 10, -- sudden death: percent added to every hit per whole second of overtime
 	DOT_INTERVAL = 30, -- damage over time pays out once a second
-	TAKEDOWN_TICKS = 90, -- an enemy that damaged a unit in the last 3 s gets a takedown when it dies
+	TAKEDOWN_TICKS = 90,
+	RECENT_TICKS = 150, -- "damage dealt in the last 5 s" (Mira's tether, Faire's stun)
+	DASH_TICKS = 6, -- presentation only: how long a dash / blink / leap takes on screen
+	PIERCE_STEPS = 14, -- how far a line spell reaches (past every arena edge) -- an enemy that damaged a unit in the last 3 s gets a takedown when it dies
 	ATTACK_MANA = 10, -- mana per basic attack
 	DAMAGE_PER_MANA = 10, -- 1 mana per 10 pre-mitigation damage taken
 	DAMAGE_MANA_CAP = 20, -- most mana a unit gains from damage taken in one tick

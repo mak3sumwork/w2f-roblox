@@ -82,10 +82,11 @@ local function emit(sim: Types.Sim, event: Types.Event)
 	table.insert(sim.events, event)
 end
 
+-- A downed unit (waiting to revive) still counts: its side has not lost it yet.
 local function countAlive(sim: Types.Sim): (number, number)
 	local a, b = 0, 0
 	for _, u in ipairs(sim.units) do
-		if u.hp > 0 then
+		if u.hp > 0 or (u.reviveAt ~= nil and not u.dead) then
 			if u.side == "A" then
 				a += 1
 			else
@@ -197,6 +198,18 @@ local function prepare(
 			emitStatus(sim, u, u, "Armor", early, untilTick)
 			emitStatus(sim, u, u, "MagicResist", early, untilTick)
 		end
+		local shell = Mods.Get(u.mods, "startShieldPercent")
+		if shell > 0 then
+			local amount = Fixed.PercentOf(u.maxHp, shell)
+			Damage.GrantShield(
+				sim,
+				u,
+				u,
+				amount,
+				Config.HARD_LIMIT_TICK + 1,
+				{ key = "shell", cap = amount, raw = true }
+			)
+		end
 	end
 	return traits
 end
@@ -205,7 +218,7 @@ local function expirePhase(sim: Types.Sim)
 	for _, u in ipairs(sim.units) do
 		if u.hp > 0 then
 			Statuses.Expire(u, sim.tick)
-			Damage.ExpireShields(u, sim.tick)
+			Damage.ExpireShields(sim, u)
 		end
 	end
 end
@@ -222,7 +235,12 @@ local function actPhase(sim: Types.Sim): { Declaration }
 	for _, u in ipairs(sim.units) do
 		if u.hp > 0 and tick >= u.castUntil and tick >= u.moveUntil and Unit.CanAct(u) then
 			local target = if u.target then sim.units[u.target] else nil
-			if target == nil or target.hp <= 0 then
+			local taunt = Statuses.First(u, "Taunt")
+			local taunter = if taunt then sim.units[taunt.source] else nil
+			if taunter and Targeting.CanBeTargeted(taunter) then
+				target = taunter
+				u.target = taunter.id
+			elseif target == nil or not Targeting.CanBeTargeted(target) then
 				target = Targeting.Nearest(sim, u)
 				u.target = if target then target.id else nil
 			elseif Hex.Distance(u.x, u.y, target.x, target.y) > u.range then
@@ -287,6 +305,11 @@ end
 local function resolveTimers(sim: Types.Sim)
 	local factor = speedFactor(sim)
 	for _, u in ipairs(sim.units) do
+		if u.reviveAt ~= nil and not u.dead and sim.tick >= u.reviveAt then
+			u.reviveAt = nil
+			u.hp = math.max(1, Fixed.PercentOf(u.maxHp, Mods.Get(u.mods, "revivePercent")))
+			emit(sim, CombatLog.Revive(sim.tick, u.id, u.hp))
+		end
 		if u.hp > 0 then
 			if u.manaRegen > 0 then
 				u.manaFraction += u.manaRegen * factor
@@ -347,6 +370,8 @@ local function resolveAttack(sim: Types.Sim, d: Declaration)
 		)
 	)
 	attacker.attackCount += 1
+	local rocketAfter = Mods.Get(m, "rocketAfter")
+	local rockets = rocketAfter > 0 and attacker.attackCount > rocketAfter
 	-- Same-target streak (Mods sameTargetDamage): +X% per previous attack in a row on this target.
 	local streakMax = Mods.Get(m, "sameTargetMax")
 	if streakMax > 0 then
@@ -357,7 +382,32 @@ local function resolveAttack(sim: Types.Sim, d: Declaration)
 			attacker.streakCount = 0
 		end
 	end
-	if not miss then
+	if rockets and not miss then
+		-- Rockets replace the bullet: each picks a random targetable enemy and rolls its own crit.
+		for _ = 1, Mods.Get(m, "rocketCount") do
+			local enemies: { Types.Unit } = {}
+			for _, e in ipairs(sim.units) do
+				if e.side ~= attacker.side and Targeting.CanBeTargeted(e) then
+					table.insert(enemies, e)
+				end
+			end
+			if #enemies == 0 then
+				break
+			end
+			local victim = enemies[sim.rng:Below(#enemies) + 1]
+			local rocketCrit = sim.rng:Chance(attacker.critChance)
+			local damage = Mods.Get(m, "rocketDamage")
+			Damage.Deal(
+				sim,
+				attacker,
+				victim,
+				if rocketCrit then Unit.CritAmount(attacker, damage) else damage,
+				"Physical",
+				"Rocket",
+				rocketCrit
+			)
+		end
+	elseif not miss then
 		local amount =
 			Fixed.PercentOf(Unit.AttackDamage(attacker), 100 + attacker.streakCount * Mods.Get(m, "sameTargetDamage"))
 		if crit then
@@ -377,6 +427,22 @@ local function resolveAttack(sim: Types.Sim, d: Declaration)
 	if stacksMax > 0 then
 		attacker.attackStacks = math.min(attacker.attackStacks + 1, stacksMax)
 	end
+	if rocketAfter > 0 and attacker.attackCount == rocketAfter then
+		emit(sim, CombatLog.Passive(sim.tick, attacker.id, "Rockets"))
+	end
+	local refill = Mods.Get(m, "attackShieldPercent")
+	if refill > 0 then
+		local cap = Fixed.PercentOf(attacker.maxHp, Mods.Get(m, "startShieldPercent"))
+		Damage.GrantShield(
+			sim,
+			attacker,
+			attacker,
+			Fixed.PercentOf(attacker.maxHp, refill),
+			Config.HARD_LIMIT_TICK + 1,
+			{ key = "shell", cap = cap, raw = true }
+		)
+	end
+	Statuses.CountAttack(attacker)
 	Damage.GainMana(sim, attacker, Config.ATTACK_MANA)
 end
 
@@ -416,6 +482,11 @@ local function rally(sim: Types.Sim, side: Types.Side)
 				Damage.Heal(sim, u, u, Fixed.PercentOf(u.maxHp, heal))
 			end
 			Damage.GainMana(sim, u, Mods.Get(u.mods, "rallyMana"))
+			local recast = Mods.Get(u.mods, "rallyRecast")
+			local ability = u.ability
+			if recast > 0 and ability and Ability.CanCast(sim, u, ability) then
+				Ability.Cast(sim, u, ability, Config.CAST_WINDUP_TICKS // speedFactor(sim), recast)
+			end
 			if Mods.Get(u.mods, "rallySmite") > smite then
 				smite = Mods.Get(u.mods, "rallySmite")
 				smiter = u
@@ -453,16 +524,57 @@ local function checkRallies(sim: Types.Sim)
 	end
 end
 
--- Deaths with their hooks: takedown mana for every enemy that hurt the unit in the last TAKEDOWN_TICKS, and the last
--- ally standing (Mods lastStanding*, once per fight).
-local function processDeaths(sim: Types.Sim)
-	local died = { A = false, B = false }
+-- A DoT that jumps starts again, fresh, on the living ally of the dead holder nearest to it (ties: lowest id).
+local function jumpDots(sim: Types.Sim, holder: Types.Unit)
+	for _, dot in holder.dots do
+		if dot.jumps then
+			local best: Types.Unit? = nil
+			local bestDist = math.huge
+			for _, u in ipairs(sim.units) do
+				if u.side == holder.side and u.hp > 0 then
+					local d = Hex.Distance(holder.x, holder.y, u.x, u.y)
+					if d < bestDist then
+						best = u
+						bestDist = d
+					end
+				end
+			end
+			if best then
+				Ability.StartDot(
+					sim,
+					sim.units[dot.source],
+					best,
+					dot.key,
+					dot.damageType,
+					dot.total,
+					dot.duration,
+					dot.visual,
+					true
+				)
+			end
+		end
+	end
+end
+
+-- One pass over the units: returns true if anyone died (a death cast can kill more, so the caller loops).
+local function deathPass(sim: Types.Sim, died: { A: boolean, B: boolean }): boolean
+	local any = false
 	for _, u in ipairs(sim.units) do
-		if u.hp <= 0 and not u.dead then
-			u.dead = true
-			sim.grid[key(u.x, u.y)] = nil
+		if u.hp <= 0 and not u.dead and u.reviveAt == nil then
 			u.statuses = {}
 			u.shields = {}
+			if not u.revived and Mods.Get(u.mods, "revivePercent") > 0 then
+				-- Down, not dead: keeps its hex, gets up after reviveTicks (resolveTimers).
+				u.revived = true
+				u.reviveAt = sim.tick + Mods.Get(u.mods, "reviveTicks")
+				u.dots = {}
+				emit(sim, CombatLog.Passive(sim.tick, u.id, "Revive"))
+				continue
+			end
+			any = true
+			u.dead = true
+			sim.grid[key(u.x, u.y)] = nil
+			jumpDots(sim, u)
 			u.dots = {}
 			emit(sim, CombatLog.Death(sim.tick, u.id, u.lastHitBy or 0))
 			sim.deaths[u.side] += 1
@@ -473,7 +585,23 @@ local function processDeaths(sim: Types.Sim)
 					Damage.GainMana(sim, e, Mods.Get(e.mods, "manaOnTakedown"))
 				end
 			end
+			local ability = u.ability
+			if ability and Mods.Has(u.mods, "castOnDeath") and Ability.CanCast(sim, u, ability) then
+				Ability.Cast(sim, u, ability, 0)
+			end
 		end
+	end
+	return any
+end
+
+-- Deaths with their hooks: takedown mana for every enemy that hurt the unit in the last TAKEDOWN_TICKS, DoTs that jump,
+-- casts on death (which can kill more: repeated until nobody new dies), a first death that only downs a reviving unit,
+-- and the last ally standing (Mods lastStanding*, once per fight).
+local function processDeaths(sim: Types.Sim)
+	local died = { A = false, B = false }
+	local again = true
+	while again do
+		again = deathPass(sim, died)
 	end
 	for _, side in SIDES do
 		if died[side] then
@@ -505,6 +633,7 @@ end
 
 local function resolvePhase(sim: Types.Sim, declarations: { Declaration })
 	resolveTimers(sim)
+	Ability.ResolvePending(sim)
 	resolveDots(sim)
 	for _, d in declarations do
 		if d.kind == "attack" then
@@ -546,6 +675,33 @@ local function decideAtLimit(sim: Types.Sim): "A" | "B"
 	return if sim.rng:Below(2) == 0 then "A" else "B"
 end
 
+-- Tick 1, before anyone acts: opening leaps (Mods openingLeap), in ascending id. Each jumps behind the farthest enemy
+-- (ties: lowest id) and is untargetable for a while.
+local function openers(sim: Types.Sim)
+	for _, u in ipairs(sim.units) do
+		if u.hp > 0 and Mods.Has(u.mods, "openingLeap") then
+			local far: Types.Unit? = nil
+			local farDist = -1
+			for _, e in ipairs(sim.units) do
+				if e.side ~= u.side and e.hp > 0 then
+					local d = Hex.Distance(u.x, u.y, e.x, e.y)
+					if d > farDist then
+						far = e
+						farDist = d
+					end
+				end
+			end
+			if far then
+				emit(sim, CombatLog.Passive(sim.tick, u.id, "Leap"))
+				Ability.JumpBehind(sim, u, far)
+				local ticks = Mods.Get(u.mods, "openingUntargetableTicks")
+				Statuses.Apply(u, "Untargetable", 0, sim.tick + ticks, u.id, "openingLeap")
+				emitStatus(sim, u, u, "Untargetable", 0, ticks)
+			end
+		end
+	end
+end
+
 -- One tick: expire -> act -> resolve. (Simulate loops it; tests step a prepared fight to look inside.)
 function CombatSimulator.Step(sim: Types.Sim)
 	sim.tick += 1
@@ -553,6 +709,9 @@ function CombatSimulator.Step(sim: Types.Sim)
 		enterOvertime(sim)
 	end
 	expirePhase(sim)
+	if sim.tick == 1 then
+		openers(sim)
+	end
 	resolvePhase(sim, actPhase(sim))
 end
 
@@ -576,6 +735,7 @@ function CombatSimulator.Prepare(setup: Types.Setup): Prepared
 		deaths = { A = 0, B = 0 },
 		teamMaxHp = { A = 0, B = 0 },
 		rallies = { A = 0, B = 0 },
+		pending = {},
 	}
 	local refs, items = buildUnits(setup, sim)
 	local traits = prepare(setup, sim, items)

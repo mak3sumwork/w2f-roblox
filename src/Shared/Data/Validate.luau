@@ -13,11 +13,84 @@ local ROLES = { Tank = true, Fighter = true, Assassin = true, Marksman = true, C
 local DAMAGE_TYPES = { Physical = true, Magic = true, True = true }
 local TRAIT_KINDS = { Origin = true, Class = true }
 
-local CHAMPION_FIELDS =
-	{ "id", "name", "cost", "role", "traits", "hp", "ad", "armor", "mr", "attackSpeed", "range", "mana", "ability" }
-local ABILITY_FIELDS = { "name", "trigger", "castTicks", "effects" }
-local EFFECT_FIELDS = { "type", "target", "damageType", "amount", "duration", "status", "visual" }
-local TARGET_FIELDS = { "kind", "count" }
+local CHAMPION_FIELDS = {
+	"id",
+	"name",
+	"cost",
+	"role",
+	"traits",
+	"hp",
+	"ad",
+	"armor",
+	"mr",
+	"attackSpeed",
+	"range",
+	"mana",
+	"ability",
+	"passive",
+}
+local ABILITY_FIELDS = { "name", "trigger", "castTicks", "effects", "recastOnKill" }
+local EFFECT_FIELDS = {
+	"type",
+	"target",
+	"damageType",
+	"amount",
+	"duration",
+	"status",
+	"visual",
+	"onKill",
+	"growth",
+	"waves",
+	"waveInterval",
+	"waveBonus",
+	"healthPercent",
+	"burstDamage",
+	"burstRadius",
+	"burstType",
+	"overhealShield",
+	"attacks",
+	"stepDamage",
+	"stepDuration",
+	"maxDuration",
+	"durationPercent",
+	"jumps",
+	"stats",
+}
+local TARGET_FIELDS = { "kind", "count", "radius" }
+
+-- Extra effect fields and the effect types that may use them.
+local ONLY_FOR: { [string]: { [string]: boolean } } = {
+	growth = { Damage = true },
+	waves = { Damage = true },
+	waveInterval = { Damage = true },
+	waveBonus = { Damage = true },
+	healthPercent = { Shield = true },
+	burstDamage = { Shield = true },
+	burstRadius = { Shield = true },
+	burstType = { Shield = true },
+	overhealShield = { Heal = true },
+	attacks = { Status = true },
+	stepDamage = { Status = true },
+	stepDuration = { Status = true },
+	maxDuration = { Status = true },
+	durationPercent = { Status = true },
+	jumps = { DoT = true },
+	stats = { Steal = true },
+}
+
+-- Optional positive integers (when present).
+local POSITIVE = {
+	"growth",
+	"waveInterval",
+	"waveBonus",
+	"burstRadius",
+	"overhealShield",
+	"attacks",
+	"stepDamage",
+	"stepDuration",
+	"maxDuration",
+	"durationPercent",
+}
 local TRAIT_FIELDS = { "name", "kind", "breakpoints", "members", "tiers" }
 local TIER_FIELDS = { "members", "team", "others" }
 
@@ -89,52 +162,112 @@ local function checkEffect(e: any, path: string, errors: { string })
 		table.insert(errors, `{path}.type: unknown effect type '{tostring(e.type)}'`)
 		return
 	end
+	local t = e.type
 
 	local target = e.target
 	if type(target) ~= "table" then
 		table.insert(errors, `{path}.target: missing`)
 	else
 		checkFields(target, TARGET_FIELDS, `{path}.target`, errors)
-		local needsCount = Targeting.KINDS[target.kind]
+		local kind = target.kind
+		local needsCount = Targeting.KINDS[kind]
 		if needsCount == nil then
-			table.insert(errors, `{path}.target.kind: unknown target kind '{tostring(target.kind)}'`)
-		elseif needsCount and (not isInt(target.count) or target.count < 1) then
-			table.insert(errors, `{path}.target.count: '{target.kind}' needs a count of 1 or more`)
-		elseif not needsCount and target.count ~= nil then
-			table.insert(errors, `{path}.target.count: '{target.kind}' takes no count`)
+			table.insert(errors, `{path}.target.kind: unknown target kind '{tostring(kind)}'`)
+		else
+			if needsCount and (not isInt(target.count) or target.count < 1) then
+				table.insert(errors, `{path}.target.count: '{kind}' needs a count of 1 or more`)
+			elseif not needsCount and target.count ~= nil then
+				table.insert(errors, `{path}.target.count: '{kind}' takes no count`)
+			end
+			if not Targeting.RADIUS[kind] and target.radius ~= nil then
+				table.insert(errors, `{path}.target.radius: '{kind}' takes no radius`)
+			elseif target.radius ~= nil and (not isInt(target.radius) or target.radius < 1) then
+				table.insert(errors, `{path}.target.radius: must be an integer of 1 or more`)
+			elseif Targeting.RADIUS[kind] and kind ~= "AroundTarget" and target.radius == nil then
+				table.insert(errors, `{path}.target.radius: '{kind}' needs a radius`)
+			end
 		end
 	end
 
-	local t = e.type
+	for _, field in sortedKeys(ONLY_FOR) do
+		if e[field] ~= nil and not ONLY_FOR[field][t] then
+			table.insert(errors, `{path}.{field}: '{t}' takes no {field}`)
+		end
+	end
+	for _, field in POSITIVE do
+		if e[field] ~= nil and (not isInt(e[field]) or e[field] <= 0) then
+			table.insert(errors, `{path}.{field}: must be a positive integer`)
+		end
+	end
+	for _, field in { "onKill", "jumps" } do
+		if e[field] ~= nil and e[field] ~= true then
+			table.insert(errors, `{path}.{field}: must be true when present`)
+		end
+	end
+
 	if t == "Damage" or t == "DoT" then
 		if DAMAGE_TYPES[e.damageType] == nil then
 			table.insert(errors, `{path}.damageType: must be Physical, Magic or True`)
 		end
 		checkValue(e.amount, `{path}.amount`, true, errors)
-	elseif t == "Shield" or t == "Heal" then
+		if e.waves ~= nil then
+			if not isInt(e.waves) or e.waves < 2 then
+				table.insert(errors, `{path}.waves: must be an integer of 2 or more`)
+			elseif e.waveInterval == nil then
+				table.insert(errors, `{path}.waveInterval: waves need an interval`)
+			end
+		elseif e.waveInterval ~= nil or e.waveBonus ~= nil then
+			table.insert(errors, `{path}: waveInterval / waveBonus need waves`)
+		end
+	elseif t == "Shield" then
+		if (e.amount == nil) == (e.healthPercent == nil) then
+			table.insert(errors, `{path}: a shield needs exactly one of amount and healthPercent`)
+		elseif e.amount ~= nil then
+			checkValue(e.amount, `{path}.amount`, true, errors)
+		else
+			checkValue(e.healthPercent, `{path}.healthPercent`, true, errors)
+		end
+		if e.burstDamage ~= nil then
+			checkValue(e.burstDamage, `{path}.burstDamage`, true, errors)
+			if e.burstRadius == nil then
+				table.insert(errors, `{path}.burstRadius: a burst needs a radius`)
+			end
+			if e.burstType ~= nil and DAMAGE_TYPES[e.burstType] == nil then
+				table.insert(errors, `{path}.burstType: must be Physical, Magic or True`)
+			end
+		elseif e.burstRadius ~= nil or e.burstType ~= nil then
+			table.insert(errors, `{path}: burstRadius / burstType need burstDamage`)
+		end
+	elseif t == "Heal" or t == "Steal" then
 		checkValue(e.amount, `{path}.amount`, true, errors)
+		if t == "Steal" then
+			if type(e.stats) ~= "table" or #e.stats == 0 then
+				table.insert(errors, `{path}.stats: needs at least one stat`)
+			else
+				for i, stat in ipairs(e.stats) do
+					if Ability.STEAL_STATS[stat] == nil then
+						table.insert(errors, `{path}.stats[{i}]: unknown stat '{tostring(stat)}'`)
+					end
+				end
+			end
+		end
 	elseif t == "Status" then
 		if Statuses.KINDS[e.status] == nil then
 			table.insert(errors, `{path}.status: unknown status '{tostring(e.status)}'`)
-		else
-			local kind = e.status
-			local needsAmount = kind == "Wound"
-				or kind == "AttackSpeed"
-				or kind == "AttackDamage"
-				or kind == "Armor"
-				or kind == "MagicResist"
-				or kind == "ArmorPercent"
-				or kind == "MagicResistPercent"
-			if needsAmount then
-				checkValue(e.amount, `{path}.amount`, false, errors)
-			elseif e.amount ~= nil then
-				table.insert(errors, `{path}.amount: '{kind}' takes no amount`)
-			end
+		elseif Statuses.TAKES_AMOUNT[e.status] then
+			checkValue(e.amount, `{path}.amount`, false, errors)
+		elseif e.amount ~= nil then
+			table.insert(errors, `{path}.amount: '{e.status}' takes no amount`)
 		end
+		if (e.stepDamage == nil) ~= (e.stepDuration == nil) then
+			table.insert(errors, `{path}: stepDamage and stepDuration go together`)
+		end
+	elseif e.amount ~= nil then
+		table.insert(errors, `{path}.amount: '{t}' takes no amount`)
 	end
-	if t == "Shield" or t == "Status" or t == "DoT" then
+	if t == "Shield" or t == "DoT" or (t == "Status" and (e.attacks == nil or e.duration ~= nil)) then
 		checkValue(e.duration, `{path}.duration`, true, errors)
-	elseif e.duration ~= nil then
+	elseif t ~= "Status" and e.duration ~= nil then
 		table.insert(errors, `{path}.duration: '{t}' takes no duration`)
 	end
 	if t ~= "DoT" and e.visual ~= nil then
@@ -159,6 +292,9 @@ local function checkAbility(a: any, path: string, errors: { string })
 	end
 	if not isInt(a.castTicks) or a.castTicks < 0 then
 		table.insert(errors, `{path}.castTicks: must be an integer of 0 or more`)
+	end
+	if a.recastOnKill ~= nil and (not isInt(a.recastOnKill) or a.recastOnKill < 1) then
+		table.insert(errors, `{path}.recastOnKill: must be an integer of 1 or more`)
 	end
 	if type(a.effects) ~= "table" or #a.effects == 0 then
 		table.insert(errors, `{path}.effects: needs at least one effect`)
@@ -313,6 +449,17 @@ local function checkUnits(
 		end
 		if c.ability ~= nil then
 			checkAbility(c.ability, `{path}.ability`, errors)
+		end
+		if c.passive ~= nil then
+			for _, e in Mods.Validate(c.passive, `{path}.passive`, true) do
+				table.insert(errors, e)
+			end
+			if c.passive.castOnDeath and c.ability == nil then
+				table.insert(errors, `{path}.passive.castOnDeath: needs an ability`)
+			end
+			if c.passive.rallyRecast and c.ability == nil then
+				table.insert(errors, `{path}.passive.rallyRecast: needs an ability`)
+			end
 		end
 	end
 	return errors

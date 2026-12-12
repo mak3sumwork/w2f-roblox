@@ -6,6 +6,40 @@
 return {
 	byId = {
 		[101] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							200,
+							300,
+							450,
+						},
+						damageType = "Physical",
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Damage",
+					},
+					{
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Dash",
+					},
+					{
+						amount = 50,
+						attacks = 3,
+						status = "AttackSpeed",
+						target = {
+							kind = "Self",
+						},
+						type = "Status",
+					},
+				},
+				name = "Breakthrough",
+				trigger = "Mana",
+			},
 			ad = {
 				60,
 				90,
@@ -80,6 +114,14 @@ return {
 			},
 			mr = 40,
 			name = "Bone",
+			passive = {
+				revivePercent = {
+					30,
+					40,
+					60,
+				},
+				reviveTicks = 60,
+			},
 			range = 1,
 			role = "Tank",
 			traits = {
@@ -87,6 +129,47 @@ return {
 			},
 		},
 		[103] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = 30,
+						duration = 150,
+						status = "Tether",
+						target = {
+							kind = "TopDamageAlly",
+						},
+						type = "Status",
+					},
+					{
+						amount = {
+							30,
+							40,
+							60,
+						},
+						duration = 150,
+						status = "AttackSpeed",
+						target = {
+							kind = "TopDamageAlly",
+						},
+						type = "Status",
+					},
+					{
+						amount = {
+							150,
+							225,
+							340,
+						},
+						duration = 150,
+						target = {
+							kind = "Self",
+						},
+						type = "Shield",
+					},
+				},
+				name = "Starbound Tether",
+				trigger = "Mana",
+			},
 			ad = {
 				35,
 				53,
@@ -172,6 +255,26 @@ return {
 			},
 		},
 		[105] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							180,
+							270,
+							405,
+						},
+						damageType = "Physical",
+						growth = 25,
+						target = {
+							kind = "PierceLine",
+						},
+						type = "Damage",
+					},
+				},
+				name = "Sunpierce Arrow",
+				trigger = "Mana",
+			},
 			ad = {
 				55,
 				83,
@@ -211,6 +314,7 @@ return {
 						},
 						damageType = "Magic",
 						duration = 120,
+						jumps = true,
 						target = {
 							kind = "CurrentTarget",
 						},
@@ -266,6 +370,7 @@ return {
 							255,
 							380,
 						},
+						overhealShield = 120,
 						target = {
 							count = 3,
 							kind = "LowestHpAllies",
@@ -303,6 +408,35 @@ return {
 			},
 		},
 		[202] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							170,
+							255,
+							385,
+						},
+						damageType = "Physical",
+						target = {
+							kind = "Cone",
+							radius = 2,
+						},
+						type = "Damage",
+					},
+					{
+						duration = 45,
+						onKill = true,
+						status = "Untargetable",
+						target = {
+							kind = "Self",
+						},
+						type = "Status",
+					},
+				},
+				name = "Crescent Slash",
+				trigger = "Mana",
+			},
 			ad = {
 				66,
 				99,
@@ -323,6 +457,10 @@ return {
 			},
 			mr = 35,
 			name = "Lunis",
+			passive = {
+				openingLeap = true,
+				openingUntargetableTicks = 45,
+			},
 			range = 1,
 			role = "Assassin",
 			traits = {
@@ -330,6 +468,29 @@ return {
 			},
 		},
 		[301] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							120,
+							180,
+							270,
+						},
+						damageType = "Magic",
+						target = {
+							kind = "DensestEnemyArea",
+							radius = 1,
+						},
+						type = "Damage",
+						waveBonus = 25,
+						waveInterval = 12,
+						waves = 3,
+					},
+				},
+				name = "Crashing Tide",
+				trigger = "Mana",
+			},
 			ad = {
 				48,
 				72,
@@ -377,6 +538,21 @@ return {
 			},
 			mr = 30,
 			name = "Cyla",
+			passive = {
+				attackSpeedPerAttack = 5,
+				attackStacksMax = 10,
+				rocketAfter = {
+					18,
+					18,
+					16,
+				},
+				rocketCount = 3,
+				rocketDamage = {
+					70,
+					105,
+					160,
+				},
+			},
 			range = 4,
 			role = "Marksman",
 			traits = {
@@ -384,6 +560,48 @@ return {
 			},
 		},
 		[303] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							260,
+							390,
+							585,
+						},
+						damageType = "Magic",
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Damage",
+					},
+					{
+						duration = 30,
+						maxDuration = 90,
+						status = "Stun",
+						stepDamage = 400,
+						stepDuration = 30,
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Status",
+					},
+					{
+						duration = 30,
+						durationPercent = 60,
+						maxDuration = 90,
+						status = "Stun",
+						stepDamage = 400,
+						stepDuration = 30,
+						target = {
+							kind = "AroundTarget",
+						},
+						type = "Status",
+					},
+				},
+				name = "Temporal Stun",
+				trigger = "Mana",
+			},
 			ad = {
 				72,
 				108,
@@ -404,6 +622,9 @@ return {
 			},
 			mr = 45,
 			name = "Faire",
+			passive = {
+				castOnDeath = true,
+			},
 			range = 2,
 			role = "Fighter",
 			traits = {
@@ -411,6 +632,32 @@ return {
 			},
 		},
 		[304] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						target = {
+							kind = "LowestHpEnemy",
+						},
+						type = "Blink",
+					},
+					{
+						amount = {
+							300,
+							450,
+							675,
+						},
+						damageType = "Physical",
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Damage",
+					},
+				},
+				name = "Cull",
+				recastOnKill = 2,
+				trigger = "Mana",
+			},
 			ad = {
 				72,
 				108,
@@ -438,6 +685,40 @@ return {
 			},
 		},
 		[305] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							250,
+							375,
+							565,
+						},
+						damageType = "Physical",
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Damage",
+					},
+					{
+						amount = {
+							15,
+							20,
+							30,
+						},
+						stats = {
+							"AttackDamage",
+							"Armor",
+						},
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Steal",
+					},
+				},
+				name = "Soul Rend",
+				trigger = "Mana",
+			},
 			ad = {
 				60,
 				90,
@@ -458,6 +739,11 @@ return {
 			},
 			mr = 50,
 			name = "Soul",
+			passive = {
+				attackShieldPercent = 3,
+				noHeal = true,
+				startShieldPercent = 40,
+			},
 			range = 1,
 			role = "Tank",
 			traits = {
@@ -465,6 +751,41 @@ return {
 			},
 		},
 		[401] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						burstDamage = {
+							150,
+							225,
+							450,
+						},
+						burstRadius = 2,
+						burstType = "Magic",
+						duration = 120,
+						healthPercent = {
+							30,
+							35,
+							50,
+						},
+						target = {
+							kind = "Self",
+						},
+						type = "Shield",
+					},
+					{
+						duration = 60,
+						status = "Taunt",
+						target = {
+							kind = "EnemiesWithin",
+							radius = 2,
+						},
+						type = "Status",
+					},
+				},
+				name = "AESA - Solar Aegis",
+				trigger = "Mana",
+			},
 			ad = {
 				68,
 				102,
@@ -485,6 +806,9 @@ return {
 			},
 			mr = 55,
 			name = "Alesk",
+			passive = {
+				rallyRecast = 50,
+			},
 			range = 1,
 			role = "Tank",
 			traits = {

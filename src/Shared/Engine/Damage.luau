@@ -4,6 +4,7 @@
 local CombatLog = require("./CombatLog")
 local Config = require("./CombatConfig")
 local Fixed = require("./Fixed")
+local Hex = require("./Hex")
 local Mods = require("./Mods")
 local Statuses = require("./Statuses")
 local Types = require("./Types")
@@ -73,9 +74,101 @@ end
 
 local EXECUTING_CAUSES = { Attack = true, Spell = true, TwinShot = true }
 
+-- Remembers damage dealt for "in the last RECENT_TICKS" questions, dropping what is older.
+local function recordDealt(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amount: number)
+	if amount <= 0 then
+		return
+	end
+	local dealt = source.dealt
+	while #dealt > 0 and sim.tick - dealt[1].tick >= Config.RECENT_TICKS do
+		table.remove(dealt, 1)
+	end
+	table.insert(dealt, { tick = sim.tick, target = target.id, amount = amount })
+end
+
+-- A burst shield ended (broken or run out): its holder hits every living enemy within the radius for the burst plus
+-- everything the shield absorbed.
+local function burst(sim: Types.Sim, holder: Types.Unit, shield: Types.Shield)
+	local b = shield.burst
+	if b == nil or holder.hp <= 0 then
+		return
+	end
+	table.insert(sim.events, CombatLog.Area(sim.tick, holder.id, holder.x, holder.y, b.radius, "Burst"))
+	local amount = b.amount + shield.absorbed
+	for _, e in ipairs(sim.units) do
+		if e.side ~= holder.side and e.hp > 0 and Hex.Distance(holder.x, holder.y, e.x, e.y) <= b.radius then
+			Damage.Deal(sim, holder, e, amount, b.damageType, "Burst")
+		end
+	end
+end
+
+-- Mitigated damage reaches the target: shields first (oldest first), then Health. `raw` is the hit before mitigation
+-- (it feeds mana). Returns the Health lost.
+local function land(
+	sim: Types.Sim,
+	source: Types.Unit?,
+	target: Types.Unit,
+	remaining: number,
+	raw: number,
+	damageType: Types.DamageType,
+	cause: string,
+	crit: boolean?
+): number
+	local absorbed = 0
+	local broken: { Types.Shield } = {}
+	while remaining > 0 and #target.shields > 0 do
+		local shield = target.shields[1]
+		local take = math.min(shield.amount, remaining)
+		shield.amount -= take
+		shield.absorbed += take
+		remaining -= take
+		absorbed += take
+		if shield.amount <= 0 then
+			table.remove(target.shields, 1)
+			table.insert(broken, shield)
+		end
+	end
+
+	local lost = math.min(remaining, target.hp)
+	target.hp -= lost
+	if source then
+		target.lastHitBy = source.id
+		if source.side ~= target.side then
+			target.recentHits[source.id] = sim.tick
+			recordDealt(sim, source, target, lost + absorbed)
+		end
+	end
+	table.insert(
+		sim.events,
+		CombatLog.Damage(
+			sim.tick,
+			if source then source.id else 0,
+			target.id,
+			lost,
+			absorbed,
+			damageType,
+			cause,
+			target.hp,
+			crit
+		)
+	)
+	if target.manaMax > 0 then
+		target.damageTaken += raw
+	end
+	local shieldMana = Mods.Get(target.mods, "manaOnShieldBreak")
+	if #broken > 0 and shieldMana > 0 then
+		Damage.GainMana(sim, target, #broken * shieldMana)
+	end
+	for _, shield in broken do
+		burst(sim, target, shield)
+	end
+	return lost
+end
+
 -- Deals damage: the source's damage amp (Mods damagePerEnemyDeath) and sudden death grow the hit, then armor /
--- magic resist, then the target's damage reduction, then shields, then Health. A source with Mods executeBelow kills a
--- target its attack or ability left below that percent of max Health. Returns the Health lost.
+-- magic resist, then the target's damage reduction, then a Tether hands its share to the tether's source, then shields,
+-- then Health. A source with Mods executeBelow kills a target its attack or ability left below that percent of max
+-- Health. Returns the Health lost.
 function Damage.Deal(
 	sim: Types.Sim,
 	source: Types.Unit?,
@@ -110,49 +203,19 @@ function Damage.Deal(
 		remaining = Fixed.PercentOf(remaining, 100 - reduction)
 	end
 
-	local absorbed = 0
-	local broken = 0
-	while remaining > 0 and #target.shields > 0 do
-		local shield = target.shields[1]
-		local take = math.min(shield.amount, remaining)
-		shield.amount -= take
-		remaining -= take
-		absorbed += take
-		if shield.amount <= 0 then
-			table.remove(target.shields, 1)
-			broken += 1
+	local tether = Statuses.First(target, "Tether")
+	if tether then
+		local holder = sim.units[tether.source]
+		if holder and holder ~= target and holder.hp > 0 then
+			local share = Fixed.PercentOf(remaining, tether.amount)
+			if share > 0 then
+				remaining -= share
+				land(sim, source, holder, share, Fixed.PercentOf(amount, tether.amount), damageType, "Tether", crit)
+			end
 		end
 	end
 
-	local lost = math.min(remaining, target.hp)
-	target.hp -= lost
-	if source then
-		target.lastHitBy = source.id
-		if source.side ~= target.side then
-			target.recentHits[source.id] = sim.tick
-		end
-	end
-	table.insert(
-		sim.events,
-		CombatLog.Damage(
-			sim.tick,
-			if source then source.id else 0,
-			target.id,
-			lost,
-			absorbed,
-			damageType,
-			cause,
-			target.hp,
-			crit
-		)
-	)
-	if target.manaMax > 0 then
-		target.damageTaken += amount
-	end
-	local shieldMana = Mods.Get(target.mods, "manaOnShieldBreak")
-	if broken > 0 and shieldMana > 0 then
-		Damage.GainMana(sim, target, broken * shieldMana)
-	end
+	local lost = land(sim, source, target, remaining, amount, damageType, cause, crit)
 	if source and EXECUTING_CAUSES[cause] and target.hp > 0 then
 		local below = Mods.Get(source.mods, "executeBelow")
 		if below > 0 and target.hp * 100 < below * target.maxHp then
@@ -165,39 +228,78 @@ function Damage.Deal(
 	return lost
 end
 
--- Heals up to max Health: the target's healing bonus (Mods healingReceived), then sudden death, then Wound.
--- Returns the Health restored.
-function Damage.Heal(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amount: number): number
+-- Heals up to max Health: the target's healing bonus (Mods healingReceived), then sudden death, then Wound. A target
+-- with Mods noHeal is never healed. Returns the Health restored and the overheal (what the heal had left past max Health).
+function Damage.Heal(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amount: number): (number, number)
 	amount = Damage.SuddenDeathHealing(sim, Fixed.PercentOf(amount, 100 + Mods.Get(target.mods, "healingReceived")))
-	if target.hp <= 0 or amount <= 0 then
-		return 0
+	if target.hp <= 0 or amount <= 0 or Mods.Has(target.mods, "noHeal") then
+		return 0, 0
 	end
 	local wound = math.min(100, Statuses.Max(target, "Wound"))
-	local healed = math.min(Fixed.PercentOf(amount, 100 - wound), target.maxHp - target.hp)
-	if healed <= 0 then
-		return 0
+	local effective = Fixed.PercentOf(amount, 100 - wound)
+	local healed = math.min(effective, target.maxHp - target.hp)
+	if healed > 0 then
+		target.hp += healed
+		table.insert(sim.events, CombatLog.Heal(sim.tick, source.id, target.id, healed, target.hp))
 	end
-	target.hp += healed
-	table.insert(sim.events, CombatLog.Heal(sim.tick, source.id, target.id, healed, target.hp))
-	return healed
+	return math.max(0, healed), effective - math.max(0, healed)
 end
 
--- Adds a shield: the target's shielding bonus (Mods shieldingReceived), then the sudden-death cut.
-function Damage.GrantShield(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amount: number, expires: number)
-	amount = Damage.SuddenDeathHealing(sim, Fixed.PercentOf(amount, 100 + Mods.Get(target.mods, "shieldingReceived")))
+export type ShieldOptions = { key: string?, cap: number?, burst: Types.Burst?, raw: boolean? }
+
+-- Adds a shield: the target's shielding bonus (Mods shieldingReceived), then the sudden-death cut (`raw` skips both: an
+-- overheal that already went through them). A keyed shield the target still has grows instead, up to `cap`.
+function Damage.GrantShield(
+	sim: Types.Sim,
+	source: Types.Unit,
+	target: Types.Unit,
+	amount: number,
+	expires: number,
+	options: ShieldOptions?
+)
+	local o: ShieldOptions = options or {}
+	if not o.raw then
+		amount =
+			Damage.SuddenDeathHealing(sim, Fixed.PercentOf(amount, 100 + Mods.Get(target.mods, "shieldingReceived")))
+	end
 	if target.hp <= 0 or amount <= 0 then
 		return
 	end
-	table.insert(target.shields, { amount = amount, expires = expires })
+	if o.key then
+		for _, shield in target.shields do
+			if shield.key == o.key then
+				local added = if o.cap then math.min(amount, o.cap - shield.amount) else amount
+				if added > 0 then
+					shield.amount += added
+					table.insert(sim.events, CombatLog.Shield(sim.tick, source.id, target.id, added, shield.expires))
+				end
+				return
+			end
+		end
+		if o.cap then
+			amount = math.min(amount, o.cap)
+		end
+	end
+	table.insert(
+		target.shields,
+		{ amount = amount, expires = expires, key = o.key, cap = o.cap, absorbed = 0, burst = o.burst }
+	)
 	table.insert(sim.events, CombatLog.Shield(sim.tick, source.id, target.id, amount, expires))
 end
 
--- Drops expired shields.
-function Damage.ExpireShields(unit: Types.Unit, tick: number)
+-- Drops expired shields; a burst shield bursts as it runs out. All expired shields are removed before any burst, because a
+-- burst can break other shields (an enemy's, which can burst back into this unit).
+function Damage.ExpireShields(sim: Types.Sim, unit: Types.Unit)
+	local expired: { Types.Shield } = {}
 	for i = #unit.shields, 1, -1 do
-		if unit.shields[i].expires <= tick then
+		local shield = unit.shields[i]
+		if shield.expires <= sim.tick then
 			table.remove(unit.shields, i)
+			table.insert(expired, 1, shield)
 		end
+	end
+	for _, shield in expired do
+		burst(sim, unit, shield)
 	end
 end
 

@@ -37,6 +37,64 @@ return function()
 		"production encounters are valid"
 	)
 
+	-- R5 fields: each rule names the exact path.
+	Check.equal(
+		firstError(mutated(function(c)
+			c[401].ability.effects[1].amount = 100
+		end)),
+		"champions[401].ability.effects[1]: a shield needs exactly one of amount and healthPercent",
+		"a shield takes amount OR healthPercent"
+	)
+	Check.equal(
+		firstError(mutated(function(c)
+			c[301].ability.effects[1].waveInterval = nil
+		end)),
+		"champions[301].ability.effects[1].waveInterval: waves need an interval",
+		"waves need an interval"
+	)
+	Check.equal(
+		firstError(mutated(function(c)
+			c[105].ability.effects[1].target.radius = 2
+		end)),
+		"champions[105].ability.effects[1].target.radius: 'PierceLine' takes no radius",
+		"radius only on kinds that use it"
+	)
+	Check.equal(
+		firstError(mutated(function(c)
+			c[202].ability.effects[1].target.radius = nil
+		end)),
+		"champions[202].ability.effects[1].target.radius: 'Cone' needs a radius",
+		"a cone needs its length"
+	)
+	Check.equal(
+		firstError(mutated(function(c)
+			c[305].ability.effects[2].stats = { "Speed" }
+		end)),
+		"champions[305].ability.effects[2].stats[1]: unknown stat 'Speed'",
+		"steal only known stats"
+	)
+	Check.equal(
+		firstError(mutated(function(c)
+			c[102].passive.reviveTicks = nil
+		end)),
+		"champions[102].passive: revivePercent and reviveTicks go together",
+		"passive pairs are checked"
+	)
+	Check.equal(
+		firstError(mutated(function(c)
+			c[302].passive.rocketDamage = { 1, 2 }
+		end)),
+		"champions[302].passive.rocketDamage: per-star list needs exactly 3 values",
+		"per-star passive values need 3 entries"
+	)
+	Check.equal(
+		firstError(mutated(function(c)
+			c[201].ability.effects[1].growth = 25
+		end)),
+		"champions[201].ability.effects[1].growth: 'Heal' takes no growth",
+		"growth only on Damage"
+	)
+
 	-- Items.
 	local function itemError(change: (any) -> ()): string
 		local copy = clone(Data.items)

@@ -122,12 +122,12 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   to the end, `match_over`, new match after 15 s) with no errors. Largest combat log ~77 KB as JSON (fine, no buffer packing needed).
 * **R4 — real board & replay: BUILT (2026-12-13), waiting for the user's playtest.** 3D arena + camera + placeholder units + drag-and-drop + 3D replay
   played in Studio with no errors. The MCP screenshot does NOT render BillboardGuis, so names / bars / damage numbers are unverified by Claude. Old `.glb` art not imported yet.
-* **Next after R4:** R5 abilities (14), R6 look/sound/feel, R7 all champions (full W2F), R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
+* **R5 — abilities for the first 14: DONE (2026-12-13).** All 14 champions have their spells and passives; 200 bot matches clean, mean fight 22.5 s.
+* **Next:** R6 look/sound/feel, R7 all champions (full W2F), R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
   Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force the whole time.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).
-* Only 4 of the 14 champions have abilities yet (Bone, Nyx, Rot, Fern); the other 10 fight with basic attacks (R5, right after R4).
-  `lune run tools/convert_data` prints the full "not built yet" list.
+* `lune run tools/convert_data` lists anything "not built yet" (nothing for the 14; the other 21 champions come in R7).
 
 ## Locked Mechanics (living memory)
 * Board 7 columns x 4 rows per player (arena 7 x 8, "odd-r" hex offset coords, same as C++ `Hex.h`), bench 9, max 3 items per unit,
@@ -218,6 +218,11 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   bench 10 studs behind row 0; side B = everything turned 180 degrees). The client uses log coordinates as they are; the away viewer's CAMERA turns, the arena never does.
   Replay timing = `Shared/Protocol/ReplayTiming.Cues` (Windup / Launch / Impact for attacks, Channel / Cast for spells, sorted by start tick then log order).
   Studio MCP mouse input takes coordinates WITHOUT the 58 px top inset: use `Camera:WorldToScreenPoint`, not `WorldToViewportPoint`.
+* **R5 primitives (docs/PORTING.md):** passives = per-star Mods keys on the champion (revive, castOnDeath, rallyRecast, openingLeap, start/attack shell shield,
+  noHeal, rockets). New effects Dash / Blink / Steal; Damage growth + waves; Shield healthPercent + burst; Heal overhealShield; Status attacks / step-scaled
+  duration / durationPercent; DoT jumps; `onKill`; ability `recastOnKill`. New statuses Tether / Untargetable / Taunt. New targets EnemiesWithin, AroundTarget,
+  DensestEnemyArea, PierceLine, Cone, TopDamageAlly (anchored kinds need the current target in range to cast). New events Dash, Revive, Area, Passive, Steal.
+  A downed unit (reviveAt) counts as alive; deaths loop until no death cast kills more; expired shields are all removed before any burst.
 * **Session (`Shared/Protocol/Session.luau`) = the server loop**, pure and tested: `Advance(dt)` -> 30 ticks/s (max 1 s backlog), bots play right after the tick that
   opens Planning (seats ascending); `Handle(seat, raw)` = rate limit (20 burst, 20/s, extras dropped silently) -> `Validate` -> `Apply`, refusals answered with `refused`;
   `ready` from every living human ends Planning (after the bots played); no living human = one `SkipPhase` per Advance to the end; `Leave` hands the seat to a bot.

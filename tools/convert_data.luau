@@ -35,7 +35,7 @@ local function ticks(value: any): any
 	return out
 end
 
--- Modifier tables: `xSeconds` keys become `xTicks`.
+-- Modifier tables: `xSeconds` keys become `xTicks` (per-star lists value by value).
 local function convertMods(m: { [string]: any }?): { [string]: any }?
 	if m == nil then
 		return nil
@@ -44,7 +44,7 @@ local function convertMods(m: { [string]: any }?): { [string]: any }?
 	for k, v in m do
 		local base = string.match(k, "^(.+)Seconds$")
 		if base then
-			out[base .. "Ticks"] = Fixed.SecondsToTicks(v)
+			out[base .. "Ticks"] = ticks(v)
 		else
 			out[k] = v
 		end
@@ -52,10 +52,15 @@ local function convertMods(m: { [string]: any }?): { [string]: any }?
 	return out
 end
 
+-- Effect fields written in seconds.
+local SECONDS_FIELDS = { "duration", "waveInterval", "overhealShield", "stepDuration", "maxDuration" }
+
 local function convertEffect(e: any): any
 	local out = table.clone(e)
-	if e.duration ~= nil then
-		out.duration = ticks(e.duration)
+	for _, field in SECONDS_FIELDS do
+		if e[field] ~= nil then
+			out[field] = ticks(e[field])
+		end
 	end
 	return out
 end
@@ -70,6 +75,7 @@ local function convertAbility(a: any): any
 		trigger = a.trigger,
 		castTicks = if a.cast ~= nil then Fixed.SecondsToTicks(a.cast) else Config.DEFAULT_CAST_TICKS,
 		effects = effects,
+		recastOnKill = a.recastOnKill,
 	}
 end
 
@@ -203,6 +209,7 @@ for _, name in Roster.champions do
 		range = src.range,
 		mana = src.mana,
 		ability = if src.ability then convertAbility(src.ability) else nil,
+		passive = convertMods(src.passive),
 	}
 	table.insert(championIds, src.id)
 end

@@ -70,10 +70,10 @@ local golden: { any } = {
 		a = mixedA,
 		b = mixedB,
 		seed = 1,
-		winner = "A",
-		endTick = 902,
-		events = 531,
-		checksum = 275739728,
+		winner = "B", -- R5: side B's Soul, Faire, Baira, Bit and Cyla got their spells / passives
+		endTick = 567,
+		events = 547,
+		checksum = 858411419,
 	},
 	{
 		name = "fern mirror",
@@ -81,9 +81,9 @@ local golden: { any } = {
 		b = fernB,
 		seed = 2,
 		winner = "A",
-		endTick = 1255,
-		events = 1094,
-		checksum = 2618073170,
+		endTick = 1335, -- R5: overheal becomes a shield
+		events = 1295,
+		checksum = 13025350,
 	},
 	{
 		name = "nyx+fern vs bone+rot",
@@ -91,9 +91,9 @@ local golden: { any } = {
 		b = boneRotB,
 		seed = 3,
 		winner = "A",
-		endTick = 692,
-		events = 366,
-		checksum = 3231127304,
+		endTick = 793, -- R5: Bone revives once, Rot's plague jumps, Fern's overheal shields
+		events = 447,
+		checksum = 1031291351,
 	},
 	{
 		name = "traits and items",
@@ -102,9 +102,9 @@ local golden: { any } = {
 		seed = 4,
 		full = true,
 		winner = "A",
-		endTick = 673,
-		events = 887,
-		checksum = 1698575547,
+		endTick = 678, -- R5: every champion in it has its spell / passive
+		events = 1279,
+		checksum = 4154844292,
 	},
 }
 

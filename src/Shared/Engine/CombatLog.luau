@@ -156,6 +156,48 @@ function CombatLog.Rally(tick: number, side: string, count: number): Types.Event
 	return { t = "Rally", tick = tick, side = side, count = count }
 end
 
+-- A unit jumps from one hex to another at once (a dash, blink or leap; any distance). `duration` is presentation only.
+function CombatLog.Dash(
+	tick: number,
+	unit: number,
+	fromX: number,
+	fromY: number,
+	toX: number,
+	toY: number,
+	duration: number
+): Types.Event
+	return {
+		t = "Dash",
+		tick = tick,
+		unit = unit,
+		fromX = fromX,
+		fromY = fromY,
+		toX = toX,
+		toY = toY,
+		duration = duration,
+	}
+end
+
+-- A downed unit (0 Health, not dead) gets up with `hp` Health.
+function CombatLog.Revive(tick: number, unit: number, hp: number): Types.Event
+	return { t = "Revive", tick = tick, unit = unit, hp = hp }
+end
+
+-- Presentation only: an area lands around (x, y) (a wave, a shield burst).
+function CombatLog.Area(tick: number, unit: number, x: number, y: number, radius: number, name: string): Types.Event
+	return { t = "Area", tick = tick, unit = unit, x = x, y = y, radius = radius, name = name }
+end
+
+-- Presentation only: a passive did something visible (`name` says what).
+function CombatLog.Passive(tick: number, unit: number, name: string): Types.Event
+	return { t = "Passive", tick = tick, unit = unit, name = name }
+end
+
+-- `amount` of `stat` moved from target to source for the rest of the fight.
+function CombatLog.Steal(tick: number, source: number, target: number, stat: string, amount: number): Types.Event
+	return { t = "Steal", tick = tick, source = source, target = target, stat = stat, amount = amount }
+end
+
 function CombatLog.Overtime(tick: number): Types.Event
 	return { t = "Overtime", tick = tick }
 end
@@ -259,6 +301,30 @@ function CombatLog.Validate(log: Types.CombatLog): { string }
 				grid[key(e.fromX, e.fromY)] = nil
 				grid[key(e.toX, e.toY)] = e.unit
 				px[e.unit], py[e.unit] = e.toX, e.toY
+			end
+		elseif e.t == "Dash" then
+			if hp[e.unit] == nil or dead[e.unit] then
+				fail(`{at}: unknown or dead unit {e.unit}`)
+			elseif px[e.unit] ~= e.fromX or py[e.unit] ~= e.fromY then
+				fail(`{at}: unit {e.unit} was not on the 'from' hex`)
+			elseif not Hex.InBounds(e.toX, e.toY) then
+				fail(`{at}: destination out of bounds`)
+			elseif grid[key(e.toX, e.toY)] ~= nil then
+				fail(`{at}: destination hex is occupied`)
+			else
+				grid[key(e.fromX, e.fromY)] = nil
+				grid[key(e.toX, e.toY)] = e.unit
+				px[e.unit], py[e.unit] = e.toX, e.toY
+			end
+		elseif e.t == "Revive" then
+			if hp[e.unit] == nil or dead[e.unit] then
+				fail(`{at}: unknown or dead unit {e.unit}`)
+			elseif hp[e.unit] ~= 0 then
+				fail(`{at}: unit {e.unit} revived with {hp[e.unit]} Health`)
+			elseif e.hp <= 0 or e.hp > maxHp[e.unit] then
+				fail(`{at}: revived with {e.hp} Health`)
+			else
+				hp[e.unit] = e.hp
 			end
 		elseif e.t == "Attack" then
 			if hp[e.unit] == nil or dead[e.unit] then

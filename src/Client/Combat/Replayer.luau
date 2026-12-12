@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Arena = require(script.Parent.Parent:WaitForChild("Board"):WaitForChild("Arena"))
+local HexLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"):WaitForChild("HexLayout"))
 local BoardView = require(script.Parent.Parent:WaitForChild("Board"):WaitForChild("BoardView"))
 local ReplayTiming =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"):WaitForChild("ReplayTiming"))
@@ -31,6 +32,8 @@ local DOT_COLOR: { [string]: Color3 } = {
 	Drain = Color3.fromRGB(150, 70, 200),
 }
 local SPELL = Color3.fromRGB(200, 140, 255)
+local PASSIVE = Color3.fromRGB(255, 215, 120)
+local STAT_LABEL: { [string]: string } = { AttackDamage = "AD", Armor = "Armor", MagicResist = "MR" }
 local SHIELD = Color3.fromRGB(150, 200, 255)
 
 type Fighter = {
@@ -453,6 +456,73 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 		local f = self.fighters[e.unit]
 		if f then
 			die(self, f, late)
+		end
+	elseif kind == "Dash" then
+		local f = self.fighters[e.unit]
+		if f then
+			local to = Arena.HexPosition(e.toX, e.toY)
+			local here = f.feet.Position
+			f.feet = if (to - here).Magnitude > 1e-3 then CFrame.lookAt(to, to + (to - here)) else f.feet
+			if late then
+				f.model:SetCFrame(f.feet)
+			else
+				f.model:MoveTo(f.feet, math.max(1, e.duration) / TICKS_PER_SECOND)
+			end
+		end
+	elseif kind == "Revive" then
+		local f = self.fighters[e.unit]
+		if f then
+			f.model:SetFade(0)
+			f.model:Tint(nil)
+			f.model:SetCFrame(f.feet)
+			f.model:SetHp(e.hp / f.maxHp)
+			if not late then
+				popup(f, "BACK UP", Ui.GOOD, true)
+			end
+		end
+	elseif kind == "Area" then
+		if not late then
+			local radius = (e.radius + 0.5) * HexLayout.COLUMN
+			local ring = fxPart(
+				self,
+				Enum.PartType.Cylinder,
+				Vector3.new(0.2, 2, 2),
+				CFrame.new(Arena.HexPosition(e.x, e.y) + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				if e.name == "Burst" then Ui.SELECT else SPELL
+			)
+			ring.Transparency = 0.25
+			fadeAway(ring, 0.5, { Size = Vector3.new(0.2, radius * 2, radius * 2) })
+		end
+	elseif kind == "Passive" then
+		local f = self.fighters[e.unit]
+		if f then
+			if e.name == "Revive" then
+				-- Down, not dead: half faded until the Revive event.
+				for _, s in f.shields do
+					s.part:Destroy()
+				end
+				f.shields = {}
+				f.model:SetHp(0)
+				f.model:SetFade(0.6)
+			end
+			if not late then
+				local text = if e.name == "Revive"
+					then "DOWN..."
+					elseif e.name == "Rockets" then "ROCKETS!"
+					else string.upper(e.name)
+				popup(f, text, PASSIVE, true)
+			end
+		end
+	elseif kind == "Steal" then
+		local thief, victim = self.fighters[e.source], self.fighters[e.target]
+		if not late then
+			local stat = STAT_LABEL[e.stat] or e.stat
+			if thief then
+				popup(thief, `+{e.amount} {stat}`, PASSIVE)
+			end
+			if victim then
+				popup(victim, `-{e.amount} {stat}`, Ui.DIM)
+			end
 		end
 	elseif kind == "Rally" then
 		if not late then

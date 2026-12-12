@@ -17,6 +17,21 @@ Statuses.KINDS = {
 	MagicResist = true,
 	ArmorPercent = true,
 	MagicResistPercent = true,
+	Tether = true,
+	Untargetable = true,
+	Taunt = true,
+}
+
+-- Kinds whose `amount` means something (Armor / MagicResist flat, Tether and the rest percent).
+Statuses.TAKES_AMOUNT = {
+	Wound = true,
+	AttackSpeed = true,
+	AttackDamage = true,
+	Armor = true,
+	MagicResist = true,
+	ArmorPercent = true,
+	MagicResistPercent = true,
+	Tether = true,
 }
 
 function Statuses.Apply(
@@ -25,17 +40,45 @@ function Statuses.Apply(
 	amount: number,
 	expires: number,
 	source: number,
-	key: string
+	key: string,
+	attacks: number?
 )
 	for _, s in unit.statuses do
 		if s.kind == kind and s.key == key then
 			s.amount = amount
 			s.expires = expires
 			s.source = source
+			s.attacks = attacks
 			return
 		end
 	end
-	table.insert(unit.statuses, { kind = kind, amount = amount, expires = expires, source = source, key = key })
+	table.insert(
+		unit.statuses,
+		{ kind = kind, amount = amount, expires = expires, source = source, key = key, attacks = attacks }
+	)
+end
+
+-- The holder attacked: statuses that last N attacks count one down and end at 0.
+function Statuses.CountAttack(unit: Types.Unit)
+	for i = #unit.statuses, 1, -1 do
+		local s = unit.statuses[i]
+		if s.attacks ~= nil then
+			s.attacks -= 1
+			if s.attacks <= 0 then
+				table.remove(unit.statuses, i)
+			end
+		end
+	end
+end
+
+-- The first status of a kind (application order), or nil.
+function Statuses.First(unit: Types.Unit, kind: Types.StatusKind): Types.Status?
+	for _, s in unit.statuses do
+		if s.kind == kind then
+			return s
+		end
+	end
+	return nil
 end
 
 function Statuses.Has(unit: Types.Unit, kind: Types.StatusKind): boolean

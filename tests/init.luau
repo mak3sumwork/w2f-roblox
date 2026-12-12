@@ -20,6 +20,8 @@ local suites: { [string]: () -> () } = {
 	pool = require("@self/pool"),
 	roster = require("@self/roster"),
 	shop = require("@self/shop"),
+	player = require("@self/player"),
+	match = require("@self/match"),
 }
 local order = {
 	"isolation",
@@ -38,6 +40,8 @@ local order = {
 	"pool",
 	"roster",
 	"shop",
+	"player",
+	"match",
 }
 
 local filter = process.args[1]

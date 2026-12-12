@@ -417,6 +417,30 @@ function Roster.Unequip(self: Roster, id: number, slot: number): (Result, number
 	return "Ok", table.remove(u.items, slot)
 end
 
+-- An independent copy (to try an action out without changing the real roster).
+function Roster.Clone(self: Roster): Roster
+	local units: { Unit } = {}
+	for i, u in self.units do
+		local copy = table.clone(u)
+		copy.items = table.clone(u.items)
+		units[i] = copy
+	end
+	local fields: Fields = {
+		owner = self.owner,
+		benchSlots = self.benchSlots,
+		columns = self.columns,
+		rows = self.rows,
+		maxItems = self.maxItems,
+		capacity = self.capacity,
+		nextSerial = self.nextSerial,
+		units = units,
+		bench = table.clone(self.bench),
+		board = table.clone(self.board),
+		rules = self.rules,
+	}
+	return setmetatable(fields, Roster)
+end
+
 function Roster.Clear(self: Roster)
 	self.units = {}
 	self.bench = {}

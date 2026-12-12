@@ -125,6 +125,15 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   cascading; the survivor is a board copy (lowest row, then column), else the lowest bench slot; a copy that completes a set merges on arrival even with no free slot. Consumed copies'
   items go to the survivor (combining where they can), the rest overflow to the bag. Swaps never change the board count; a bench->board move onto an empty cell needs capacity.
   Items: max 3, a component that combines with a held one works even at the limit (the result takes the partner's slot), finished items never combine.
+* **PlayerState:** income at round start = base + interest (gold // 10, cap 5) + streak bonus (|streak| >= 2/4/5 -> 1/2/3) + passive XP from round 2. Sell value = copies x cost,
+  -1 for a merged unit costing 2+. Shop buy checks room BEFORE gold. While the board is locked a purchase must land on the bench and may only merge bench units (else
+  `UnitInCombat`, or `RosterFull` with a full bench), tried on `Roster:Clone()`. Elimination returns the shop offer + every unit to the pool; items leave with the player.
+* **MatchManager:** `Tick()` 30/s or `SkipPhase()` (tools/tests). Start = one free 1-cost to every seat (stream "opening"), then round 1. Round = income -> Planning (shops refresh
+  unless locked) -> Combat (pairings + every fight simulated at once; phase = longest fight + 2 s, min 3 s, max 125 s) -> Resolution (results applied, eliminations) -> next.
+  Pairings: Fisher-Yates on living seats (stream "pairings"); odd count -> the last fights a ghost of a random other living seat. Ghost: home's win hurts nobody; home's loss
+  costs normal damage; the copied player gets no result. Draws hurt nobody. PvE: guaranteed loot win or lose, a win adds one weighted drop; a champion with no room pays its
+  cost in gold. Simultaneous eliminations: lowest Health places worst, then the higher seat. Away boards are mirrored: (6 - x, 7 - y).
+  Board lock (Combat + Resolution): sell / move / unequip a board unit = `UnitInCombat`; nothing joins the board; buying, rerolling, XP, bench moves and equipping still work.
 * Rng = xoshiro128** seeded by splitmix32; 32-bit multiplies go through `mul32` because `a * b` of two 32-bit values passes 2^53 and silently loses bits in Luau. `Rng:Stream(name)` derives an independent stream from seed + name. Tests compare against reference vectors from an independent Python implementation.
 * Hex neighbour order is fixed: E, NE, NW, W, SW, SE (odd-r). `Hex.Path` is BFS in that order, excludes the start, includes the goal, and the goal may be blocked (it is the target's hex).
 * `Fixed.TruncDiv` is C++-style integer division (toward zero); Luau `//` floors. Use `PercentOf` / `MulDiv` for percent math.

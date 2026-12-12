@@ -102,9 +102,9 @@ local golden: { any } = {
 		seed = 4,
 		full = true,
 		winner = "A",
-		endTick = 653,
-		events = 869,
-		checksum = 826532711,
+		endTick = 673,
+		events = 887,
+		checksum = 1698575547,
 	},
 }
 

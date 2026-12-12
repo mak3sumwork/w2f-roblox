@@ -24,6 +24,7 @@ local suites: { [string]: () -> () } = {
 	match = require("@self/match"),
 	traits = require("@self/traits"),
 	items = require("@self/items"),
+	bot = require("@self/bot"),
 }
 local order = {
 	"isolation",
@@ -46,6 +47,7 @@ local order = {
 	"match",
 	"traits",
 	"items",
+	"bot",
 }
 
 local filter = process.args[1]

@@ -225,6 +225,13 @@ local function actPhase(sim: Types.Sim): { Declaration }
 			if target == nil or target.hp <= 0 then
 				target = Targeting.Nearest(sim, u)
 				u.target = if target then target.id else nil
+			elseif Hex.Distance(u.x, u.y, target.x, target.y) > u.range then
+				-- Out of reach: switch to an enemy that is in range, if there is one (C++ ClosestEnemyInRange).
+				local nearby = Targeting.NearestInRange(sim, u)
+				if nearby then
+					target = nearby
+					u.target = nearby.id
+				end
 			end
 			if target then
 				local distance = Hex.Distance(u.x, u.y, target.x, target.y)

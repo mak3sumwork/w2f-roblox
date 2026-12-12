@@ -317,6 +317,19 @@ return function()
 		"its free neighbours walk at once"
 	)
 
+	-- Out of reach: a unit whose target is out of range switches to an enemy that IS in range (C++ ClosestEnemyInRange).
+	local runner = Fixtures.champion(26, { hp = { 100000, 100000, 100000 }, ad = { 0, 0, 0 } })
+	local blocker = Fixtures.champion(27, { hp = { 100000, 100000, 100000 }, ad = { 0, 0, 0 } })
+	local probe = CombatSimulator.Prepare(
+		Fixtures.setup(Fixtures.library({ brute, runner, blocker }), { at(1, 3, 3) }, { at(26, 3, 6), at(27, 4, 4) })
+	).sim
+	probe.units[1].target = 2 -- locked on the unit 3 hexes away
+	CombatSimulator.Step(probe)
+	Check.equal(probe.units[1].target, 3, "an enemy in range beats a target out of reach")
+	Check.truthy(find({ events = probe.events } :: any, "Attack", function(e)
+		return e.unit == 1 and e.target == 3
+	end) ~= nil, "it attacks the enemy in range at once")
+
 	-- A caster with 0 AD still casts physical spells at full value (no division by zero).
 	local pacifist = Fixtures.champion(18, {
 		ad = { 0, 0, 0 },

@@ -55,6 +55,15 @@ function Targeting.Nearest(sim: Types.Sim, unit: Types.Unit): Types.Unit?
 	return best
 end
 
+-- The nearest living enemy within the unit's attack range (ties: lowest id), or nil.
+function Targeting.NearestInRange(sim: Types.Sim, unit: Types.Unit): Types.Unit?
+	local best = Targeting.Nearest(sim, unit)
+	if best and Hex.Distance(unit.x, unit.y, best.x, best.y) <= unit.range then
+		return best
+	end
+	return nil
+end
+
 function Targeting.Select(sim: Types.Sim, caster: Types.Unit, spec: Types.TargetSpec): { Types.Unit }
 	local kind = spec.kind
 	if kind == "Self" then

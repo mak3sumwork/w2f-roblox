@@ -59,4 +59,9 @@ session would otherwise have to re-think.
   fires only when an ally's death leaves the wearer alone (a lone wearer from the start gets neither the reduction nor the last stand); Full Kit executes on attacks, twin
   shots and ability hits, never DoTs; Overcharger's +20 max mana skips units that never cast; Soul's Sword counts enemies that died this fight, on all damage the wearer deals.
 * 2026-12-12 — Mana regeneration (items) follows C++: per tick, remainders carried, x4 in overtime, gains while locked in a cast are lost.
+* 2026-12-12 — The user decided: the 8 MVP items get their full effects in R2, not only stats.
+* 2026-12-12 — Targeting ported from C++: an out-of-range target is dropped for an enemy that is in range. (Sticky targeting alone left melee units idle next to enemies.)
+* 2026-12-12 — Bots field melee units in the front rows and ranged ones in the back (C++ put only Tanks in front; melee fighters then lost seconds walking).
+* 2026-12-12 — R2 balance: mean PvP fight 30.5 s vs the 15-25 s target, because only 25% of fielded units have an ability yet. No stats were tuned to hide it;
+  re-measure when the ability batches (ROSTER_V2 Engine work A/B) land.
 * 2026-12-12 — Interrupt (cancel an enemy cast or channel), the OnCrit hook and the hex zone are shared engine primitives: Interrupt serves Vega's channel + Head Shot, OnCrit serves Head Shot, Shatterguard and Hunter's Grip, and the hex zone serves Thorn's traps + Sanctuary Stone.

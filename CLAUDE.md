@@ -103,10 +103,10 @@ When we lock down a mechanic, rule or convention (a new primitive, a phase rule,
 When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write what's still open) in the same change.
 
 ## Status (update every session)
-* Phase: **R1 — engine core: DONE (2026-12-12)**, 543 checks green. R0's Studio Play check is still open for the user (`rojo serve`, press Play,
-  expect `[W2F server]` and `[W2F client]` lines saying 14 champions, 8 traits). **The one thing never run here is Studio itself**: the pure code
-  uses string `require("./X")`, which Roblox supports but we could only verify with Lune and luau-lsp.
-* Next: **R2 — match rules** (Config, SharedPool, Shop, Roster, PlayerState, MatchManager, traits + items in fights, bots, balance sim).
+* Phase: **R2 — match rules: DONE (2026-12-12)**, 2142 checks green; 200 bot matches clean (see ROADMAP R2 for the numbers and what is open).
+  R0's Studio Play check is still open for the user (`rojo serve`, press Play, expect `[W2F server]` and `[W2F client]` lines). **The one thing never
+  run here is Studio itself**: the pure code uses string `require("./X")`, which Roblox supports but we could only verify with Lune and luau-lsp.
+* Next: **R3 — server glue + debug client** (remotes, command router, broadcaster, match runner, lobby 1 human + 7 bots, ugly UI). See NEXTUP.md.
 * Only 4 of the 14 champions have abilities yet (Bone, Nyx, Rot, Fern); the other 10 fight with basic attacks until their primitives are built.
   `lune run tools/convert_data` prints the full "not built yet" list.
 
@@ -134,6 +134,11 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   costs normal damage; the copied player gets no result. Draws hurt nobody. PvE: guaranteed loot win or lose, a win adds one weighted drop; a champion with no room pays its
   cost in gold. Simultaneous eliminations: lowest Health places worst, then the higher seat. Away boards are mirrored: (6 - x, 7 - y).
   Board lock (Combat + Resolution): sell / move / unequip a board unit = `UnitInCombat`; nothing joins the board; buying, rerolling, XP, bench moves and equipping still work.
+* **Bot (`Match/Bot.luau`, port of C++ AIBotController):** once per round in Planning, only through `Try*`: XP above 50 gold; buys star-ups > synergy > strength,
+  keeping (stage-1) x 10 savings (max 50, none at <= 50 Health) except for a 3rd copy; sells its weakest lone unit for a better offer; levels to {3,5,6,7,8,9,10} by stage;
+  up to 8 rerolls from stage 2; fields the best `level` units (strength cost x 4 x {1,3,9} + items x 3, + 1.5 x synergy, 12 per breakpoint); melee front rows, ranged back
+  (C++: tanks front); items to the fielded unit they fit (C++ ItemFit). Its only randomness is the shop-slot order (stream "bot<seat>").
+* **Balance tool:** `lune run tools/balance -- --matches N --seed S` wraps every `Try*` with the pool + roster checks; fails (exit 1) on any error.
 * Rng = xoshiro128** seeded by splitmix32; 32-bit multiplies go through `mul32` because `a * b` of two 32-bit values passes 2^53 and silently loses bits in Luau. `Rng:Stream(name)` derives an independent stream from seed + name. Tests compare against reference vectors from an independent Python implementation.
 * Hex neighbour order is fixed: E, NE, NW, W, SW, SE (odd-r). `Hex.Path` is BFS in that order, excludes the start, includes the goal, and the goal may be blocked (it is the target's hex).
 * `Fixed.TruncDiv` is C++-style integer division (toward zero); Luau `//` floors. Use `PercentOf` / `MulDiv` for percent math.
@@ -141,7 +146,8 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **Tick phases (built):** expire -> act (units only DECLARE cast / attack / move) -> resolve (DoTs first, then declarations in ascending unit id, then mana from damage, deaths LAST).
   A unit at 0 Health still finishes its declared action; deaths are processed together at the end of the tick, so unit id never decides who lands the last hit.
   Two units that kill each other on the same tick = a draw.
-* **Targeting:** sticky. A unit keeps its target until it dies, then picks the nearest living enemy (ties: lowest id). Units block paths; the target's own hex does not.
+* **Targeting:** sticky. A unit keeps its target until it dies, then picks the nearest living enemy (ties: lowest id). Exception (C++): while its target is out of
+  range, an enemy IN range (the nearest, lowest id) replaces it. Units block paths; the target's own hex does not.
   If a step is taken by someone else earlier in the same resolve, the move is skipped and retried next tick. No route at all = no new search for 8 ticks (`REPATH_BACKOFF_TICKS`).
 * **Casting:** needs `mana >= manaMax` AND `Ability.CanCast` (the first effect must have targets; a CurrentTarget must be within range). A cast replaces the attack, sets mana to 0
   and locks the unit for `castTicks` (`castUntil`); the attack timer pauses for the cast (`attackReady += castTicks`). Units with `mana.max = 0` never cast. Effects pick their targets at resolve time, in order.

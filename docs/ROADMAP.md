@@ -42,7 +42,12 @@ The roster is **`docs/design/ROSTER_V2.md`** (35 champions, 8 origins + 3 unique
 * **Done:** 543 checks green (`./check.sh`); same seed gives the same checksum; `lune run tools/sim_fight` shows a believable 27 s fight; 120 random fights with the real roster all replay cleanly.
 * **Still open from R1:** the primitives for the other 10 champions (built when each champion's batch enters, see ROSTER_V2 "Engine work"); crits on abilities; heal/shield scaling; the Studio Play check of the string requires.
 
-## R2 — Match rules (headless)
+## R2 — Match rules (headless) — DONE 2026-12-12
+**Result (`lune run tools/balance -- --matches 200 --seed 1000`):** 200 bot matches, 0 errors, pool + roster integrity checked after all 146,516
+actions, 0 fights to the hard limit, no champion above 65% top 4 (highest: Nyx 63.9% on 119 boards). **Open:** mean PvP fight 30.5 s (target
+15–25 s): only 25% of fielded units have an ability (10 of 14 champions fight with basic attacks until their primitives land), so fights run on
+attack damage alone; re-measure after the ability batches. Bastion (2) boards place top 4 71.6% of the time (a trait, watch it).
+Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-12-12 entries).
 * `Config`, `SharedPool` (+ integrity check), `Shop` (level odds, reroll, tier fallback), `Roster` (bench/board, star-ups, board = level).
 * `PlayerState` (gold, interest, streaks, XP/levels, HP) + `MatchManager` phases (Planning 30 s → Combat → Resolution 3 s), pairings,
   player damage by stage + survivors, elimination, PvE 1-1..1-3.

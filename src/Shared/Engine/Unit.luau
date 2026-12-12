@@ -40,7 +40,10 @@ function Unit.new(id: number, side: Types.Side, def: Types.ChampionDef, star: nu
 		ability = def.ability,
 		target = nil,
 		attackReady = 0,
-		busyUntil = 0,
+		castUntil = 0,
+		moveUntil = 0,
+		pathRetry = 0,
+		damageTaken = 0,
 		shields = {},
 		statuses = {},
 		dots = {},
@@ -63,6 +66,11 @@ end
 
 function Unit.AttackDamage(unit: Types.Unit): number
 	return math.max(0, Fixed.PercentOf(unit.ad, 100 + Statuses.Sum(unit, "AttackDamage")))
+end
+
+-- A critical strike's damage.
+function Unit.CritAmount(unit: Types.Unit, amount: number): number
+	return Fixed.PercentOf(amount, unit.critDamage)
 end
 
 -- Ticks between two basic attacks.

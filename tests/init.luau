@@ -1,5 +1,5 @@
 --!strict
--- Run all: `lune run tests`. One file: `lune run tests -- isolation`.
+-- Run all: `lune run tests`. One file: `lune run tests isolation` (no `--`).
 local process = require("@lune/process")
 local Check = require("@self/check")
 

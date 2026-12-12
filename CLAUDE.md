@@ -28,7 +28,7 @@ Tools are pinned in `rokit.toml` (Rokit is the toolchain manager; install once w
 | Live-sync files into Studio (the user runs this; Studio needs the Rojo plugin) | `rojo serve` |
 | Build a place file without Studio | `rojo build -o build/W2F.rbxl` |
 | **Engine tests (headless, no Studio)** | `lune run tests` |
-| One test file | `lune run tests -- combat` |
+| One test file | `lune run tests combat` (no `--`: Lune passes it through as an argument) |
 | Lint | `selene src tests tools` |
 | Format | `stylua src tests tools` (check only: `stylua --check src tests tools`) |
 | Type check (pure code) | `luau-lsp analyze --platform=standard src/Shared` |
@@ -119,24 +119,29 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * Hex neighbour order is fixed: E, NE, NW, W, SW, SE (odd-r). `Hex.Path` is BFS in that order, excludes the start, includes the goal, and the goal may be blocked (it is the target's hex).
 * `Fixed.TruncDiv` is C++-style integer division (toward zero); Luau `//` floors. Use `PercentOf` / `MulDiv` for percent math.
 * In `tests/`, `init.luau` requires siblings with `@self/x`; the other test files use `./x`.
-* **Tick phases (built):** expire -> act (units only DECLARE cast / attack / move) -> resolve (DoTs first, then declarations in ascending unit id, deaths LAST).
+* **Tick phases (built):** expire -> act (units only DECLARE cast / attack / move) -> resolve (DoTs first, then declarations in ascending unit id, then mana from damage, deaths LAST).
   A unit at 0 Health still finishes its declared action; deaths are processed together at the end of the tick, so unit id never decides who lands the last hit.
   Two units that kill each other on the same tick = a draw.
 * **Targeting:** sticky. A unit keeps its target until it dies, then picks the nearest living enemy (ties: lowest id). Units block paths; the target's own hex does not.
-  If a step is taken by someone else earlier in the same resolve, the move is skipped and retried next tick.
+  If a step is taken by someone else earlier in the same resolve, the move is skipped and retried next tick. No route at all = no new search for 8 ticks (`REPATH_BACKOFF_TICKS`).
 * **Casting:** needs `mana >= manaMax` AND `Ability.CanCast` (the first effect must have targets; a CurrentTarget must be within range). A cast replaces the attack, sets mana to 0
-  and keeps the unit busy for `castTicks`. Units with `mana.max = 0` never cast. Effects pick their targets at resolve time, in order.
-* **Mana:** +10 per basic attack (also on a miss), +1 per 10 PRE-mitigation damage taken. Overtime multiplies every gain by 4.
+  and locks the unit for `castTicks` (`castUntil`); the attack timer pauses for the cast (`attackReady += castTicks`). Units with `mana.max = 0` never cast. Effects pick their targets at resolve time, in order.
+* **Mana:** +10 per basic attack (also on a miss). Damage taken: the tick's PRE-mitigation damage (after the sudden-death ramp) is pooled per unit and paid at the end of the
+  resolve phase as `min(20, total // 10)`; nothing while locked in a cast (the pool is dropped, not saved). Overtime does NOT multiply mana gains (only regeneration, which comes with items).
 * **Damage:** physical/magic `amount * 100 // (100 + resist)`, minimum 1; true damage is unmitigated. Shields absorb first, oldest first. A Damage event's `amount` is Health actually lost
   (capped at the Health left), `absorbed` is what shields took, `hp` is Health afterwards; Health never goes negative. Armor/MR floor at 0 after statuses.
-* **Basic attacks:** crit 25% for 140%, rolled once per attack (even on a miss) from the `"combat"` stream. Abilities never crit yet. Blind = the attack misses and cannot crit.
+* **Basic attacks:** units start at 0% crit chance (only items and traits add it); a crit deals 140% (+40%, `Unit.CritAmount`). Rolled once per attack (even on a miss) from the
+  `"combat"` stream; `Rng.Chance(0)` draws nothing, so a fight without crit sources uses no randomness until the limit coin. Abilities never crit yet. Blind = the attack misses and cannot crit.
 * **Ability scaling:** magic ability damage and DoT totals scale with AP (everyone has 100). Physical ability damage scales with `current AD / star base AD` (1.0 until AD buffs exist).
   Heals and shields do not scale yet.
 * **Statuses:** active while `tick < expires`; same kind + key refreshes instead of stacking, different keys stack. Stun = no acting, Root = no moving, Blind = attacks miss,
   Wound = heals reduced by `amount`% (strongest wins), AttackSpeed / AttackDamage = percent, Armor / MagicResist = flat. A status lands the tick AFTER actions already declared that tick.
 * **DoT:** pays out every 30 ticks, the total split evenly, the remainder on the last payout. Same source + ability refreshes (replaces) the old one. Resolved before the tick's declarations.
-* **Time:** a hex step takes 12 ticks. Overtime starts at tick 900 (30 s): attack speed, movement and mana gain x4. Hard limit at tick 3600 (120 s): more total Health wins, equal = draw.
-* **Log:** an event's tick is the tick of IMPACT. Attack carries `windup` (min(10, interval // 4)) and `flight` (2 ticks per hex for range > 1), presentation only.
+* **Time:** a hex step takes 15 ticks. Overtime starts at tick 900 (30 s): attack speed, movement and mana regeneration x4 (running attack / move timers are shortened at once);
+  cast locks, DoTs and statuses keep their length. **Sudden death** in overtime: every hit grows +10% per whole second of overtime (before mitigation), every heal and shield
+  received is cut 50% (before Wound). Hard limit at tick 3600 (120 s): more survivors win, then more total Health, then a coin (`rng:Below(2)`, 0 = A). Only a same-tick wipe is a draw.
+* **Log:** an event's tick is the tick of IMPACT. Presentation only: Attack `windup` = 6 ticks, `flight` = ceil(hexes * 2.5) ticks at 12 hexes/s for range >= 2 (min 1);
+  SpellCast `windup` = 9 ticks; all three divided by 4 in overtime. Validate also checks the hard-limit decision (survivors, then Health; only a full tie may go either way).
   `CombatLog.Validate` replays a log (Health, positions, deaths, winner) and returns every inconsistency; `CombatLog.Checksum` is FNV-1a over the seed, units and events in sorted-key form.
 * **Simulate(setup):** `setup = { boardA, boardB, seed, champions }`; boards use ABSOLUTE arena coordinates (A rows 0..3, B rows 4..7 by convention, not enforced). Bad input is an error.
   Traits and items join the setup in R2. Unit ids are 1..n, side A first.

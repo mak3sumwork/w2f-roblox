@@ -131,13 +131,14 @@ function Ability.CanCast(sim: Types.Sim, caster: Types.Unit, ability: Types.Abil
 	return true
 end
 
-function Ability.Cast(sim: Types.Sim, caster: Types.Unit, ability: Types.Ability)
+-- `windup` is presentation only: the ticks of wind-up a viewer animates before the spell lands.
+function Ability.Cast(sim: Types.Sim, caster: Types.Unit, ability: Types.Ability, windup: number)
 	local firstTargets = Targeting.Select(sim, caster, ability.effects[1].target)
 	local ids: { number } = {}
 	for _, t in firstTargets do
 		table.insert(ids, t.id)
 	end
-	table.insert(sim.events, CombatLog.SpellCast(sim.tick, caster.id, ability.name, ids, ability.castTicks))
+	table.insert(sim.events, CombatLog.SpellCast(sim.tick, caster.id, ability.name, ids, ability.castTicks, windup))
 	for _, effect in ability.effects do
 		local targets = Targeting.Select(sim, caster, effect.target)
 		handlers[effect.type](sim, caster, ability, effect, targets)

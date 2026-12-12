@@ -34,4 +34,13 @@ session would otherwise have to re-think.
 * 2026-12-12 — R1's guessed combat constants differ from C++ `CombatConfig` (sudden death, per-tick mana-from-damage cap, 15-tick hex step, hard-limit tie-breaks). Reconciling them is R2 step 0 (see NEXTUP.md).
 * 2026-12-12 — Items v2 (`docs/design/ITEMS.md`): 36 items, one per component pair (the same component twice is allowed); an item's stats = the sum of its two components and its identity is its effect, never extra stats. Emblems are fixed for the new traits (Seed + component = origin, Orb + component = class; unique traits have none). Crit rule: units start at 0% crit chance and a critical strike deals +40% damage (C++ used +21%; balance decides).
 * 2026-12-12 — MVP items = 8 components + 8 items (Sayona's Casket, Fishtank, Soul's Sword, Full Kit, Final Rampart, Twin Snipers, Overcharger, Pulsing Heart); any other recipe is refused with `NoRecipe` until its R8 batch.
+* 2026-12-12 — R2 step 0: combat rules now follow C++ `CombatConfig`: 15-tick hex step, 8-tick repath backoff, sudden death (+10% hits per overtime second, heals/shields -50%),
+  mana from damage pooled per tick and capped at 20 (none while casting), cast pauses the attack timer, overtime shortens running attack/move timers, hard limit decided by
+  survivors -> Health -> coin, presentation windups 6 / 9 ticks and 12 hexes/s projectiles. Result on 300 random fights: 0 hard-limit ends (was 10), most casts by one unit 7 (was 174).
+* 2026-12-12 — Overtime multiplies mana REGENERATION only (as in C++), not mana from attacks or damage. R1 multiplied every gain by 4, which fed the Nyx blind-lock.
+* 2026-12-12 — Mana stays an integer (C++ keeps thousandths): mana from damage is `min(20, tick total // 10)`, the leftover fraction of the tick is dropped.
+* 2026-12-12 — Kept from R1 (differs from C++): a unit is busy for the whole 15-tick step (C++ may attack the tick after stepping into range), and a blinded unit still attacks and misses
+  (C++ blinded units do not attack). Both are locked mechanics with tests; revisit only if balance asks.
+* 2026-12-12 — Crit roll draws no random number at 0% (as C++). Without items or traits a fight is fully deterministic apart from the limit coin, so the golden fights are 3 different
+  boards (mixed, Fern mirror, Nyx+Fern vs Bone+Rot), not 3 seeds of one board.
 * 2026-12-12 — Interrupt (cancel an enemy cast or channel), the OnCrit hook and the hex zone are shared engine primitives: Interrupt serves Vega's channel + Head Shot, OnCrit serves Head Shot, Shatterguard and Hunter's Grip, and the hex zone serves Thorn's traps + Sanctuary Stone.

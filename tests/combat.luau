@@ -72,26 +72,22 @@ return function()
 	Check.equal(attacks[1].tick, 1, "first attack on tick 1")
 	Check.equal(attacks[2].tick, 31, "AS 1.0 attacks every 30 ticks")
 	Check.equal(attacks[3].tick, 61, "...and keeps that rhythm")
-	Check.truthy(attacks[1].windup >= 1 and attacks[1].windup <= 10, "windup is presentation data, 1..10 ticks")
+	Check.equal(attacks[1].windup, 6, "attack windup is 6 ticks (presentation only)")
 	Check.equal(attacks[1].flight, 0, "melee attacks have no flight")
 
-	-- Armor: 50 AD into 100 armor = 25.
+	-- Armor: 50 AD into 100 armor = 25. Units start with 0% crit chance, so no hit ever crits without items or traits.
 	local armored = Fixtures.champion(4, { armor = 100, hp = { 1000, 1000, 1000 } })
 	local noCrit = run({ brute, armored }, { at(1, 3, 3) }, { at(4, 3, 4) }, 5)
 	local hits = eventsOf(noCrit, "Damage", function(e)
 		return e.source == 1
 	end)
-	local sawNormal, sawCrit = false, false
+	Check.truthy(#hits >= 8, "the brute lands many hits")
 	for _, h in hits do
-		if h.amount == 25 then
-			sawNormal = true
-		elseif h.amount == 35 then
-			sawCrit = true
-		end
-		Check.truthy(h.amount == 25 or h.amount == 35, `50 AD vs 100 armor deals 25 (35 on a crit), got {h.amount}`)
+		Check.equal(h.amount, 25, "50 AD vs 100 armor deals 25")
 	end
-	Check.truthy(sawNormal, "normal hits seen")
-	Check.truthy(sawCrit or #hits < 8, "crits deal 140%")
+	Check.equal(#eventsOf(noCrit, "Attack", function(e)
+		return e.crit
+	end), 0, "0% base crit chance: no crits")
 
 	-- Ranged units stop at their range and shoot; melee units close the distance.
 	local archer = Fixtures.champion(5, { range = 4, hp = { 400, 400, 400 } })
@@ -102,12 +98,13 @@ return function()
 	Check.truthy(firstShot ~= nil, "the archer shoots")
 	local firstShotEvent = firstShot :: Types.Event
 	Check.truthy(firstShotEvent.flight > 0, "ranged attacks have flight time")
-	Check.equal(firstShotEvent.flight, 2 * 4, "flight is 2 ticks per hex at range 4")
+	Check.equal(firstShotEvent.flight, 10, "projectiles fly 12 hexes/s: 4 hexes take 10 ticks")
 	local moves = eventsOf(log, "Move", function(e)
 		return e.unit == 1
 	end)
 	Check.truthy(#moves > 0, "the brute walks toward the archer")
-	Check.equal(moves[2].tick - moves[1].tick, 12, "a step takes 12 ticks")
+	Check.equal(moves[2].tick - moves[1].tick, 15, "a step takes 15 ticks")
+	Check.equal(moves[1].duration, 15, "the Move event carries the step time")
 	for i = 1, #moves - 1 do
 		Check.equal(moves[i].toX, moves[i + 1].fromX, "moves chain: each starts where the last ended")
 	end
@@ -126,6 +123,7 @@ return function()
 	Check.equal(cast.ability, "Bash", "cast names the ability")
 	Check.equal(cast.targets[1], 2, "cast lists its targets")
 	Check.equal(cast.castTicks, 15, "cast carries its cast time")
+	Check.equal(cast.windup, 9, "cast windup is 9 ticks (presentation only)")
 	local stun = find(log, "Status") :: Types.Event
 	Check.equal(stun.status, "Stun", "stun status event")
 	Check.equal(stun.duration, 60, "stun duration")
@@ -241,6 +239,38 @@ return function()
 	local pulse = find(log, "SpellCast") :: Types.Event
 	Check.equal(pulse.tick, 62, "attacks at 1, 31, 61 give 30 mana; the cast follows at tick 62")
 
+	-- A cast pauses the attack timer: the next attack comes castTicks later than it would have.
+	local quick = Fixtures.champion(20, {
+		mana = { start = 0, max = 10 },
+		ability = ability(
+			"Jab",
+			{ { type = "Damage", target = { kind = "CurrentTarget" }, damageType = "True", amount = 10 } }
+		),
+	})
+	log = run({ quick, sponge }, { at(20, 3, 3) }, { at(10, 3, 4) })
+	local jab = find(log, "SpellCast") :: Types.Event
+	Check.equal(jab.tick, 2, "the first attack fills the 10 mana; the cast follows at tick 2")
+	local quickAttacks = eventsOf(log, "Attack", function(e)
+		return e.unit == 1
+	end)
+	Check.equal(quickAttacks[1].tick, 1, "first attack on tick 1")
+	Check.equal(quickAttacks[2].tick, 46, "the second attack waits 30 + the 15-tick cast (tick 46, not 31)")
+
+	-- No mana from damage while locked in a cast, and at most 20 per tick.
+	local burst = Fixtures.champion(21, { ad = { 500, 500, 500 }, attackSpeed = 100 })
+	local battery = Fixtures.champion(22, {
+		hp = { 100000, 100000, 100000 },
+		ad = { 0, 0, 0 },
+		mana = { start = 0, max = 1000 },
+	})
+	log = run({ burst, battery }, { at(21, 3, 3) }, { at(22, 3, 4) })
+	local tickOne = eventsOf(log, "Mana", function(e)
+		return e.unit == 2 and e.tick == 1
+	end)
+	Check.equal(#tickOne, 2, "tick 1: mana from its own attack, then from the damage it took")
+	Check.equal(tickOne[1].mana, 10, "its own attack gives 10")
+	Check.equal(tickOne[2].mana, 30, "the 500 hit adds 20, not 50 (per-tick cap), at the end of the tick")
+
 	-- Stat statuses change attack speed.
 	local hasty = Fixtures.champion(13, {
 		mana = { start = 50, max = 50 },
@@ -270,6 +300,22 @@ return function()
 	end)
 	Check.equal(#rootedMoves, 0, "a rooted unit does not move")
 	Check.truthy(count(log, "Move") > 0, "units did move before the root landed")
+
+	-- No route: the unit waits REPATH_BACKOFF_TICKS before searching again.
+	local walker = Fixtures.champion(23)
+	log = run({ walker, sponge }, { at(23, 0, 0), at(23, 1, 0), at(23, 0, 1) }, { at(10, 6, 7) })
+	local boxedMoves = eventsOf(log, "Move", function(e)
+		return e.unit == 1
+	end)
+	Check.truthy(#boxedMoves > 0, "the boxed-in unit walks once its neighbours leave")
+	Check.equal(boxedMoves[1].tick, 9, "boxed in on tick 1, it searches again only at tick 1 + 8")
+	Check.equal(
+		(find(log, "Move", function(e)
+			return e.unit == 2
+		end) :: Types.Event).tick,
+		1,
+		"its free neighbours walk at once"
+	)
 
 	-- A caster with 0 AD still casts physical spells at full value (no division by zero).
 	local pacifist = Fixtures.champion(18, {
@@ -321,15 +367,69 @@ return function()
 	log = run({ rich, poor }, { at(15, 3, 3) }, { at(16, 3, 4) })
 	Check.equal(log.reason, "Limit", "a stalemate ends at the hard limit")
 	Check.equal(log.endTick, 3600, "hard limit is 120 s = 3600 ticks")
-	Check.equal(log.winner, "A", "more remaining Health wins at the limit")
+	Check.equal(log.winner, "A", "same survivors: more remaining Health wins at the limit")
 	Check.equal(count(log, "Overtime"), 1, "overtime starts once")
 	Check.equal((find(log, "Overtime") :: Types.Event).tick, 900, "overtime starts at 30 s")
+	Check.truthy(find(log, "Attack", function(e)
+		return e.unit == 1 and e.tick == 900
+	end) ~= nil, "a running attack timer is shortened when overtime starts (due at 901, 1 // 4 = 0 left)")
 	local late = eventsOf(log, "Attack", function(e)
 		return e.unit == 1 and e.tick > 900
 	end)
 	Check.equal(late[2].tick - late[1].tick, 7, "overtime attacks come 4x as fast")
-	local tied = run({ rich }, { at(15, 3, 3) }, { at(15, 3, 4) })
-	Check.equal(tied.winner, "Draw", "equal Health at the limit is a draw")
+	Check.equal(late[1].windup, 1, "overtime windup is 6 // 4 ticks")
+
+	-- More survivors beat more Health at the limit.
+	local huge = Fixtures.champion(24, { hp = { 5000, 5000, 5000 }, ad = { 0, 0, 0 } })
+	log = run({ poor, huge }, { at(16, 3, 3), at(16, 4, 3) }, { at(24, 3, 4) })
+	Check.equal(log.reason, "Limit", "a stalemate with two against one")
+	Check.equal(log.winner, "A", "2 survivors (1600 Health) beat 1 survivor (5000 Health)")
+	local function withWinner(source: Types.CombatLog, winner: string): number
+		local events = {}
+		for i, e in source.events do
+			events[i] = table.clone(e)
+		end
+		events[#events].winner = winner
+		local copy = table.clone(source)
+		copy.events = events
+		return #CombatLog.Validate(copy)
+	end
+	Check.equal(withWinner(log, "A"), 0, "Validate accepts the right limit winner")
+	Check.truthy(withWinner(log, "B") > 0, "Validate catches a limit winner with fewer survivors")
+	Check.truthy(withWinner(log, "Draw") > 0, "Validate catches a draw at the limit")
+	local richPoor = run({ rich, poor }, { at(15, 3, 3) }, { at(16, 3, 4) })
+	Check.truthy(withWinner(richPoor, "B") > 0, "Validate catches a limit winner with less Health")
+
+	-- A full tie is decided by a coin from the fight's seed: never a draw, the same seed gives the same winner.
+	local coins = { A = 0, B = 0, Draw = 0 }
+	for seed = 1, 20 do
+		local tied = run({ rich }, { at(15, 3, 3) }, { at(15, 3, 4) }, seed)
+		coins[tied.winner] += 1
+		if seed == 1 then
+			Check.equal(tied.reason, "Limit", "the tie goes to the limit")
+		end
+		Check.equal(run({ rich }, { at(15, 3, 3) }, { at(15, 3, 4) }, seed).winner, tied.winner, "the coin repeats")
+		Check.equal(
+			withWinner(tied, if tied.winner == "A" then "B" else "A"),
+			0,
+			"Validate leaves a full tie to the coin"
+		)
+	end
+	Check.equal(coins.Draw, 0, "the hard limit never ends in a draw")
+	Check.truthy(coins.A > 0 and coins.B > 0, `the coin lands both ways (A {coins.A}, B {coins.B})`)
+
+	-- Sudden death: every hit grows +10% per whole second of overtime (doubled after 10 s).
+	local wall = Fixtures.champion(25, { hp = { 100000, 100000, 100000 } })
+	log = run({ wall }, { at(25, 3, 3) }, { at(25, 3, 4) })
+	local early = find(log, "Damage", function(e)
+		return e.source == 1 and e.tick < 900
+	end) :: Types.Event
+	Check.equal(early.amount, 50, "a 50 AD hit in regulation")
+	local doubled = find(log, "Damage", function(e)
+		return e.source == 1 and e.tick >= 1200 and e.tick < 1230
+	end) :: Types.Event
+	Check.equal(doubled.amount, 100, "the same hit lands for 100 after 10 s of overtime")
+	Check.truthy(log.endTick < 3600, `sudden death ends a 100k-Health mirror before the limit (tick {log.endTick})`)
 
 	-- Simultaneous kills: both die on the same tick, so it is a draw, not an id-order win.
 	local glass = Fixtures.champion(17, { hp = { 40, 40, 40 }, ad = { 50, 50, 50 }, attackSpeed = 100 })
@@ -350,7 +450,7 @@ return function()
 	local damageOut = find(log, "Damage", function(e)
 		return e.source == 1
 	end) :: Types.Event
-	Check.truthy(damageOut.amount == 75 or damageOut.amount == 105, "2-star AD 75 (105 on a crit)")
+	Check.equal(damageOut.amount, 75, "2-star AD 75")
 
 	-- Determinism.
 	local setup = Fixtures.setup(
@@ -364,7 +464,7 @@ return function()
 	Check.equal(#one.events, #two.events, "same setup, same event count")
 	setup.seed = 78
 	local other = CombatSimulator.Simulate(setup)
-	Check.truthy(other.checksum ~= one.checksum, "a different seed changes the crits, so the checksum")
+	Check.truthy(other.checksum ~= one.checksum, "the seed is part of the checksum")
 
 	-- Bad input is a loud error, not a silent fix.
 	local function fails(a: { Types.Placement }, b: { Types.Placement }, expected: string, label: string)

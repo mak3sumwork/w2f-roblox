@@ -14,13 +14,40 @@ function Damage.GainMana(sim: Types.Sim, unit: Types.Unit, amount: number)
 	if unit.manaMax <= 0 or unit.hp <= 0 or amount <= 0 then
 		return
 	end
-	if sim.overtime then
-		amount *= Config.OVERTIME_MULTIPLIER
-	end
 	local new = math.min(unit.manaMax, unit.mana + amount)
 	if new ~= unit.mana then
 		unit.mana = new
 		table.insert(sim.events, CombatLog.Mana(sim.tick, unit.id, new))
+	end
+end
+
+-- Sudden death: the percent every hit grows by, +OVERTIME_DAMAGE_RAMP per whole second of overtime (0 in regulation).
+function Damage.SuddenDeathRamp(sim: Types.Sim): number
+	if not sim.overtime or sim.tick <= Config.OVERTIME_TICK then
+		return 0
+	end
+	return (sim.tick - Config.OVERTIME_TICK) // Fixed.TICKS_PER_SECOND * Config.OVERTIME_DAMAGE_RAMP
+end
+
+-- Sudden death: heals and shields received in overtime are cut by OVERTIME_HEALING_CUT percent.
+function Damage.SuddenDeathHealing(sim: Types.Sim, amount: number): number
+	if not sim.overtime then
+		return amount
+	end
+	return Fixed.PercentOf(amount, 100 - Config.OVERTIME_HEALING_CUT)
+end
+
+-- Turns the damage each unit took this tick into mana: 1 per DAMAGE_PER_MANA, at most DAMAGE_MANA_CAP per tick,
+-- nothing while locked in a cast. Runs once at the end of the resolve phase, before deaths.
+function Damage.ApplyDamageMana(sim: Types.Sim)
+	for _, u in ipairs(sim.units) do
+		local taken = u.damageTaken
+		if taken > 0 then
+			u.damageTaken = 0
+			if sim.tick >= u.castUntil then
+				Damage.GainMana(sim, u, math.min(Config.DAMAGE_MANA_CAP, taken // Config.DAMAGE_PER_MANA))
+			end
+		end
 	end
 end
 
@@ -35,6 +62,10 @@ function Damage.Deal(
 ): number
 	if target.hp <= 0 or amount <= 0 then
 		return 0
+	end
+	local ramp = Damage.SuddenDeathRamp(sim)
+	if ramp > 0 then
+		amount = Fixed.PercentOf(amount, 100 + ramp)
 	end
 	local remaining = amount
 	if damageType == "Physical" then
@@ -74,12 +105,15 @@ function Damage.Deal(
 			target.hp
 		)
 	)
-	Damage.GainMana(sim, target, amount // Config.DAMAGE_PER_MANA)
+	if target.manaMax > 0 then
+		target.damageTaken += amount
+	end
 	return lost
 end
 
--- Heals up to max Health. Wound reduces the heal. Returns the Health restored.
+-- Heals up to max Health. Sudden death, then Wound, reduce the heal. Returns the Health restored.
 function Damage.Heal(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amount: number): number
+	amount = Damage.SuddenDeathHealing(sim, amount)
 	if target.hp <= 0 or amount <= 0 then
 		return 0
 	end
@@ -93,7 +127,9 @@ function Damage.Heal(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amo
 	return healed
 end
 
+-- Adds a shield (cut by sudden death in overtime).
 function Damage.GrantShield(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amount: number, expires: number)
+	amount = Damage.SuddenDeathHealing(sim, amount)
 	if target.hp <= 0 or amount <= 0 then
 		return
 	end

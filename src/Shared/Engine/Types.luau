@@ -117,8 +117,11 @@ export type Unit = {
 	critDamage: number,
 	ability: Ability?,
 	target: number?,
-	attackReady: number,
-	busyUntil: number,
+	attackReady: number, -- tick of the next basic attack
+	castUntil: number, -- locked in a cast animation while tick < castUntil (no acting, no mana)
+	moveUntil: number, -- walking to the next hex while tick < moveUntil (no acting)
+	pathRetry: number, -- no route was found: no new search before this tick
+	damageTaken: number, -- PRE-mitigation damage taken this tick (turned into mana at the end of the resolve phase)
 	shields: { Shield },
 	statuses: { Status },
 	dots: { Dot },

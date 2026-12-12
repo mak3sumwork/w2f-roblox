@@ -20,7 +20,7 @@ Rewritten at the end of every R-session. Last updated: **end of R1 (2026-12-12),
 `~/dev/w2f` (cloned from github.com/mak3sumwork/w2f, read-only). Key files: `server/include/w2f/Config.h` (every number), `server/src/Config.cpp`, `server/docs/game-loop.md`,
 `server/docs/champions-json.md`, `server/docs/balance.md`, `server/docs/design-lock-v1.md`, `W2F_GameDesignDocument.md`. Read `Config.h` fully before R2 step 1.
 
-## R2 step 0: reconcile the R1 combat rules with C++ `CombatConfig` (do this first, tests + golden update)
+## R2 step 0: reconcile the R1 combat rules with C++ `CombatConfig` — **DONE 2026-12-12** (682 checks; see DECISIONS.md)
 R1 used guessed constants; the C++ game already solved the stalls I flagged. Differences found:
 * **Sudden death (fixes the Fern-only stalls):** in overtime every heal/shield received is cut by 50%, and every hit grows +10% per whole second of overtime (after 10 s hits are doubled). R1 has neither.
 * **Mana from damage per tick is capped** at 20 mana per unit per tick (fixes the Nyx blind-lock mana snowball). R1 has no cap. Also: no mana while locked in a cast animation (R1 gives mana during casts).
@@ -71,7 +71,7 @@ Draws hurt nobody. Test all of: win vs ghost, lose vs ghost, ghost owner untouch
 * Crits on abilities and heal/shield scaling do not exist yet (Assassin trait needs ability crits).
 
 ## Questions for the user (ask early, one message)
-* The items file (see above) and whether items have effects beyond stats in the MVP.
+* (Answered 2026-12-12: YES, the 8 MVP items get their full effects in R2, not just stats.)
 * (Answered: odd player counts use a ghost board, see above. The C++ repo is cloned at `~/dev/w2f`.)
 
 ## Pitfalls we already hit (do not repeat)

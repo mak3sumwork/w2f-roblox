@@ -131,9 +131,18 @@ function CombatLog.SpellCast(
 	unit: number,
 	ability: string,
 	targets: { number },
-	castTicks: number
+	castTicks: number,
+	windup: number
 ): Types.Event
-	return { t = "SpellCast", tick = tick, unit = unit, ability = ability, targets = targets, castTicks = castTicks }
+	return {
+		t = "SpellCast",
+		tick = tick,
+		unit = unit,
+		ability = ability,
+		targets = targets,
+		castTicks = castTicks,
+		windup = windup,
+	}
 end
 
 function CombatLog.Death(tick: number, unit: number, killer: number): Types.Event
@@ -306,6 +315,25 @@ function CombatLog.Validate(log: Types.CombatLog): { string }
 				elseif e.winner ~= expected then
 					fail(`{at}: winner {e.winner}, survivors say {expected}`)
 				end
+			elseif e.reason == "Limit" then
+				-- More survivors win, then more total Health; only a full tie is left to the coin.
+				local health = { A = 0, B = 0 }
+				for _, u in ipairs(log.units) do
+					if not dead[u.id] then
+						health[u.side] += hp[u.id]
+					end
+				end
+				local expected = if alive.A ~= alive.B
+					then (if alive.A > alive.B then "A" else "B")
+					elseif health.A ~= health.B then (if health.A > health.B then "A" else "B")
+					else nil
+				if e.winner ~= "A" and e.winner ~= "B" then
+					fail(`{at}: the hard limit always has a winner, log says {e.winner}`)
+				elseif expected ~= nil and e.winner ~= expected then
+					fail(`{at}: winner {e.winner} at the limit, survivors and Health say {expected}`)
+				end
+			else
+				fail(`{at}: unknown end reason {e.reason}`)
 			end
 		end
 	end

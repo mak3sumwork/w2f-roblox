@@ -42,6 +42,7 @@ return function()
 	local totalTicks = 0
 	local limitEnds = 0
 	local casts = 0
+	local mostCasts = 0
 	local allValid, allDeterministic, allFinished = true, true, true
 
 	for seed = 1, FIGHTS do
@@ -68,9 +69,12 @@ return function()
 		if log.reason == "Limit" then
 			limitEnds += 1
 		end
+		local perUnit: { [number]: number } = {}
 		for _, e in log.events do
 			if e.t == "SpellCast" then
 				casts += 1
+				perUnit[e.unit] = (perUnit[e.unit] or 0) + 1
+				mostCasts = math.max(mostCasts, perUnit[e.unit])
 			end
 		end
 	end
@@ -88,6 +92,7 @@ return function()
 		meanSeconds > 8 and meanSeconds < 60,
 		`mean fight length is believable ({string.format("%.1f", meanSeconds)} s)`
 	)
-	Check.truthy(limitEnds <= FIGHTS * 0.05, `almost no fight stalls to the hard limit ({limitEnds})`)
+	Check.equal(limitEnds, 0, "sudden death ends every real-roster fight before the hard limit")
+	Check.truthy(mostCasts <= 30, `no unit snowballs mana into endless casts (most casts by one unit: {mostCasts})`)
 	Check.truthy(casts > FIGHTS, `spells are cast ({casts})`)
 end

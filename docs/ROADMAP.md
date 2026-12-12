@@ -62,6 +62,15 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * Click-to-select, click-to-place (works on touch too). Combat replay as **moving colored blocks + floating damage numbers**.
 * **Exit:** the user plays a whole match vs 7 bots in Studio from start to win/lose. No visual polish needed.
 
+## R3.5 — Abilities batch for the first 14 champions (the user's order, 2026-12-12: R3, then this, then R4)
+* Build the missing engine pieces (ROSTER_V2 "Engine work" A + B, only those the first 14 need) and turn on the 10 left-out spells and the 3 left-out
+  passives: Bit (dash behind the target), Mira (damage-redirect tether), Pyra (growing line pierce), Lunis (cone, opening leap + untargetable,
+  kill-drop aggro), Baira (waves on the densest group), Cyla (Spin-Up stacks + form switch), Faire (damage-scaled stun, cast on death), Ravik (blink to
+  lowest Health, recast on kill), Soul (permanent stat steal, permanent shield, cannot be healed), Alesk (taunt + shield burst, Helios Plating);
+  passives: Bone (self-revive), Rot (poison jump on death), Fern (overheal becomes a shield). `lune run tools/convert_data` lists them.
+* Each piece = a general primitive + tests (never `if champion == X`); data in `tools/data_src/champions.json`; update the goldens deliberately.
+* **Exit:** `convert_data` reports nothing "not built yet" for the 14; 200 bot matches clean; mean PvP fight 15-25 s; no champion above ~65% top 4.
+
 ## R4 — Multiplayer (moved up: the user wants it right after the first playable)
 * Several humans in one server (Studio "Local Server" test with 2–4 players), bots fill after 30 s.
 * Disconnect = seat becomes a bot (keeps playing); reconnect within the match takes it back.

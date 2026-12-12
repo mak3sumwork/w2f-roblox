@@ -41,7 +41,8 @@ Rewritten at the end of every R-session. Last updated: **end of R2 (2026-12-12)*
 * The combat log is big (a late fight ~900 events): measure the payload of one log as sent; only compress (`buffer`) if it is a problem.
 * The client shows the shop as the server sends it: shops change on `OnShopChanged`, never predict a purchase.
 * Bot seats run inside `MatchRunner` right after `Tick()` (the bot acts once per Planning phase).
-* Open balance items (do not fix in R3 unless asked): fight length (abilities missing), Bastion (2) at 71.6% top 4.
+* Open balance items (do not fix in R3): fight length (abilities missing), Bastion (2) at 71.6% top 4. **The user decided the order: R3, then R3.5 (abilities
+  batch for the 14 champions, see ROADMAP), then R4.** Do not start abilities in R3.
 
 ## Pitfalls we already hit (do not repeat)
 * `lune run tests combat` runs one file. NOT `lune run tests -- combat` (Lune passes the `--` through, and the filter then matches nothing).
@@ -59,4 +60,4 @@ Rewritten at the end of every R-session. Last updated: **end of R2 (2026-12-12)*
 
 ## End of the R3 session (do this last)
 * Update `CLAUDE.md` Status + Locked Mechanics, mark R3 DONE in `docs/ROADMAP.md`, add decisions to `docs/DECISIONS.md`, run `./check.sh`, commit, push,
-  then **rewrite this file for R4** (multiplayer).
+  then **rewrite this file for R3.5** (abilities batch: ROADMAP R3.5 + ROSTER_V2 "Engine work" A/B; R4 multiplayer comes after it).

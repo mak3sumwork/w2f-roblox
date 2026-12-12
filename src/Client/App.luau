@@ -1,15 +1,19 @@
 --!strict
--- The debug client: one screen with the HUD, players, traits, arena + bench, bag, shop and a selection panel.
--- Everything shown comes from the server's last `state`; a click only sends a command (docs/PROTOCOL.md) and the screen
--- changes when the next `state` arrives. Tap a unit to select it, then tap a hex / bench slot to move it (swaps), or tap
--- a bag item and then a unit to equip it (another bag item = combine).
+-- The client: the 3D arena (Board/*, Camera, Combat/Replayer) under the debug HUD panels (players, traits, bag, shop,
+-- selection). Everything shown comes from the server's last `state`; input only sends a command (docs/PROTOCOL.md) and the
+-- world changes when the next `state` arrives. Drag a unit to a hex / bench slot (or onto the shop to sell it), or tap it
+-- to select and tap where it should go; tap a bag item and then a unit to equip it (another bag item = combine).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local Arena = require(script.Parent:WaitForChild("Arena"))
+local Arena = require(script.Parent:WaitForChild("Board"):WaitForChild("Arena"))
+local BoardView = require(script.Parent:WaitForChild("Board"):WaitForChild("BoardView"))
+local Camera = require(script.Parent:WaitForChild("Camera"))
 local Data = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Data"))
+local DragDrop = require(script.Parent:WaitForChild("Board"):WaitForChild("DragDrop"))
 local Net = require(script.Parent:WaitForChild("Net"))
+local Replayer = require(script.Parent:WaitForChild("Combat"):WaitForChild("Replayer"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local App = {}
@@ -23,9 +27,9 @@ function App.Start(gui: ScreenGui)
 	local you: any = nil
 	local stateAt = os.clock()
 	local selection: Selection = { kind = "none" }
+	local viewer = "A" -- the side the camera looks from: "B" only while replaying an away fight
 
 	-- ---- Layout ----
-	Ui.Frame(gui, { Name = "Background", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Ui.BACKGROUND })
 	local root = Ui.Frame(gui, {
 		Name = "Root",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -63,9 +67,7 @@ function App.Start(gui: ScreenGui)
 	local traitsPanel = region("TraitsPanel", 0.815, 0.07, 0.18, 0.33)
 	Ui.List(traitsPanel, 0.01)
 	local selectPanel = region("SelectPanel", 0.815, 0.41, 0.18, 0.3)
-	local boardFrame = region("BoardFrame", 0.29, 0.07, 0.42, 0.56, true)
-	local benchFrame = region("BenchFrame", 0.2, 0.64, 0.6, 0.08, true)
-	local bagFrame = region("BagFrame", 0.2, 0.73, 0.6, 0.05, true)
+	local bagFrame = region("BagFrame", 0.2, 0.74, 0.6, 0.05, true)
 	Ui.List(bagFrame, 0.005, true)
 	local shopBar = region("ShopBar", 0.005, 0.8, 0.99, 0.19)
 	local toast = Ui.Label(root, "", {
@@ -179,18 +181,53 @@ function App.Start(gui: ScreenGui)
 		end
 	end
 
-	local arena: Arena.Arena
-	arena = Arena.new(boardFrame, benchFrame, function(x, y)
-		if you == nil or arena:InReplay() or y > 3 then
+	local world = Arena.new(workspace)
+	local view = BoardView.new(workspace)
+	local replayer = Replayer.new(workspace, root)
+	Camera.Point(viewer)
+
+	-- Your board can be changed only in Planning, seen from your own side, outside a replay.
+	local function boardOpen(): boolean
+		return match ~= nil and match.phase == "Planning" and viewer == "A" and not replayer:Active()
+	end
+
+	local function spotUnit(spot: Arena.Spot): any
+		if spot.kind == "Bench" then
+			return benchUnitAt(spot.slot)
+		end
+		if viewer ~= "A" or replayer:Active() then
+			return nil
+		end
+		return boardUnitAt(spot.x, spot.y)
+	end
+
+	local function highlightSelection()
+		world:Highlight(nil)
+		local s = selection
+		if s.kind ~= "unit" or you == nil then
 			return
 		end
-		tapSpot(boardUnitAt(x, y), "Board", x, y)
-	end, function(slot)
-		if you == nil then
-			return
+		for _, u in you.bench do
+			if u.id == s.id then
+				world:Highlight({ kind = "Bench", slot = u.x }, Ui.SELECT)
+			end
 		end
-		tapSpot(benchUnitAt(slot), "Bench", slot, 0)
-	end)
+		local mine = me()
+		if mine and viewer == "A" and not replayer:Active() then
+			for _, u in mine.board do
+				if u.id == s.id then
+					world:Highlight({ kind = "Board", x = u.x, y = u.y }, Ui.SELECT)
+				end
+			end
+		end
+	end
+
+	local function stopReplay()
+		replayer:Stop()
+		viewer = "A"
+		world:SetViewer(viewer)
+		Camera.Point(viewer)
+	end
 
 	-- ---- Shop bar ----
 	local rerollButton = Ui.Button(shopBar, "Reroll", function()
@@ -212,6 +249,16 @@ function App.Start(gui: ScreenGui)
 		Size = UDim2.fromScale(0.11, 0.8),
 		BackgroundColor3 = Ui.GOOD,
 	})
+	local sellHint = Ui.Label(shopBar, "Drop here to sell", {
+		Name = "SellHint",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 0.15,
+		BackgroundColor3 = Ui.PANEL,
+		TextColor3 = Ui.BAD,
+		ZIndex = 5,
+		Visible = false,
+	})
+	local sellStroke = Ui.Stroke(shopBar, Ui.BAD, 4)
 	local shopCards: { TextButton } = {}
 	for i = 1, 5 do
 		shopCards[i] = Ui.Button(shopBar, "", function()
@@ -353,8 +400,8 @@ function App.Start(gui: ScreenGui)
 		end
 		readyButton.Visible = match.phase == "Planning" and you ~= nil and mine ~= nil and mine.alive
 
-		local selected = if s.kind == "unit" then s.id else 0
-		arena:ShowRoster(if mine then mine.board else {}, if you then you.bench else {}, selected)
+		view:Show(if mine then mine.board else {}, if you then you.bench else {}, viewer, not replayer:Active())
+		highlightSelection()
 		renderSelection()
 	end
 
@@ -384,17 +431,20 @@ function App.Start(gui: ScreenGui)
 			seat = msg.seat
 			rules = msg.rules
 			overlay.Visible = false
-			arena:Stop()
+			stopReplay()
 		elseif msg.t == "state" then
 			match = msg.match
 			you = msg.you
 			stateAt = os.clock()
-			if match.phase == "Planning" and arena:InReplay() then
-				arena:Stop()
+			if match.phase == "Planning" and replayer:Active() then
+				stopReplay()
 			end
 			render()
 		elseif msg.t == "combat" then
-			arena:Play(msg.log, if msg.fight.home == seat then "A" else "B")
+			viewer = if msg.fight.away == seat then "B" else "A"
+			world:SetViewer(viewer)
+			Camera.Point(viewer)
+			replayer:Play(msg.log, viewer)
 			render()
 		elseif msg.t == "refused" then
 			say(`Refused: {msg.command} ({msg.code})`, Ui.BAD)
@@ -437,9 +487,65 @@ function App.Start(gui: ScreenGui)
 	end)
 
 	RunService.RenderStepped:Connect(function()
-		arena:Step()
+		replayer:Step()
 		renderHud()
 	end)
+
+	DragDrop.Start(world, view, {
+		unitAt = function(spot: Arena.Spot): number?
+			local u = if you then spotUnit(spot) else nil
+			return if u then u.id else nil
+		end,
+		canDrop = function(_unit: number, from: Arena.Spot, to: Arena.Spot): boolean
+			if to.kind == "Bench" then
+				return from.kind == "Bench" or boardOpen()
+			end
+			if not boardOpen() or to.y > 3 then
+				return false
+			end
+			if from.kind == "Bench" and boardUnitAt(to.x, to.y) == nil then
+				local mine = me()
+				return mine ~= nil and you ~= nil and #mine.board < you.level
+			end
+			return true
+		end,
+		overShop = function(point: Vector2): boolean
+			local at, size = shopBar.AbsolutePosition, shopBar.AbsoluteSize
+			return point.X >= at.X and point.X <= at.X + size.X and point.Y >= at.Y and point.Y <= at.Y + size.Y
+		end,
+		onDrop = function(unit: number, to: DragDrop.Target)
+			if to == "Sell" then
+				Net.Send({ t = "sell", unit = unit })
+			else
+				local spot = to :: Arena.Spot
+				if spot.kind == "Bench" then
+					Net.Send({ t = "move", unit = unit, location = "Bench", x = spot.slot, y = 0 })
+				else
+					Net.Send({ t = "move", unit = unit, location = "Board", x = spot.x, y = spot.y })
+				end
+			end
+			choose({ kind = "none" })
+		end,
+		onTap = function(spot: Arena.Spot?)
+			if you == nil then
+				return
+			end
+			if spot == nil then
+				if selection.kind ~= "none" then
+					choose({ kind = "none" })
+				end
+			elseif spot.kind == "Bench" then
+				tapSpot(benchUnitAt(spot.slot), "Bench", spot.slot, 0)
+			elseif viewer == "A" and not replayer:Active() and spot.y <= 3 then
+				tapSpot(boardUnitAt(spot.x, spot.y), "Board", spot.x, spot.y)
+			end
+		end,
+		onDragChanged = function(dragging: boolean, overShop: boolean)
+			sellHint.Visible = dragging
+			sellStroke.Enabled = overShop
+			highlightSelection()
+		end,
+	})
 
 	Net.Send({ t = "sync" })
 end

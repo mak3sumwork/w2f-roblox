@@ -98,14 +98,15 @@ Don't fork the rules.
 | Module | Job |
 |---|---|
 | `Main.client.luau` | boot, connect remotes, build UI |
-| `State/Store.luau` | the last known state from the server; signals on change |
-| `Board/Arena.luau` | builds the 3D hex arena (7×8) + bench slots, hex ↔ world position |
-| `Board/BoardView.luau` | spawns unit models on hexes; star / item indicators |
-| `Board/DragDrop.luau` | mouse/touch drag: raycast hex, send `move` command; shows a *preview*, not a result |
-| `Combat/Replayer.luau` | plays a `CombatLog` on a clock: tweens, projectiles, popups, health/mana bars |
+| `App.luau` | holds the last server state, renders the HUD panels, wires the board, drag-drop and replayer together |
+| `Board/Arena.luau` | builds the 3D hex arena (7×8) + bench slots per side, tints spots, picks the spot under a ray (ground plane + `HexLayout`) |
+| `Board/UnitModel.luau` | placeholder unit: team disc, cost-coloured body, head, pixel-sized billboard (name, stars, items, HP/mana) |
+| `Board/BoardView.luau` | your board + bench as unit models, kept per unit id; always where the last state put them |
+| `Board/DragDrop.luau` | mouse/touch drag and tap: green/red hex highlight, sell on the shop bar, sends `move` / `sell`; shows a *preview*, not a result |
+| `Combat/Replayer.luau` | plays a `CombatLog` on a clock (`Shared/Protocol/ReplayTiming` cues): lunges, projectiles, spell rings, DoT tints, shields, death fades, banners |
 | `UI/Shop.luau`, `UI/Traits.luau`, `UI/Players.luau`, `UI/Items.luau`, `UI/Hud.luau` | screens |
 | `UI/Dialogue.luau` | story text boxes with portraits, skip / next (R11) |
-| `Camera.luau` | fixed angled camera over your board; jump to the opponent's arena during fights |
+| `Camera.luau` | fixed angled camera over the viewer's side (A from +z, B from -z: away fights turn the view 180°) |
 
 UI: start with plain Instances built in code (fast to iterate with Claude Code). Move to a UI library (React-lua / Fusion via Wally) only if the
 UI code gets painful — that is a recorded decision, not a default.

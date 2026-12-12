@@ -120,7 +120,9 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 ## Status (update every session)
 * Phase: **R3 — server glue + debug client: DONE (2026-12-12).** A whole match ran in Studio Play (1 human seat + 7 bots, start to 8th place, fast-forward
   to the end, `match_over`, new match after 15 s) with no errors. Largest combat log ~77 KB as JSON (fine, no buffer packing needed).
-* **Next: R4 — real board & replay.** Then R5 abilities (14), R6 look/sound/feel, R7 all champions (full W2F), R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
+* **R4 — real board & replay: BUILT (2026-12-13), waiting for the user's playtest.** 3D arena + camera + placeholder units + drag-and-drop + 3D replay
+  played in Studio with no errors. The MCP screenshot does NOT render BillboardGuis, so names / bars / damage numbers are unverified by Claude. Old `.glb` art not imported yet.
+* **Next after R4:** R5 abilities (14), R6 look/sound/feel, R7 all champions (full W2F), R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
   Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force the whole time.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).
@@ -212,6 +214,10 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **Combat log extras:** `Placement.unit` (roster unit id) is copied to `UnitInfo.unit`; `log.survivors = { A, B }` counts living units at the end.
 * **require paths:** string requires. In a normal file `./X` is a sibling and `../Engine/X` a cousin; in an `init.luau` module `./X` is relative to the module's PARENT and children are `@self/X`.
   (Lune and Roblox resolve them the same way: confirmed in Studio on 2026-12-12.)
+* **3D board (R4):** `Shared/Protocol/HexLayout` = the only hex <-> world math (pointy-top, SIZE 4 studs, arena centred on the origin, A toward +z, column x toward +x,
+  bench 10 studs behind row 0; side B = everything turned 180 degrees). The client uses log coordinates as they are; the away viewer's CAMERA turns, the arena never does.
+  Replay timing = `Shared/Protocol/ReplayTiming.Cues` (Windup / Launch / Impact for attacks, Channel / Cast for spells, sorted by start tick then log order).
+  Studio MCP mouse input takes coordinates WITHOUT the 58 px top inset: use `Camera:WorldToScreenPoint`, not `WorldToViewportPoint`.
 * **Session (`Shared/Protocol/Session.luau`) = the server loop**, pure and tested: `Advance(dt)` -> 30 ticks/s (max 1 s backlog), bots play right after the tick that
   opens Planning (seats ascending); `Handle(seat, raw)` = rate limit (20 burst, 20/s, extras dropped silently) -> `Validate` -> `Apply`, refusals answered with `refused`;
   `ready` from every living human ends Planning (after the bots played); no living human = one `SkipPhase` per Advance to the end; `Leave` hands the seat to a bot.

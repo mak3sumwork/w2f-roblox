@@ -9,6 +9,7 @@ local suites: { [string]: () -> () } = {
 	fixed = require("@self/fixed"),
 	rng = require("@self/rng"),
 	hex = require("@self/hex"),
+	hex_layout = require("@self/hex_layout"),
 	validate = require("@self/validate"),
 	unit = require("@self/unit"),
 	targeting = require("@self/targeting"),
@@ -28,6 +29,7 @@ local suites: { [string]: () -> () } = {
 	protocol = require("@self/protocol"),
 	views = require("@self/views"),
 	session = require("@self/session"),
+	replay_timing = require("@self/replay_timing"),
 }
 local order = {
 	"isolation",
@@ -35,6 +37,7 @@ local order = {
 	"fixed",
 	"rng",
 	"hex",
+	"hex_layout",
 	"validate",
 	"unit",
 	"targeting",
@@ -54,6 +57,7 @@ local order = {
 	"protocol",
 	"views",
 	"session",
+	"replay_timing",
 }
 
 local filter = process.args[1]

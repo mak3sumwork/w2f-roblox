@@ -83,3 +83,10 @@ session would otherwise have to re-think.
   Multiplayer is now R10, story R11, launch R12. Until R9 the game stays at 8 players and the current timings.
 * 2026-12-12 — Art pipeline (user's, docs/ART_PIPELINE.md) fitted to the architecture: a unit's look is data (unit file -> replayer), not a per-ability script;
   Meshy models are saved as .rbxm in src/Assets with an AnimationController (no Humanoid); one owner (a group) for every uploaded asset — open: the user picks it.
+* 2026-12-13 — R4 arena geometry is fixed in the world: side A toward +z, B toward -z, column x toward +x (`Shared/Protocol/HexLayout.luau`, pure, Lune-tested).
+  The away viewer's camera turns 180 degrees instead of the arena flipping; Mirror(x, y) = (6 - x, 7 - y) lands exactly on -world, so log coordinates are used as they are.
+* 2026-12-13 — Board picking uses the ground plane + `HexLayout.FromWorld`, not part raycasts: gaps between tiles never miss and no arena part needs CanQuery.
+* 2026-12-13 — Drag-and-drop reads the pointer with UserInputService (it needs the position every frame; UI-style input, not a gameplay action for the
+  Input Action System). One path for mouse and touch; a press that moves under 8 px is a tap. A drop only sends `move` / `sell`; the model snaps back.
+* 2026-12-13 — Unit billboards (name, stars, items, HP/mana) are sized in pixels, not studs, so they stay readable at the camera distance. A green / red team
+  disc under every unit tells the sides apart even without the billboard.

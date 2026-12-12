@@ -10,7 +10,7 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 | R1 | Engine core: the fight simulator (headless) | DONE 2026-12-12 |
 | R2 | Match rules: shop, pool, economy, PvE, bots (headless) | DONE 2026-12-12 |
 | R3 | Server glue + 2D debug client: first playable in Studio | DONE 2026-12-12 |
-| **R4** | **Real board & replay (3D arena, camera, drag-and-drop, readable fights)** | **NEXT** |
+| **R4** | **Real board & replay (3D arena, camera, drag-and-drop, readable fights)** | **IN PROGRESS** (built 2026-12-13, user playtest open) |
 | R5 | Abilities for the first 14 champions | |
 | R6 | Look, sound, feel (models, animation, VFX, SFX, real UI) | |
 | R7 | **All champions, abilities and items: the full W2F game** | |
@@ -85,7 +85,7 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
   place on the board, buy, refused buy (no gold), Ready; the rest was played by a test driver sending the same commands as the buttons.
 * Open: the user has not played a match by hand yet.
 
-## R4 — Real board & replay (NEXT)
+## R4 — Real board & replay (IN PROGRESS: everything below is built; open: the user's playtest, old .glb art)
 * 3D hex arena built in code (`Client/Board/Arena.luau`): tiles in the engine's odd-r coordinates, bench slots, your board and the opponent's mirrored;
   hex <-> world math in a pure module tested in Lune first.
 * Fixed angled camera over your half; away fights turn the view around (works for any seat and for a spectator).

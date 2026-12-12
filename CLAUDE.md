@@ -117,6 +117,14 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   passive XP 2/round, 100 starting HP.
 * **Match numbers live in `Match/Config.luau` only** (`Config.new(overrides)` = validated copy of the defaults, unknown fields are errors). Stage-round: 1-1..1-3, then 7 rounds
   per stage (round 4 = 2-1). PvE = 1-1..1-3 (`pveRoundInLaterStages = 0` in the MVP). Player damage = `damageByStage[stage]` {0,2,5,8,11,14,18} (last repeats) + 1 per surviving winner unit.
+* **SharedPool:** `poolCopies[cost]` copies of every champion; a draw picks one remaining COPY uniformly (ids walked ascending). A unit stands for 1 / 3 / 9 copies (1 / 2 / 3 star).
+  `VerifyIntegrity(outstanding)` = pool + shop slots + rosters add up per champion; Return past the supply and Take past what remains are refused.
+* **Shop:** a refresh returns the old offer FIRST, then draws: cost by the level's odds among costs with stock, then a copy. All rollable costs sold out = the nearest cost with stock
+  to the level's favourite (cheaper on a tie); a slot is empty (0) only when the whole pool is. Gold / room checks live in PlayerState, not the shop.
+* **Roster:** unit id = owner * 100000 + serial (never reused). New units: first free bench slot, else the first free board cell (row 0 first) under capacity. 3 copies -> next star,
+  cascading; the survivor is a board copy (lowest row, then column), else the lowest bench slot; a copy that completes a set merges on arrival even with no free slot. Consumed copies'
+  items go to the survivor (combining where they can), the rest overflow to the bag. Swaps never change the board count; a bench->board move onto an empty cell needs capacity.
+  Items: max 3, a component that combines with a held one works even at the limit (the result takes the partner's slot), finished items never combine.
 * Rng = xoshiro128** seeded by splitmix32; 32-bit multiplies go through `mul32` because `a * b` of two 32-bit values passes 2^53 and silently loses bits in Luau. `Rng:Stream(name)` derives an independent stream from seed + name. Tests compare against reference vectors from an independent Python implementation.
 * Hex neighbour order is fixed: E, NE, NW, W, SW, SE (odd-r). `Hex.Path` is BFS in that order, excludes the start, includes the goal, and the goal may be blocked (it is the target's hex).
 * `Fixed.TruncDiv` is C++-style integer division (toward zero); Luau `//` floors. Use `PercentOf` / `MulDiv` for percent math.

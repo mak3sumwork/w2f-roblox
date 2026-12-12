@@ -97,6 +97,21 @@ docs/            ARCHITECTURE, PORTING, ROADMAP, DECISIONS, PROTOCOL
 * DataStores: only in `Server/Persistence`, wrapped in `pcall`, with retries and session locking. Never save mid-match state there.
 * Monetization (later): cosmetics only (board skins, unit skins, emotes). **Never pay-to-win**: no gold, rerolls, items or units for Robux.
 
+MCP safety:
+* All code lives in src/ and reaches Studio only through Rojo. NEVER
+  edit, create or delete scripts inside Studio through the Studio MCP:
+  Rojo syncs files → Studio only, so the next sync silently overwrites
+  any change made in Studio, and git never sees it.
+* Use the Studio MCP only to: start/stop playtests, read Output errors,
+  inspect the DataModel, run test code, and insert/position models.
+* If a fix is found while testing in Studio, write it into the files in
+  src/ and let Rojo sync it. Never "fix it in Studio".
+* Models (from Blender or anywhere): source files (.blend, .fbx, .glb)
+  go in assets/ in the repo; the imported model is saved as .rbxm in
+  src/Assets so Rojo owns it too. Nothing may exist only inside Studio.
+* Only use MCPs on the dev place. Never connect them to a published
+  place that real players use. Never publish without asking me.
+
 ## Auto-Memory Clause
 When we lock down a mechanic, rule or convention (a new primitive, a phase rule, a data format decision, a Roblox workaround), add it to
 **"Locked Mechanics"** below in the same change (1–2 lines each), and fix any entry the change makes wrong. Don't wait to be asked.

@@ -64,4 +64,5 @@ session would otherwise have to re-think.
 * 2026-12-12 — Bots field melee units in the front rows and ranged ones in the back (C++ put only Tanks in front; melee fighters then lost seconds walking).
 * 2026-12-12 — R2 balance: mean PvP fight 30.5 s vs the 15-25 s target, because only 25% of fielded units have an ability yet. No stats were tuned to hide it;
   re-measure when the ability batches (ROSTER_V2 Engine work A/B) land.
+* 2026-12-12 — String requires confirmed in Studio (Play: server and client load 14 champions, 8 traits). R0's open check is closed.
 * 2026-12-12 — Interrupt (cancel an enemy cast or channel), the OnCrit hook and the hex zone are shared engine primitives: Interrupt serves Vega's channel + Head Shot, OnCrit serves Head Shot, Shatterguard and Hunter's Grip, and the hex zone serves Thorn's traps + Sanctuary Stone.

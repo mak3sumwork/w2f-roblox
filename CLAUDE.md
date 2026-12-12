@@ -104,8 +104,8 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 
 ## Status (update every session)
 * Phase: **R2 — match rules: DONE (2026-12-12)**, 2142 checks green; 200 bot matches clean (see ROADMAP R2 for the numbers and what is open).
-  R0's Studio Play check is still open for the user (`rojo serve`, press Play, expect `[W2F server]` and `[W2F client]` lines). **The one thing never
-  run here is Studio itself**: the pure code uses string `require("./X")`, which Roblox supports but we could only verify with Lune and luau-lsp.
+  **Studio Play check PASSED (2026-12-12):** `[W2F server]` and `[W2F client]` both print "loaded 14 champions, 8 traits", so string `require` works in Roblox.
+  Studio + the Rojo plugin are installed on the user's Mac. Claude Code still cannot click in Studio: give the user exact steps (Window -> Output for logs).
 * Next: **R3 — server glue + debug client** (remotes, command router, broadcaster, match runner, lobby 1 human + 7 bots, ugly UI). See NEXTUP.md.
 * Only 4 of the 14 champions have abilities yet (Bone, Nyx, Rot, Fern); the other 10 fight with basic attacks until their primitives are built.
   `lune run tools/convert_data` prints the full "not built yet" list.
@@ -194,5 +194,5 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   `Data.defaultDrops`. Drop line = Gold (min..max) | Champion (costs, from the pool) | Item (items); guaranteed lines pay `count` times.
 * **Combat log extras:** `Placement.unit` (roster unit id) is copied to `UnitInfo.unit`; `log.survivors = { A, B }` counts living units at the end.
 * **require paths:** string requires. In a normal file `./X` is a sibling and `../Engine/X` a cousin; in an `init.luau` module `./X` is relative to the module's PARENT and children are `@self/X`.
-  (This is how Lune resolves them; Roblox follows the same Luau rule, to be confirmed in the Studio Play check.)
+  (Lune and Roblox resolve them the same way: confirmed in Studio on 2026-12-12.)
 

@@ -102,3 +102,5 @@ session would otherwise have to re-think.
   that same length. Her death cast skips the mana and uses the normal cast rules (needs a target in range).
 * 2026-12-13 — Lines (Pyra) and "behind the target" (Bit, Lunis) use one integer hex ray (`Hex.Ray`); cones (Lunis) widen by one hex each side per hex of length.
 * 2026-12-13 — Cyla's rockets replace the bullet from attack 19 (16 at 3 stars) on; each rocket picks a random targetable enemy and rolls its own crit.
+* 2026-12-13 — Asset owner (user): every uploaded asset (animations, sounds, meshes, images) goes under the user's PERSONAL Roblox account, not a group.
+  Known cost: moving the game to a group later means re-uploading every animation (an animation only plays in a game with the same owner).

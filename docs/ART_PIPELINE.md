@@ -22,6 +22,7 @@ One tool per job. Units and their spells only; other VFX comes later.
 
 1. **Pick ONE owner for every uploaded asset** (animations, sounds, images, meshes): a Roblox group is best. An animation only plays in a game owned
    by the same account or group that uploaded it. Upload under the wrong owner and it silently stops loading when the game moves.
+   **Decided 2026-12-13 (user): the user's personal account** (docs/DECISIONS.md). The game must stay owned by that account too.
 2. **Check the licences for commercial use:** Meshy (the free tier is CC BY: attribution required; paid = yours), Midjourney (paid plan), ElevenLabs
    (plan must allow commercial use). Do it before making 35 units, not after.
 3. Check the 6 old UE5 models (`~/dev/w2f/server/docs/models/SM_Champion_*.glb`) against the style below before redoing them in Meshy.

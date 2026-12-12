@@ -20,3 +20,4 @@ session would otherwise have to re-think.
 * 2026-12-12 — Tests use `require("@self/...")` in `tests/init.luau` — in Lune an `init` file acts as the directory itself, so `./x` resolves beside `tests`.
 * 2026-12-12 — Tools come from the pinned `rokit.toml` (rojo 7.7.1, wally 0.3.2, lune 0.11.2, selene 0.33.0, StyLua 2.6.0, luau-lsp 1.70.1).
 * 2026-12-12 — The `w2f-roblox` repo is PUBLIC (the user wants it on their GitHub profile).
+* 2026-12-12 — First batch (R1–R3) = 14 champions: Bit, Bone, Mira, Nyx, Pyra, Rot, Fern, Lunis, Baira, Cyla, Faire, Ravik, Soul, Alesk. MVP traits = the 7 classes + Helios. The other 21 champions come in later batches (ROADMAP R8).

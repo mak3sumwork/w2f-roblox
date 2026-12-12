@@ -11,8 +11,11 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 ## MVP content (allow-list for `tools/convert_data`)
 The roster is **`docs/design/ROSTER_V2.md`** (35 champions, 8 origins + 3 unique traits, 7 classes, one stat formula). The old
 `../w2f/server/data/champions.json` is NOT the roster any more: use it only for the data FORMAT and for abilities that were kept.
-* **Engine phase (R1–R3): 13 champions** from ROSTER_V2, chosen so they need the FEWEST new primitives (the list at the bottom of ROSTER_V2).
-  **Include Alesk and Baira** (the designer's own). The user picks the rest.
+* **First batch (R1–R3): 14 champions**, chosen by the user (2026-12-12): **Bit, Bone, Mira, Nyx, Pyra, Rot, Fern, Lunis, Baira, Cyla,
+  Faire, Ravik, Soul, Alesk.** The allow-list for `tools/convert_data` is exactly this list. Their new primitives: Bone (self-revive),
+  Rot (DoT jumps on death), Fern (overheal -> shield), Ravik (recast on kill), Alesk (taunt, shield burst), Pyra / Bit / Cyla (small ones),
+  plus the C++ ports in ROSTER_V2 section B. Build each primitive when its champion enters the game.
+* **The other 21 champions** come in later batches (R8). The full roster stays `docs/design/ROSTER_V2.md`.
 * **Before multiplayer playtests (R4): 24–28 champions**, all 5 costs, every origin at its first breakpoint at least.
 * **Full roster: all 35** (R8). Build each new primitive only when a champion that needs it enters the game.
 * **MVP traits: the 7 classes + Helios only.** Other origins need match-level systems (ROSTER_V2 "Engine work" section C) and come in R8.

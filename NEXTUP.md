@@ -1,8 +1,35 @@
 # NEXTUP — read this first, then continue
 
-Rewritten at the end of every R-session. Last updated: **R6 part 2a + R7 (2026-12-13)**. Next session: **R6 part 2 continued — playtest fixes, then art/sounds when the user has them**.
+Rewritten at the end of every R-session. Last updated: **R6 part 2a + R7 (2026-12-13)**. Next session: **FIRST creep rounds like TFT + their
+consequences (section right below), then R6 part 2 continued — playtest fixes, art/sounds when the user has them**.
 Order (user, 2026-12-12): R4 board & replay -> R5 abilities (14) -> **R6 look, sound, feel** -> R7 all champions (full W2F) -> R8 gods/augments ->
 R9 mobile + faster (6 players) -> R10 multiplayer -> R11 story mode -> R12 launch (phase table at the top of `docs/ROADMAP.md`).
+
+## NEXT SESSION FIRST: creep (PvE) rounds just like TFT (user, 2026-12-13: "write it down, don't do it now")
+The user asked for TFT's creep timing. Do these as numbered, committed steps after the usual start of session (below). Ask the user only
+where it says ASK.
+1. **Timing.** TFT: 1-2, 1-3, 1-4 (1-1 is the carousel), then the 7th round of every later stage (2-7, 3-7, 4-7, ...). We have no carousel:
+   keep stage 1 = 1-1..1-3 all creeps (`firstStagePveRounds = 3`), set `pveRoundInLaterStages = 7` in `Match/Config.luau` (the last round
+   of each 7-round stage). Check `Config.IsPveRound`, `StageOf` and the round counts still add up. ASK only if the user wants a carousel.
+2. **Encounters for 2-7, 3-7, 4-7, 5-7, 6-7, 7-7+.** Today `Pve.Select` finds nothing for them, so the round is fought by nobody (log nil).
+   Each needs an encounter in `tools/data_src/pve.json`, stronger every stage (TFT: a different camp each stage, bosses late). The C++
+   `../w2f/server/data/pve.json` may have monsters / camps to reuse (strip its `//` comments properly; a plain regex broke on a
+   mid-line comment). Monster names must be original (CLAUDE.md naming rule). ASK the user for camp names / monsters if the C++ has none
+   that fit; never invent lore.
+3. **Drops, the same for every player** (user rule, enforced by Validate: items only from `guaranteedDrops`). ITEMS.md says creeps drop
+   gold, champions or components; bosses drop components, and finished items from stage 4. Put that into each later encounter's
+   guaranteedDrops (same count for all). ASK the counts if ITEMS.md does not give them.
+4. **Item Removers then actually follow the schedule:** 1-1, 1-2, 1-3 -> 1 each; 2-7 -> 2; 3-7 and later -> 1 (`removersPerCreepRound`
+   {1,1,1,2,1}). Add a test with the REAL config (today only a test with an override proves it).
+5. **Seed / Orb have no source** (they were in the removed random line). ASK the user: wait for the opening encounters (planned: may change
+   the item count per game, extra drops like +1 XP a round), or a fixed reward in a later creep round, the same for everyone.
+6. **Losing a later creep round** costs Health from stage 2 (`pveLossDamageFromStage = 2`), like TFT: keep; check `Config.PlayerDamage`
+   for PvE losses makes sense against monsters (survivor count).
+7. **Ripple checks:** tests that assume no PvE after stage 1 (`tests/match.luau`, `session.luau`, `views.luau`, `origins_match.luau`),
+   `tools/balance` (rounds per match, PvP fight stats skip PvE), the Bot (plays PvE rounds the same), origins that count only player
+   combats (Selini, Najmi, Phaisa: PvE must NOT count), the client (banner "Monsters!", coach hint, fight view vs monsters). Run 200 bot
+   matches; write the new mean rounds per match into ROADMAP.
+8. Update CLAUDE.md Locked Mechanics (Economy / MatchManager lines say "PvE = 1-1..1-3"), ROADMAP, DECISIONS, then this file.
 
 ## Start of session (do this in order)
 1. Read `CLAUDE.md` (rules, **MCP safety**, Locked Mechanics: "R6 look" and "Texts"), this file, `docs/ROADMAP.md` (R6 progress),
@@ -44,7 +71,8 @@ All game state on the server; the client only sends requests and shows what it r
 * Playtest list (add to the R6 one): buy 2 Hexagon units -> the module panel appears above the bench; 2 Nature units -> a Stonebark grows
   in the front row (drag it anywhere, even to the bench; it cannot be sold); after each creep round your bag has Item Removers (1, 1, 1, then 2, then 1)
   and every player has the same number of items; tap Selini / Najmi / Hexagon in the trait list -> your path / dust / modules show.
-* Next from the user: opening encounters (may change the item count per game, extra drops like +1 XP a round). Seed / Orb have no source yet.
+* Next from the user: opening encounters (may change the item count per game, extra drops like +1 XP a round). Seed / Orb have no source
+  yet (see "NEXT SESSION FIRST" step 5).
 * Balance (build/balance.txt) is a first look only: report it, never retune the user's numbers on our own.
 
 ## R7 champions done (2026-12-13, same day, on the user's request "do all champ abilities, finish all roster")

@@ -5,7 +5,15 @@
 local Arena = require(script.Parent:WaitForChild("Arena"))
 local UnitModel = require(script.Parent:WaitForChild("UnitModel"))
 
-export type UnitView = { id: number, champion: number, star: number, x: number, y: number, items: { number } }
+export type UnitView = {
+	id: number,
+	champion: number,
+	star: number,
+	x: number,
+	y: number,
+	items: { number },
+	bonusHealth: number?,
+}
 
 type Entry = { model: UnitModel.UnitModel, signature: string, unit: UnitView, home: CFrame }
 
@@ -34,7 +42,7 @@ function BoardView.Facing(position: Vector3, side: string): CFrame
 end
 
 local function signature(u: UnitView): string
-	return `{u.champion}:{u.star}:{table.concat(u.items, ",")}`
+	return `{u.champion}:{u.star}:{table.concat(u.items, ",")}:{u.bonusHealth or 0}`
 end
 
 -- `board` is hidden while a replay owns the arena (showBoard = false); the bench always follows the viewer's side.
@@ -59,11 +67,12 @@ function BoardView.Show(self: BoardView, board: { UnitView }, bench: { UnitView 
 		local entry = self.entries[id]
 		if entry == nil then
 			entry = {
-				model = UnitModel.new(
-					self.folder,
-					{ champion = w.unit.champion, star = w.unit.star, items = w.unit.items },
-					true
-				),
+				model = UnitModel.new(self.folder, {
+					champion = w.unit.champion,
+					star = w.unit.star,
+					items = w.unit.items,
+					bonusHealth = w.unit.bonusHealth,
+				}, true),
 				signature = signature(w.unit),
 				unit = w.unit,
 				home = w.home,
@@ -80,6 +89,20 @@ end
 function BoardView.Model(self: BoardView, id: number): UnitModel.UnitModel?
 	local entry = self.entries[id]
 	return if entry then entry.model else nil
+end
+
+-- Lights the units whose champion is in `champions` (a hovered trait), or none.
+function BoardView.Light(self: BoardView, champions: { [number]: boolean }?, color: Color3?)
+	for _, entry in self.entries do
+		local on = champions ~= nil and champions[entry.unit.champion] == true
+		entry.model:Glow(if on then color else nil)
+	end
+end
+
+-- The shown unit with this id (its last state), or nil.
+function BoardView.Unit(self: BoardView, id: number): UnitView?
+	local entry = self.entries[id]
+	return if entry then entry.unit else nil
 end
 
 -- Puts a unit back where the last state has it (after a drag).

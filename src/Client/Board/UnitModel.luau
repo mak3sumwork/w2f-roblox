@@ -9,8 +9,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Data = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Data"))
+local Atoms = require(script.Parent.Parent:WaitForChild("Hud"):WaitForChild("Atoms"))
 local Look = require(script.Parent.Parent:WaitForChild("Look"))
-local Ui = require(script.Parent.Parent:WaitForChild("Ui"))
+local Prefs = require(script.Parent.Parent:WaitForChild("Prefs"))
+local Style = require(script.Parent.Parent:WaitForChild("Hud"):WaitForChild("Style"))
 
 local BODY = Vector3.new(3.2, 4, 3.2)
 local HEAD = 2.3
@@ -18,9 +20,25 @@ local PEDESTAL = Color3.fromRGB(30, 34, 48)
 local TEAM_MINE = Color3.fromRGB(96, 214, 150)
 local TEAM_THEIRS = Color3.fromRGB(236, 92, 104)
 local STAR_SCALE = { 1, 1.18, 1.36 }
-local STAR_COLOR = { Color3.fromRGB(205, 140, 90), Color3.fromRGB(200, 210, 225), Color3.fromRGB(255, 215, 80) }
 
-export type Info = { champion: number, star: number, items: { number }?, name: string? }
+-- Every unit's bars, so the "health bars" setting can show / hide them all at once.
+local billboards: { [BillboardGui]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+Prefs.Changed(function(key: string, value: any)
+	if key == "healthBars" then
+		for gui in billboards do
+			gui.Enabled = value == true
+		end
+	end
+end)
+
+export type Info = {
+	champion: number,
+	star: number,
+	items: { number }?,
+	name: string?,
+	bonusHealth: number?,
+	maxHp: number?, -- a fight's real max Health (the log's); else the star's base + bonus
+}
 
 -- One part of the placeholder: where it sits from the body's centre; `tint` = recoloured by Tint (DoTs, death).
 type Piece = { part: BasePart, offset: CFrame, tint: boolean }
@@ -47,6 +65,9 @@ export type UnitModel = typeof(setmetatable(
 		glow: Color3?,
 		flashUntil: number,
 		hp: Frame,
+		shield: Frame,
+		hpFraction: number,
+		shieldFraction: number,
 		mana: Frame,
 		manaBack: Frame,
 		billboard: BillboardGui,
@@ -69,22 +90,6 @@ local function part(parent: Instance, name: string, shape: Enum.PartType, size: 
 	p.Color = color
 	p.Parent = parent
 	return p
-end
-
-local function bar(parent: Instance, color: Color3, y: number, height: number): (Frame, Frame)
-	local back = Instance.new("Frame")
-	back.BorderSizePixel = 0
-	back.BackgroundColor3 = Color3.new(0, 0, 0)
-	back.BackgroundTransparency = 0.25
-	back.Position = UDim2.fromScale(0.08, y)
-	back.Size = UDim2.fromScale(0.84, height)
-	back.Parent = parent
-	local fill = Instance.new("Frame")
-	fill.BorderSizePixel = 0
-	fill.BackgroundColor3 = color
-	fill.Size = UDim2.fromScale(1, 1)
-	fill.Parent = back
-	return fill, back
 end
 
 local function def(champion: number): any
@@ -127,7 +132,7 @@ end
 function UnitModel.new(parent: Instance, info: Info, mine: boolean): UnitModel
 	local d = def(info.champion)
 	local cost = if d then d.cost else 0
-	local color = Ui.COST[cost] or Ui.CELL
+	local color = Style.Cost(cost)
 	local scale = STAR_SCALE[info.star] or 1
 	local model = Instance.new("Model")
 	model.Name = info.name or (if d then d.name else `#{info.champion}`)
@@ -238,42 +243,91 @@ function UnitModel.new(parent: Instance, info: Info, mine: boolean): UnitModel
 	table.insert(parts, disc)
 	model.PrimaryPart = body
 
+	-- The bars over the unit (fixed pixels, so they read at any camera distance): stars and name, Health with a tick
+	-- every 250 and a white shield segment, mana, and a token per item.
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Bars"
-	gui.Size = UDim2.fromOffset(96, 46)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, height + 0.6, 0)
+	gui.Size = UDim2.fromOffset(112, 50)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, height + 0.9, 0)
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.MaxDistance = 400
 	gui.Adornee = body
+	gui.Enabled = Prefs.Get("healthBars")
 	gui.Parent = model
+	billboards[gui] = true
 
-	Ui.Label(gui, model.Name, { Name = "Name", Size = UDim2.fromScale(1, 0.34), TextStrokeTransparency = 0.3 })
-	Ui.Label(gui, string.rep("★", info.star), {
-		Name = "Stars",
-		Position = UDim2.fromScale(0, 0.3),
-		Size = UDim2.fromScale(1, 0.24),
-		TextColor3 = STAR_COLOR[info.star] or Ui.TEXT,
-		TextStrokeTransparency = 0.3,
+	local title = Style.Text(`{Atoms.Stars(info.star)} {model.Name}`, 13, {
+		Name = "Title",
+		FontFace = Style.BODY_HEAVY,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 16),
+		Parent = gui,
 	})
-	local hp, _ = bar(gui, if mine then Ui.GOOD else Ui.BAD, 0.56, 0.16)
-	local mana, manaBack = bar(gui, Ui.MAGIC, 0.74, 0.08)
+	Style.textStroke(0.1).Parent = title
+	local back = Style.new("Frame", {
+		Name = "HealthBack",
+		Position = UDim2.new(0.5, -46, 0, 18),
+		Size = UDim2.fromOffset(92, 10),
+		BackgroundColor3 = Style.INK,
+		BackgroundTransparency = 0.1,
+		ClipsDescendants = true,
+		Parent = gui,
+	}, { Style.corner(3), Style.stroke(Style.INK, 1, 0) })
+	local hp = Style.new("Frame", {
+		Name = "Health",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = if mine then Style.GOOD else Style.BAD,
+		Parent = back,
+	}, { Style.gradient(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)) })
+	local shield = Style.new("Frame", {
+		Name = "Shield",
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Style.SHIELD,
+		Visible = false,
+		Parent = back,
+	})
+	local maxHp = info.maxHp or (if d and d.hp then (d.hp[info.star] or d.hp[1] or 0) + (info.bonusHealth or 0) else 0)
+	if maxHp > 0 then
+		for tick = 250, maxHp - 1, 250 do
+			Style.new("Frame", {
+				Position = UDim2.fromScale(tick / maxHp, 0),
+				Size = UDim2.new(0, 1, 1, 0),
+				BackgroundColor3 = Style.INK,
+				BackgroundTransparency = 0.35,
+				ZIndex = 3,
+				Parent = back,
+			})
+		end
+	end
+	local manaBack = Style.new("Frame", {
+		Name = "ManaBack",
+		Position = UDim2.new(0.5, -46, 0, 30),
+		Size = UDim2.fromOffset(92, 5),
+		BackgroundColor3 = Style.INK,
+		BackgroundTransparency = 0.1,
+		ClipsDescendants = true,
+		Parent = gui,
+	}, { Style.corner(2) })
+	local mana = Style.new("Frame", {
+		Name = "Mana",
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Style.MANA,
+		Parent = manaBack,
+	})
 
 	local items: { number } = info.items or {}
 	for i, item in items do
-		local itemDef = Data.items[item]
-		local badge = Instance.new("TextLabel")
-		badge.Name = `Item{i}`
-		badge.BorderSizePixel = 0
-		badge.BackgroundColor3 = Ui.ITEM
-		badge.TextColor3 = Color3.new(0, 0, 0)
-		badge.Font = Enum.Font.GothamBold
-		badge.TextScaled = true
-		badge.Text = if itemDef then string.sub(itemDef.name, 1, 2) else "?"
-		badge.AnchorPoint = Vector2.new(0.5, 0)
-		badge.Position = UDim2.fromScale(0.5 + (i - (#items + 1) / 2) * 0.2, 0.84)
-		badge.Size = UDim2.fromScale(0.18, 0.16)
-		badge.Parent = gui
+		local token = Atoms.ItemToken(item, 13, {
+			Name = `Item{i}`,
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, (i - (#items + 1) / 2) * 15, 0, 37),
+			Parent = gui,
+		})
+		local initials = token:FindFirstChild("Initials")
+		if initials then
+			initials:Destroy()
+		end
 	end
 
 	local self = setmetatable({
@@ -294,6 +348,9 @@ function UnitModel.new(parent: Instance, info: Info, mine: boolean): UnitModel
 		glow = nil :: Color3?,
 		flashUntil = 0,
 		hp = hp,
+		shield = shield,
+		hpFraction = 1,
+		shieldFraction = 0,
 		mana = mana,
 		manaBack = manaBack,
 		billboard = gui,
@@ -371,8 +428,26 @@ function UnitModel.MoveTo(self: UnitModel, feet: CFrame, seconds: number, walk: 
 	tween:Play()
 end
 
+local function paintHealth(self: UnitModel)
+	local h = math.clamp(self.hpFraction, 0, 1)
+	local sh = math.max(0, self.shieldFraction)
+	local total = h + sh
+	local squeeze = if total > 1 then 1 / total else 1
+	self.hp.Size = UDim2.fromScale(h * squeeze, 1)
+	self.shield.Visible = sh > 0
+	self.shield.Position = UDim2.fromScale(h * squeeze, 0)
+	self.shield.Size = UDim2.fromScale(sh * squeeze, 1)
+end
+
 function UnitModel.SetHp(self: UnitModel, fraction: number)
-	self.hp.Size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
+	self.hpFraction = fraction
+	paintHealth(self)
+end
+
+-- Shields as a fraction of max Health (drawn in white after the Health; both squeeze to fit when they pass full).
+function UnitModel.SetShield(self: UnitModel, fraction: number)
+	self.shieldFraction = fraction
+	paintHealth(self)
 end
 
 function UnitModel.SetMana(self: UnitModel, mana: number, manaMax: number)
@@ -450,7 +525,7 @@ function UnitModel.SetFade(self: UnitModel, fade: number)
 		local base = self.baseFade[p] or 0
 		p.Transparency = base + (1 - base) * fade
 	end
-	self.billboard.Enabled = fade < 0.5
+	self.billboard.Enabled = fade < 0.5 and Prefs.Get("healthBars") == true
 	if self.highlight then
 		self.highlight.Enabled = fade < 0.5 and self.highlight.Enabled
 	end

@@ -109,6 +109,7 @@ export type RulesView = {
 	rerollCost: number,
 	buyXpCost: number,
 	maxLevel: number,
+	startingHealth: number,
 	-- The HUD's stage tracker and economy hints (never rules on the client: the server still decides everything).
 	firstStageRounds: number,
 	roundsPerStage: number,

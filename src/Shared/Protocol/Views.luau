@@ -132,6 +132,7 @@ function Views.Rules(c: Config.MatchConfig): Protocol.RulesView
 		rerollCost = c.rerollCost,
 		buyXpCost = c.buyXpCost,
 		maxLevel = c.maxLevel,
+		startingHealth = c.startingHealth,
 		firstStageRounds = c.firstStageRounds,
 		roundsPerStage = c.roundsPerStage,
 		firstStagePveRounds = c.firstStagePveRounds,

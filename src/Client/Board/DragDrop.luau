@@ -24,7 +24,7 @@ export type Options = {
 	overShop: (screen: Vector2) -> boolean, -- screen = GUI coordinates (inset included)
 	onDrop: (unit: number, to: Target) -> (),
 	onTap: (spot: Arena.Spot?) -> (),
-	onDragChanged: (dragging: boolean, overShop: boolean) -> (), -- re-render highlights / the sell hint
+	onDragChanged: (dragging: boolean, overShop: boolean, unit: number?) -> (), -- re-render highlights / the sell zone
 }
 
 type Press = { input: InputObject, from: Vector2, spot: Arena.Spot?, unit: number?, dragging: boolean }
@@ -76,7 +76,7 @@ function DragDrop.Start(arena: Arena.Arena, view: BoardView.BoardView, opts: Opt
 			model:SetCFrame(CFrame.new(hit + Vector3.new(0, LIFT, 0)) * (model:Feet() - model:Feet().Position))
 		end
 		local to, shop = target(input)
-		opts.onDragChanged(true, shop)
+		opts.onDragChanged(true, shop, unit)
 		if to ~= nil and to ~= "Sell" and p.spot then
 			local spot = to :: Arena.Spot
 			local ok = not same(spot, p.spot) and opts.canDrop(unit, p.spot, spot)
@@ -114,6 +114,10 @@ function DragDrop.Start(arena: Arena.Arena, view: BoardView.BoardView, opts: Opt
 		end
 		if not p.dragging and (Vector2.new(input.Position.X, input.Position.Y) - p.from).Magnitude >= DRAG_PIXELS then
 			p.dragging = true
+			local lifted = view:Model(p.unit :: number)
+			if lifted then
+				lifted:Glow(Color3.fromRGB(255, 255, 255))
+			end
 		end
 		if p.dragging then
 			follow(p, input)
@@ -132,8 +136,12 @@ function DragDrop.Start(arena: Arena.Arena, view: BoardView.BoardView, opts: Opt
 		end
 		local unit = p.unit :: number
 		local to = target(input)
+		local lifted = view:Model(unit)
+		if lifted then
+			lifted:Glow(nil)
+		end
 		view:Reset(unit)
-		opts.onDragChanged(false, false)
+		opts.onDragChanged(false, false, nil)
 		if to == "Sell" then
 			opts.onDrop(unit, "Sell")
 		elseif to ~= nil and p.spot and not same(to :: Arena.Spot, p.spot) then

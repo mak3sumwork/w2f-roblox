@@ -15,6 +15,7 @@ local BoardView = require(script.Parent.Parent:WaitForChild("Board"):WaitForChil
 local ReplayTiming =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"):WaitForChild("ReplayTiming"))
 local Look = require(script.Parent.Parent:WaitForChild("Look"))
+local Prefs = require(script.Parent.Parent:WaitForChild("Prefs"))
 local Ui = require(script.Parent.Parent:WaitForChild("Ui"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local UnitModel = require(script.Parent.Parent:WaitForChild("Board"):WaitForChild("UnitModel"))
@@ -40,6 +41,8 @@ local STAT_LABEL: { [string]: string } = { AttackDamage = "AD", Armor = "Armor",
 local SHIELD = Color3.fromRGB(150, 200, 255)
 
 type Fighter = {
+	info: any, -- the log's UnitInfo (champion, star, items, side)
+	hp: number, -- Health now (follows Damage / Heal / MaxHp / Revive)
 	model: UnitModel.UnitModel,
 	color: Color3, -- spell / element colour (Look)
 	side: string,
@@ -144,6 +147,8 @@ local function addFighter(self: Replayer, u: any): Fighter
 	model:SetHp(u.hp / math.max(1, u.maxHp))
 	model:SetMana(u.mana, u.manaMax)
 	local f: Fighter = {
+		info = u,
+		hp = u.hp,
 		model = model,
 		color = Look.Color(u.champion),
 		side = u.side,
@@ -381,21 +386,28 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 	elseif kind == "Damage" then
 		local f = self.fighters[e.target]
 		if f then
+			f.hp = e.hp
 			f.model:SetHp(e.hp / f.maxHp)
 			shieldsTake(f, e.absorbed)
 			local total = e.amount + e.absorbed
 			if not late and total > 0 then
-				local color = if e.crit then Ui.SELECT else DAMAGE_COLOR[e.damageType] or Ui.TEXT
-				local text = if e.cause == "Execute" then "EXECUTE" elseif e.crit then `{total}!` else tostring(total)
-				popup(f, text, color, e.crit or e.cause == "Execute")
+				if Prefs.Get("damageNumbers") then
+					local color = if e.crit then Ui.SELECT else DAMAGE_COLOR[e.damageType] or Ui.TEXT
+					local text = if e.cause == "Execute"
+						then "EXECUTE"
+						elseif e.crit then `{total}!`
+						else tostring(total)
+					popup(f, text, color, e.crit or e.cause == "Execute")
+				end
 				f.model:Flash()
 			end
 		end
 	elseif kind == "Heal" then
 		local f = self.fighters[e.target]
 		if f then
+			f.hp = e.hp
 			f.model:SetHp(e.hp / f.maxHp)
-			if not late and e.amount > 0 then
+			if not late and e.amount > 0 and Prefs.Get("damageNumbers") then
 				popup(f, `+{e.amount}`, Ui.GOOD)
 				Vfx.Sparkle(self.folder, f.feet.Position + Vector3.new(0, 1, 0), Ui.GOOD)
 			end
@@ -511,6 +523,7 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 		if f then
 			local grew = e.maxHp > f.maxHp
 			f.maxHp = math.max(1, e.maxHp)
+			f.hp = e.hp
 			f.model:SetHp(e.hp / f.maxHp)
 			if not late and grew then
 				popup(f, `max HP {e.maxHp}`, Ui.GOOD)
@@ -535,6 +548,7 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 			f.model:SetFade(0)
 			f.model:Tint(nil)
 			f.model:SetCFrame(f.feet)
+			f.hp = e.hp
 			f.model:SetHp(e.hp / f.maxHp)
 			if not late then
 				popup(f, "BACK UP", Ui.GOOD, true)
@@ -565,6 +579,7 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 					s.part:Destroy()
 				end
 				f.shields = {}
+				f.hp = 0
 				f.model:SetHp(0)
 				f.model:SetFade(0.6)
 			end
@@ -606,6 +621,40 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 	end
 end
 
+-- The replay clock in ticks (nil when no replay runs).
+function Replayer.Clock(self: Replayer): number?
+	if not self.active then
+		return nil
+	end
+	return (os.clock() - self.start) * TICKS_PER_SECOND
+end
+
+-- The living fighter standing nearest a ground point (within a hex), for the HUD's tooltip: its log info, Health now and
+-- max Health, mana, and whether it is on your side.
+function Replayer.FighterAt(
+	self: Replayer,
+	point: Vector3
+): { info: any, hp: number, maxHp: number, mine: boolean, model: UnitModel.UnitModel }?
+	if not self.active then
+		return nil
+	end
+	local best: Fighter? = nil
+	local bestDistance = HexLayout.SIZE
+	for _, f in self.fighters do
+		if not f.dead then
+			local at = f.model:Feet().Position
+			local d = Vector2.new(at.X - point.X, at.Z - point.Z).Magnitude
+			if d < bestDistance then
+				best, bestDistance = f, d
+			end
+		end
+	end
+	if best == nil then
+		return nil
+	end
+	return { info = best.info, hp = best.hp, maxHp = best.maxHp, mine = best.side == self.mySide, model = best.model }
+end
+
 -- Call every frame: plays every cue up to the replay clock, follows shields and DoT tints.
 function Replayer.Step(self: Replayer)
 	if not self.active then
@@ -627,6 +676,7 @@ function Replayer.Step(self: Replayer)
 			f.dotColor = nil
 			f.model:Tint(nil)
 		end
+		local shielded = 0
 		for i = #f.shields, 1, -1 do
 			local s = f.shields[i]
 			if now >= s.expires then
@@ -634,8 +684,10 @@ function Replayer.Step(self: Replayer)
 				table.remove(f.shields, i)
 			else
 				s.part.CFrame = f.model.body.CFrame
+				shielded += s.left
 			end
 		end
+		f.model:SetShield(if f.dead then 0 else shielded / f.maxHp)
 	end
 end
 

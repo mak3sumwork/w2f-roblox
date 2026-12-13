@@ -10,8 +10,9 @@ local Camera = {}
 
 local PITCH = math.rad(54) -- looking down from the horizon
 local FOV = 30 -- vertical, degrees: low for little distortion, like a strategy camera
--- Screen space the board may use (fractions of the viewport): the HUD owns the rest.
-Camera.SAFE = { top = 0.075, bottom = 0.175, side = 0.165 }
+-- Screen space the board may use (fractions of the viewport): the HUD owns the rest (Hud sets it from its real layout).
+Camera.SAFE = { top = 0.085, bottom = 0.19, side = 0.15 }
+local close = false -- the "closer camera" setting: the enemy's back rows may slide under the top HUD
 
 local side = "A"
 local watching: RBXScriptConnection? = nil
@@ -53,7 +54,7 @@ function Camera.Solve(viewer: string, size: Vector2): CFrame
 	local aspect = math.max(0.5, size.X / math.max(1, size.Y))
 	local e = Arena.Extents()
 	local safe = Camera.SAFE
-	local nearY, farY = 1 - safe.bottom, safe.top
+	local nearY, farY = 1 - safe.bottom, if close then safe.top - 0.1 else safe.top
 	local function fits(distance: number): (boolean, number)
 		local aim = aimFor(sign, distance, aspect, e.benchEdge, nearY)
 		local f = frameFor(sign, aim, distance, aspect)
@@ -80,6 +81,15 @@ local function apply()
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = FOV
 	cam.CFrame = Camera.Solve(side, cam.ViewportSize)
+end
+
+-- The HUD's footprint (fractions of the viewport) and the closer-camera setting; re-fits at once.
+function Camera.SetSafe(top: number, bottom: number, sideFraction: number, closer: boolean)
+	Camera.SAFE = { top = top, bottom = bottom, side = sideFraction }
+	close = closer
+	if watching then
+		apply()
+	end
 end
 
 function Camera.Point(viewer: string)

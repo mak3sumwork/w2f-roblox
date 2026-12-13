@@ -123,13 +123,15 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **R4 — real board & replay: BUILT (2026-12-13), waiting for the user's playtest.** 3D arena + camera + placeholder units + drag-and-drop + 3D replay
   played in Studio with no errors. The MCP screenshot does NOT render BillboardGuis, so names / bars / damage numbers are unverified by Claude. Old `.glb` art not imported yet.
 * **R5 — abilities for the first 14: DONE (2026-12-13).** All 14 champions have their spells and passives; 200 bot matches clean, mean fight 22.5 s.
-* **R6 — HUD / UI like TFT: NEXT (user, 2026-12-13).** Look and act like TFT, our own art and words; don't touch the effects. Spec: NEXTUP.md.
+* **R6 — HUD / UI: BUILT (2026-12-13), waiting for the user's playtest.** Laid out on the user's reference screenshot (positions, sizes, behaviour); our own
+  frames, icons and fonts (no TFT art). User cost colours: 1 #948353, 2 #1e3d18, 3 #1d4d49, 4 #4a151e, 5 #35287a. Open checks: NEXTUP.md.
+* **Arena: the user's floating island (2026-12-13).** `tools/blender/arena.py` -> `assets/arena/Arena.glb` -> imported once in Studio -> `src/Assets/Arena.rbxm`.
 * **R6.5 — sounds, VFX, models, animations, art:** VFX set, art slot + animation hooks and the rig path are built; waiting for the user's art and
   their OK to upload sounds (asset owner = the user's personal account).
 * **R7 — the full W2F game: DONE (2026-12-13)** (user asked for it before R6 is closed): all 35 champions, all 17 traits (every origin's
   fight and match systems), all 36 items + Seed / Orb + 16 emblems + 24 Najmi Prototypes + Item Remover, 5 special units. 200 bot matches clean.
   Choices made where the design is silent are in DECISIONS (marked NEEDS USER CONFIRMATION).
-* **Next:** creep rounds like TFT (NEXTUP), R6 HUD, R6.5 art / sounds, then R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
+* **Next:** R6 playtest fixes, creep rounds like TFT (NEXTUP), R6.5 art / sounds, then R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
   Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force the whole time.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).
@@ -223,7 +225,7 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **3D board (R4):** `Shared/Protocol/HexLayout` = the only hex <-> world math (pointy-top, SIZE 4 studs, arena centred on the origin, A toward +z, column x toward +x,
   bench 10 studs behind row 0; side B = everything turned 180 degrees). The client uses log coordinates as they are; the away viewer's CAMERA turns, the arena never does.
   Replay timing = `Shared/Protocol/ReplayTiming.Cues` (Windup / Launch / Impact for attacks, Channel / Cast for spells, sorted by start tick then log order).
-  Studio MCP mouse input takes coordinates WITHOUT the 58 px top inset: use `Camera:WorldToScreenPoint`, not `WorldToViewportPoint`.
+  Studio MCP mouse input: see the last Locked Mechanics line (2026-12-13: the inset IS included).
 * **R5 primitives (docs/PORTING.md):** passives = per-star Mods keys on the champion (revive, castOnDeath, rallyRecast, openingLeap, start/attack shell shield,
   noHeal, rockets). New effects Dash / Blink / Steal; Damage growth + waves; Shield healthPercent + burst; Heal overhealShield; Status attacks / step-scaled
   duration / durationPercent; DoT jumps; `onKill`; ability `recastOnKill`. New statuses Tether / Untargetable / Taunt. New targets EnemiesWithin, AroundTarget,
@@ -259,3 +261,14 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   opens Planning (seats ascending); `Handle(seat, raw)` = rate limit (20 burst, 20/s, extras dropped silently) -> `Validate` -> `Apply`, refusals answered with `refused`;
   `ready` from every living human ends Planning (after the bots played); no living human = one `SkipPhase` per Advance to the end; `Leave` hands the seat to a bot.
   Views show Health clamped at 0 (the match keeps negatives for elimination order). `Server/Lobby` only seats players (join order, extras watch as seat 0) and moves messages.
+* **R6 HUD (client):** `Client/Hud/*`, design pixels for a 1080-tall screen, one `UIScale` (x1.35 on touch, never narrower than 1500 design px); the HUD tells
+  `Camera.SetSafe` its footprint and the camera SOLVES its position (pitch 54, FOV 30) so both benches and the board fit between the panels. Tooltip stats come
+  from the engine (`Protocol/UnitStats` = `CombatSimulator.Prepare` against nobody); per-star ability numbers are highlighted in the design text (`Tips.StarText`).
+  Hotkeys = one InputContext (Input Action System), rebinding edits the InputBinding. Settings / Team Planner last for the session only (no DataStore yet).
+  `ScreenGui.ZIndexBehavior = Sibling` in the HUD. Style children lists are `{ any }` (strict typing infers a list from its first element).
+* **Arena:** stage model in `ReplicatedStorage.Assets.Arena` (floor top y = 0, centred, home = +z, 1 Blender metre = 6.928 studs = one hex). The importer
+  turns glTF 180 degrees and drops flat colours: both fixed on the model before it was saved to the .rbxm. The drag grid (your half + bench outlines, gold
+  under the held unit) and the interest coins are built by `Board/Arena`; `Board/Scene` lights the world and moves the waterfall, sun disc, moonstone,
+  orbiters and islets by their node names. Interest (0..cap) is PUBLIC in `PlayerView.interest`; gold stays private.
+* Pulling a model out of a saved place: Lune `@lune/roblox` `deserializePlace` -> `serializeModel` (see NEXTUP). MCP mouse coordinates = viewport
+  coordinates INCLUDING the 58 px top inset (`WorldToScreenPoint` + 58); held-button drags do not arrive as drags through the MCP mouse tool.

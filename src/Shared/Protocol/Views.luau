@@ -5,9 +5,9 @@
 local Config = require("../Match/Config")
 local Fixed = require("../Engine/Fixed")
 local MatchManager = require("../Match/MatchManager")
+local Origins = require("../Match/Origins")
 local Protocol = require("../Protocol")
 local Roster = require("../Match/Roster")
-local Traits = require("../Engine/Traits")
 
 local Views = {}
 
@@ -20,6 +20,8 @@ function Views.Unit(u: Roster.Unit): Protocol.UnitView
 		y = u.y,
 		items = table.clone(u.items),
 		bonusHealth = if u.bonusHealth > 0 then u.bonusHealth else nil,
+		plant = if u.plant then true else nil,
+		slots = if u.slots > 1 then u.slots else nil,
 	}
 end
 
@@ -53,6 +55,17 @@ function Views.Private(match: MatchManager.MatchManager, seat: number): Protocol
 		shopLocked = p.shopLocked,
 		bench = unitsAt(p.roster, "Bench"),
 		bag = table.clone(p.bag),
+		origins = {
+			seliniPath = p.origins.seliniPath,
+			seliniGold = p.origins.seliniGold,
+			starDust = p.origins.starDust,
+			dustTier = 1 + p.origins.dustSaves,
+			prototypeOffer = table.clone(p.origins.prototypeOffer),
+			modules = table.clone(p.origins.modules),
+			moduleOffer = table.clone(p.origins.moduleOffer),
+			specialOffer = p.origins.specialOffer,
+			specialCost = Origins.SPECIAL_COST,
+		},
 	}
 end
 
@@ -60,12 +73,8 @@ function Views.Player(match: MatchManager.MatchManager, seat: number, name: stri
 	local p = match:Player(seat)
 	assert(p, `Views.Player: no seat {seat}`)
 	local board = unitsAt(p.roster, "Board")
-	local ids: { number } = {}
-	for _, u in board do
-		table.insert(ids, u.champion)
-	end
 	local traits: { { name: string, count: number, tier: number } } = {}
-	for _, a in Traits.Count(ids, match.data.champions, match.data.traits) do
+	for _, a in Origins.BoardTraits(p, match.data) do
 		table.insert(traits, { name = a.name, count = a.count, tier = a.tier })
 	end
 	return {

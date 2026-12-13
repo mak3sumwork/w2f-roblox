@@ -10,6 +10,7 @@
 
 local CombatSimulator = require("../Engine/CombatSimulator")
 local Config = require("./Config")
+local Origins = require("./Origins")
 local PlayerState = require("./PlayerState")
 local Pve = require("./Pve")
 local Rng = require("../Engine/Rng")
@@ -102,6 +103,7 @@ function MatchManager.new(o: Options): MatchManager
 	local function fire(name: string, ...: any)
 		match:Fire(name, ...)
 	end
+	local paths = root:Stream("selini")
 	for seat = 1, o.config.playerCount do
 		table.insert(
 			self.players,
@@ -112,6 +114,8 @@ function MatchManager.new(o: Options): MatchManager
 				items = o.data.items,
 				pool = self.pool,
 				rng = root:Stream(`shop{seat}`),
+				originRng = root:Stream(`origins{seat}`),
+				seliniPath = Origins.PATHS[paths:Below(#Origins.PATHS) + 1],
 				fire = fire,
 			})
 		)
@@ -361,6 +365,10 @@ local function runCombat(self: MatchManager)
 				champions = self.library,
 				traits = self.data.traits,
 				items = self.data.items,
+				sides = {
+					A = Origins.Context(self.players[m.home]),
+					B = if m.pve then nil else Origins.Context(self.players[m.away]),
+				},
 			})
 			outcome.log = log
 			outcome.winner = if log.winner == "A" then "Home" elseif log.winner == "B" then "Away" else "Draw"
@@ -448,6 +456,13 @@ local function applyOutcomes(self: MatchManager)
 					away:RecordResult("Win")
 				end
 			end
+			local log = outcome.log
+			if log then
+				Origins.AfterFight(home, self.data, log, "A", true, outcome.winner == "Away")
+				if not m.ghost then
+					Origins.AfterFight(away, self.data, log, "B", true, outcome.winner == "Home")
+				end
+			end
 		end
 	end
 
@@ -497,6 +512,7 @@ enterPhase = function(self: MatchManager, phase: Phase)
 				p.shop:Refresh(p.level)
 				self:Fire("OnShopChanged", seat, p.shop:Slots())
 			end
+			Origins.Upkeep(p, self.data)
 		end
 	elseif phase == "Combat" then
 		buildMatchups(self)
@@ -541,6 +557,14 @@ local function boardLocked(self: MatchManager, p: PlayerState.PlayerState, unit:
 	return u ~= nil and u.location == "Board"
 end
 
+-- An action changed the player: plants, board slots and offers follow (only while the board may change).
+local function upkeep(self: MatchManager, p: PlayerState.PlayerState, result: Result): Result
+	if result == "Ok" and self.phase == "Planning" then
+		Origins.Upkeep(p, self.data)
+	end
+	return result
+end
+
 local function isInt(v: any): boolean
 	return type(v) == "number" and v == v // 1
 end
@@ -560,7 +584,7 @@ function MatchManager.TryBuy(self: MatchManager, seat: number, slot: number): Re
 	elseif not isInt(slot) then
 		return "InvalidSlot"
 	end
-	return p:TryBuy(slot, self.phase ~= "Planning")
+	return upkeep(self, p, p:TryBuy(slot, self.phase ~= "Planning"))
 end
 
 function MatchManager.TryBuyXp(self: MatchManager, seat: number): Result
@@ -568,7 +592,7 @@ function MatchManager.TryBuyXp(self: MatchManager, seat: number): Result
 	if p == nil then
 		return check :: Result
 	end
-	return p:TryBuyXp()
+	return upkeep(self, p, p:TryBuyXp())
 end
 
 -- A locked shop keeps its offer through the next round's refresh.
@@ -590,7 +614,7 @@ function MatchManager.TrySell(self: MatchManager, seat: number, unit: number): R
 	elseif boardLocked(self, p, unit) then
 		return "UnitInCombat"
 	end
-	return p:TrySell(unit)
+	return upkeep(self, p, p:TrySell(unit))
 end
 
 -- To bench slot (x, 0) or board cell (x, y); swaps with whatever is there. While the board is locked only bench <-> bench.
@@ -612,7 +636,7 @@ function MatchManager.TryMove(
 	elseif self.phase ~= "Planning" and (location == "Board" or boardLocked(self, p, unit)) then
 		return "UnitInCombat"
 	end
-	return p:TryMove(unit, location, x, y)
+	return upkeep(self, p, p:TryMove(unit, location, x, y))
 end
 
 -- Items may go onto board units while they fight too: the round's fight is already simulated, so it counts from the next one.
@@ -625,7 +649,7 @@ function MatchManager.TryEquip(self: MatchManager, seat: number, unit: number, i
 	elseif not isInt(item) then
 		return "InvalidItem"
 	end
-	return p:TryEquip(unit, item)
+	return upkeep(self, p, p:TryEquip(unit, item))
 end
 
 function MatchManager.TryUnequip(self: MatchManager, seat: number, unit: number, slot: number): Result
@@ -639,7 +663,7 @@ function MatchManager.TryUnequip(self: MatchManager, seat: number, unit: number,
 	elseif boardLocked(self, p, unit) then
 		return "UnitInCombat"
 	end
-	return p:TryUnequip(unit, slot)
+	return upkeep(self, p, p:TryUnequip(unit, slot))
 end
 
 function MatchManager.TryCombineItems(self: MatchManager, seat: number, first: number, second: number): Result
@@ -649,7 +673,45 @@ function MatchManager.TryCombineItems(self: MatchManager, seat: number, first: n
 	elseif not isInt(first) or not isInt(second) then
 		return "InvalidItem"
 	end
-	return p:TryCombineBagItems(first, second)
+	return upkeep(self, p, p:TryCombineBagItems(first, second))
+end
+
+-- ---- Origin choices ----
+
+function MatchManager.TryPickModule(self: MatchManager, seat: number, index: number): Result
+	local check, p = actor(self, seat, "Shop")
+	if p == nil then
+		return check :: Result
+	elseif not isInt(index) then
+		return "NoOffer"
+	end
+	return upkeep(self, p, Origins.PickModule(p, index))
+end
+
+function MatchManager.TryPickPrototype(self: MatchManager, seat: number, index: number): Result
+	local check, p = actor(self, seat, "Shop")
+	if p == nil then
+		return check :: Result
+	elseif not isInt(index) then
+		return "NoOffer"
+	end
+	return upkeep(self, p, Origins.PickPrototype(p, index))
+end
+
+function MatchManager.TrySaveDust(self: MatchManager, seat: number): Result
+	local check, p = actor(self, seat, "Shop")
+	if p == nil then
+		return check :: Result
+	end
+	return upkeep(self, p, Origins.SaveDust(p))
+end
+
+function MatchManager.TryBuySpecial(self: MatchManager, seat: number): Result
+	local check, p = actor(self, seat, "Planning")
+	if p == nil then
+		return check :: Result
+	end
+	return upkeep(self, p, Origins.BuySpecial(p, self.data))
 end
 
 -- ---- Diagnostics ----

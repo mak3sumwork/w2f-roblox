@@ -20,21 +20,24 @@ function Traits.Tier(trait: Types.TraitDef, count: number): number
 	return tier
 end
 
--- Every trait carried by at least one of the champions (ids, repeats allowed), with its distinct-champion count and tier,
--- sorted by name.
-function Traits.Count(
-	championIds: { number },
-	champions: { [number]: Types.ChampionDef },
-	traits: { [string]: Types.TraitDef }
-): { Active }
+-- One unit as trait counting sees it: its champion, its traits (emblems included) and whether it counts twice for classes.
+export type Entry = { champion: number, traits: { string }, twice: boolean }
+
+-- Every trait the entries carry, counting DISTINCT champions per trait (an entry with `twice` adds one more for its
+-- class traits). Sorted by name.
+function Traits.CountEntries(entries: { Entry }, traits: { [string]: Types.TraitDef }): { Active }
 	local seen: { [string]: { [number]: boolean } } = {}
 	local counts: { [string]: number } = {}
-	for _, id in championIds do
-		for _, name in champions[id].traits do
-			if traits[name] ~= nil then
+	for _, e in entries do
+		for _, name in e.traits do
+			local def = traits[name]
+			if def ~= nil then
 				seen[name] = seen[name] or {}
-				if not seen[name][id] then
-					seen[name][id] = true
+				if not seen[name][e.champion] then
+					seen[name][e.champion] = true
+					counts[name] = (counts[name] or 0) + 1
+				end
+				if def.kind == "Class" and e.twice then
 					counts[name] = (counts[name] or 0) + 1
 				end
 			end
@@ -50,35 +53,35 @@ function Traits.Count(
 	return out
 end
 
--- Every trait the units carry (their own list: emblems included), counting DISTINCT champions per trait (a unit with
--- Mods classCountsTwice adds one more for its class traits); plants and summons count for nothing. Sorted by name.
+-- The traits of a side's fighters (their own lists: emblems included; Mods classCountsTwice counts twice for classes);
+-- plants and summons count for nothing.
 function Traits.CountUnits(units: { Types.Unit }, traits: { [string]: Types.TraitDef }): { Active }
-	local seen: { [string]: { [number]: boolean } } = {}
-	local counts: { [string]: number } = {}
+	local entries: { Entry } = {}
 	for _, u in units do
 		if not u.plant and not u.summon then
-			for _, name in u.traits do
-				local def = traits[name]
-				if def ~= nil then
-					seen[name] = seen[name] or {}
-					if not seen[name][u.champion] then
-						seen[name][u.champion] = true
-						counts[name] = (counts[name] or 0) + 1
-					end
-					if def.kind == "Class" and Mods.Has(u.mods, "classCountsTwice") then
-						counts[name] = (counts[name] or 0) + 1
-					end
-				end
+			table.insert(
+				entries,
+				{ champion = u.champion, traits = u.traits, twice = Mods.Has(u.mods, "classCountsTwice") }
+			)
+		end
+	end
+	return Traits.CountEntries(entries, traits)
+end
+
+-- The merged mods of a trait's active tier (members + team), to read match-level keys; empty if it is not active.
+function Traits.TierMods(active: { Active }, traits: { [string]: Types.TraitDef }, name: string): Mods.Mods
+	local out: Mods.Mods = {}
+	for _, a in active do
+		if a.name == name and a.tier > 0 then
+			local tier = traits[name].tiers[a.tier]
+			if tier.members then
+				Mods.Add(out, tier.members)
+			end
+			if tier.team then
+				Mods.Add(out, tier.team)
 			end
 		end
 	end
-	local out: { Active } = {}
-	for name, count in counts do
-		table.insert(out, { name = name, count = count, tier = Traits.Tier(traits[name], count) })
-	end
-	table.sort(out, function(a, b)
-		return a.name < b.name
-	end)
 	return out
 end
 

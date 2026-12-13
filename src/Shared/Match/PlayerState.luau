@@ -14,6 +14,22 @@ export type Fire = (name: string, seat: number, ...any) -> ()
 
 export type Income = { base: number, interest: number, streak: number, passiveXp: number, total: number }
 
+-- The origins' match-level state (Match/Origins): Selini's path and what it made, Najmi's star dust and offer, Hexagon's
+-- modules and offer, Phaisa's progress and the special shop offer. `rng` draws the offers (the player's own stream).
+export type OriginState = {
+	seliniPath: string, -- "Enlightenment" | "Prosperity" (picked at the start from the match seed)
+	seliniGold: number, -- gold the Prosperity path made this match
+	seliniTakedowns: number, -- Selini takedowns not paid out yet
+	starDust: number,
+	dustSaves: number, -- offers saved in a row (the next offer is that many tiers higher, at most 3)
+	prototypeOffer: { number }, -- item ids on offer (empty = none)
+	modules: { string }, -- Hexagon modules installed
+	moduleOffer: { string }, -- module ids on offer (empty = none)
+	phaisaCombats: number, -- player combats fought with Phaisa (4)
+	specialOffer: number, -- a special champion on offer in the special shop slot (0 = none)
+	rng: Rng.Rng,
+}
+
 type Fields = {
 	seat: number,
 	config: Config.MatchConfig,
@@ -33,6 +49,7 @@ type Fields = {
 	shopLocked: boolean,
 	eliminated: boolean,
 	placement: number, -- 0 while alive and unplaced
+	origins: OriginState,
 }
 
 local PlayerState = {}
@@ -47,6 +64,8 @@ export type Options = {
 	items: { [number]: Types.ItemDef },
 	pool: SharedPool.SharedPool,
 	rng: Rng.Rng, -- the shop's own stream
+	originRng: Rng.Rng?, -- the origin offers' own stream (Match/Origins)
+	seliniPath: string?,
 	fire: Fire?,
 }
 
@@ -79,6 +98,19 @@ function PlayerState.new(o: Options): PlayerState
 		shopLocked = false,
 		eliminated = false,
 		placement = 0,
+		origins = {
+			seliniPath = o.seliniPath or "Enlightenment",
+			seliniGold = 0,
+			seliniTakedowns = 0,
+			starDust = 0,
+			dustSaves = 0,
+			prototypeOffer = {},
+			modules = {},
+			moduleOffer = {},
+			phaisaCombats = 0,
+			specialOffer = 0,
+			rng = o.originRng or Rng.new(o.seat):Stream("origins"),
+		},
 	}
 	self.roster:SetBoardCapacity(1)
 	return setmetatable(self, PlayerState)

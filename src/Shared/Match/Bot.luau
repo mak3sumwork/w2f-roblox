@@ -12,6 +12,7 @@
 
 local Config = require("./Config")
 local MatchManager = require("./MatchManager")
+local Origins = require("./Origins")
 local PlayerState = require("./PlayerState")
 local Rng = require("../Engine/Rng")
 local Roster = require("./Roster")
@@ -109,13 +110,23 @@ local function addToSets(ctx: Context, sets: TagSets, champion: number)
 	end
 end
 
+-- Plants are worth nothing to field (they stand anyway); a reward unit (Vyolith, the Queen) counts as a 5-cost.
 local function unitPower(ctx: Context, u: Roster.Unit): number
-	return ctx.champions[u.champion].cost * 4 * STAR_FACTOR[u.star] + #u.items * 3
+	if u.plant then
+		return 0
+	end
+	local cost = ctx.champions[u.champion].cost
+	return (if cost == 0 then 5 else cost) * 4 * STAR_FACTOR[u.star] + #u.items * 3
 end
 
 -- The `capacity` units to field: repeatedly the one whose strength + 1.5 x the synergy it adds is highest (ties: lowest id).
 local function chooseBoard(ctx: Context, roster: Roster.Roster, capacity: number): { Roster.Unit }
-	local remaining = table.clone(roster:Units())
+	local remaining: { Roster.Unit } = {}
+	for _, u in roster:Units() do
+		if not u.plant then
+			table.insert(remaining, u)
+		end
+	end
 	local chosen: { Roster.Unit } = {}
 	local sets: TagSets = {}
 	while #chosen < capacity and #remaining > 0 do
@@ -188,7 +199,7 @@ local function weakestSellable(ctx: Context, roster: Roster.Roster): Roster.Unit
 		return { #u.items, if u.location == "Board" then 1 else 0, ctx.champions[u.champion].cost, u.id }
 	end
 	for _, u in roster:Units() do
-		if u.star == 1 and roster:CountOf(u.champion, 1) < 2 then
+		if u.star == 1 and not u.plant and ctx.champions[u.champion].cost > 0 and roster:CountOf(u.champion, 1) < 2 then
 			if weakest == nil then
 				weakest = u
 			else
@@ -322,7 +333,7 @@ local function arrangeBoard(self: Bot, ctx: Context, p: PlayerState.PlayerState)
 				-- Full: it takes the place of the weakest fielded unit that did not make the cut.
 				local out: Roster.Unit? = nil
 				for _, other in roster:Units() do
-					if other.location == "Board" and not chosen[other.id] then
+					if other.location == "Board" and not chosen[other.id] and not other.plant then
 						if
 							out == nil
 							or unitPower(ctx, other) < unitPower(ctx, out)
@@ -355,7 +366,7 @@ local function equipItems(self: Bot, ctx: Context, p: PlayerState.PlayerState)
 		local best: Roster.Unit? = nil
 		local bestScore = NOT_WANTED
 		for _, u in p.roster:Units() do
-			if u.location == "Board" then
+			if u.location == "Board" and not u.plant and ctx.match.data.items[item].kind ~= "Consumable" then
 				local score = scoreItem(ctx, p, u, item)
 				if score > bestScore or (score == bestScore and best ~= nil and u.id < best.id) then
 					best, bestScore = u, score
@@ -378,13 +389,19 @@ function Bot.Tick(self: Bot, match: MatchManager.MatchManager)
 		return
 	end
 	self.lastRound = match:Round()
-	local ctx: Context = { match = match, champions = match.data.champions, traits = match.data.traits }
+	local ctx: Context = { match = match, champions = match.library, traits = match.data.traits }
 	while p.gold > self.profile.levelUpAboveGold do
 		if match:TryBuyXp(self.seat) ~= "Ok" then
 			break
 		end
 	end
 	buyUnits(self, ctx, p)
+	-- Origin offers: the first module and prototype on offer; the special unit when it leaves the savings intact.
+	match:TryPickModule(self.seat, 1)
+	match:TryPickPrototype(self.seat, 1)
+	if p.origins.specialOffer ~= 0 and p.gold - Origins.SPECIAL_COST >= keepGold(self, ctx, p) then
+		match:TryBuySpecial(self.seat)
+	end
 	arrangeBoard(self, ctx, p)
 	equipItems(self, ctx, p)
 end

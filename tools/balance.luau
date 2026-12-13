@@ -10,6 +10,7 @@ local Bot = require("../src/Shared/Match/Bot")
 local Config = require("../src/Shared/Match/Config")
 local Data = require("../src/Shared/Data")
 local MatchManager = require("../src/Shared/Match/MatchManager")
+local Origins = require("../src/Shared/Match/Origins")
 local Traits = require("../src/Shared/Engine/Traits")
 
 local matches, firstSeed = 200, 1000
@@ -73,6 +74,7 @@ for seed = firstSeed, firstSeed + matches - 1 do
 			bots[seat] = Bot.new(seat, seed)
 		end
 		local lastBoard: { [number]: { number } } = {}
+		local lastTraits: { [number]: { Traits.Active } } = {}
 		m:Start()
 		while not m:IsFinished() do
 			assert(m:Round() <= 100, `seed {seed}: the match did not end by round 100`)
@@ -87,11 +89,13 @@ for seed = firstSeed, firstSeed + matches - 1 do
 					if p:IsAlive() then
 						local board: { number } = {}
 						for _, u in p.roster:Units() do
-							if u.location == "Board" and not table.find(board, u.champion) then
+							local real = Data.champions[u.champion] ~= nil -- plants and rewards are not in the table
+							if u.location == "Board" and real and not table.find(board, u.champion) then
 								table.insert(board, u.champion)
 							end
 						end
 						lastBoard[seat] = board
+						lastTraits[seat] = Origins.BoardTraits(p, m.data)
 					end
 				end
 				for _, o in m:Outcomes() do
@@ -121,7 +125,7 @@ for seed = firstSeed, firstSeed + matches - 1 do
 			for _, champion in board do
 				tally(byChampion, champion, p.placement)
 			end
-			for _, a in Traits.Count(board, Data.champions, Data.traits) do
+			for _, a in lastTraits[seat] or {} do
 				if a.tier > 0 then
 					tally(byTrait, `{a.name} ({Data.traits[a.name].breakpoints[a.tier]})`, p.placement)
 				end

@@ -22,6 +22,10 @@ export type Command =
 	| { t: "lock_shop", locked: boolean }
 	| { t: "ready" }
 	| { t: "sync" }
+	| { t: "pick_module", index: number }
+	| { t: "pick_prototype", index: number }
+	| { t: "save_dust" }
+	| { t: "buy_special" }
 
 export type Refusal = "NotATable" | "UnknownCommand" | "BadField"
 
@@ -36,6 +40,21 @@ export type UnitView = {
 	y: number,
 	items: { number },
 	bonusHealth: number?,
+	plant: boolean?, -- a Nature plant (never benched or sold)
+	slots: number?, -- board slots it takes when more than 1
+}
+
+-- The player's origin state (Match/Origins): only the owner sees it.
+export type OriginView = {
+	seliniPath: string,
+	seliniGold: number,
+	starDust: number,
+	dustTier: number, -- the tier of the next prototype offer (1..4)
+	prototypeOffer: { number }, -- item ids, empty = no offer
+	modules: { string }, -- Hexagon modules installed
+	moduleOffer: { string }, -- module ids, empty = no offer
+	specialOffer: number, -- champion id in the special shop slot, 0 = none
+	specialCost: number,
 }
 
 -- Only for the player who owns it: gold, shop, bench and bag never go to anyone else.
@@ -49,6 +68,7 @@ export type PrivateView = {
 	shopLocked: boolean,
 	bench: { UnitView }, -- x = bench slot
 	bag: { number }, -- item ids
+	origins: OriginView,
 }
 
 -- Everyone may see these.
@@ -138,6 +158,10 @@ local SHAPES: { [string]: { Field } } = {
 	lock_shop = { { name = "locked", kind = "bool", lo = 0, hi = 0 } },
 	ready = {},
 	sync = {},
+	pick_module = { int("index", 1, 3) },
+	pick_prototype = { int("index", 1, 3) },
+	save_dust = {},
+	buy_special = {},
 }
 
 local function fieldOk(f: Field, v: any): boolean
@@ -197,6 +221,14 @@ function Protocol.Apply(match: MatchManager.MatchManager, seat: number, c: Comma
 		return match:TryCombineItems(seat, c.a, c.b)
 	elseif c.t == "lock_shop" then
 		return match:TrySetShopLock(seat, c.locked)
+	elseif c.t == "pick_module" then
+		return match:TryPickModule(seat, c.index)
+	elseif c.t == "pick_prototype" then
+		return match:TryPickPrototype(seat, c.index)
+	elseif c.t == "save_dust" then
+		return match:TrySaveDust(seat)
+	elseif c.t == "buy_special" then
+		return match:TryBuySpecial(seat)
 	end
 	return "Ok"
 end

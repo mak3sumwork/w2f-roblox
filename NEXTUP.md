@@ -1,6 +1,6 @@
 # NEXTUP — read this first, then continue
 
-Rewritten at the end of every R-session. Last updated: **R6 part 2a (2026-12-13)**. Next session: **R6 part 2 continued — playtest fixes, then art/sounds when the user has them**.
+Rewritten at the end of every R-session. Last updated: **R6 part 2a + R7 champions (2026-12-13)**. Next session: **R6 part 2 continued — playtest fixes, then art/sounds when the user has them**.
 Order (user, 2026-12-12): R4 board & replay -> R5 abilities (14) -> **R6 look, sound, feel** -> R7 all champions (full W2F) -> R8 gods/augments ->
 R9 mobile + faster (6 players) -> R10 multiplayer -> R11 story mode -> R12 launch (phase table at the top of `docs/ROADMAP.md`).
 
@@ -35,6 +35,14 @@ All game state on the server; the client only sends requests and shows what it r
   scales to the placeholder's height, puts the feet on the ground. **Untested with a real rig.** Sound fields exist but nothing plays them yet.
 * HUD (seen in screenshots, works): shop cards, hover/tap info with ability + passive texts, trait rows (tap = trait text), coach line, red Board
   count, banners, end screen (standings), item combine preview (not seen: no items in the test).
+
+## R7 champions done (2026-12-13, same day, on the user's request "do all champ abilities, finish all roster")
+* All 35 champions built (3 batches, commits 39f4ddf..HEAD): see ROADMAP R7, docs/PORTING.md "R7 primitives", CLAUDE.md "R7 primitives".
+* **Ask the user** (in DECISIONS, marked NEEDS USER CONFIRMATION): Skeleton armor / MR / attack speed / range (Fighter line used), Hexa's missile
+  damage type (physical used). Balance first look (build/balance.txt, 200 matches): Aureon 89% top 4, Alesk 70%, the 1-costs 12-29%.
+  Numbers are the user's design: report, never retune on our own.
+* R7 still open: origins (Selini, Phaisa, Coregons, Hexagon, Najmi, Nature, Omnilium, Blade Brothers, Hexa: match-level systems + UI), the
+  other 28 items. Nothing of R7 was playtested by the user yet (it plays in the normal match: the shop now sells all 35).
 
 ## State after R6 part 2a (2026-12-13, commit after 7c67300; NOTHING pushed yet: 7 commits waiting)
 * User answers: playtest **later** (still open); **no Alesk art yet; no uploads** (sounds wait); the 3-star numbers question was not

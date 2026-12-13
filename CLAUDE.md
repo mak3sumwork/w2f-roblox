@@ -125,11 +125,12 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **R5 — abilities for the first 14: DONE (2026-12-13).** All 14 champions have their spells and passives; 200 bot matches clean, mean fight 22.5 s.
 * **R6 — look, sound, feel: IN PROGRESS (2026-12-13).** Built without art: VFX set, art slot + animation hooks, UI pass (texts from the design
   docs, coach hint, banners, end screen). Waiting for: the user's Alesk art, sound uploads (asset owner = the user's personal account), playtest.
-* **Next:** finish R6, then R7 all champions (full W2F), R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
+* **R7 — all 35 champions: DONE (2026-12-13)** (user asked for it before R6 is closed). Origins (except Helios) and the other 28 items still open.
+* **Next:** finish R6 (playtest, art, sounds), R7 origins + items, R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
   Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force the whole time.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).
-* `lune run tools/convert_data` lists anything "not built yet" (nothing for the 14; the other 21 champions come in R7).
+* `lune run tools/convert_data` lists anything "not built yet" (nothing: all 35 champions are built; only origin traits are dropped, with a warning).
 
 ## Locked Mechanics (living memory)
 * Board 7 columns x 4 rows per player (arena 7 x 8, "odd-r" hex offset coords, same as C++ `Hex.h`), bench 9, max 3 items per unit,
@@ -230,6 +231,13 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   Channel, skipped ahead by `castMoment - windup` so the moment lands on the cast tick. One Highlight per unit (flash > glow > tint): Roblox draws at most ~31.
   Shared VFX = `Client/Combat/Vfx` (rbxasset particle textures, `Emit` one-shots, self-cleaning). `ScreenGui` from `Instance.new` uses Global ZIndex:
   children of a high-ZIndex frame need their own ZIndex.
+* **R7 primitives (docs/PORTING.md):** new effects Swap / ManaSteal / Duel / Trap / Execute / Summon / Banish / Throw / Echo / Delayed; statuses
+  Reflect, Link, DeathWard, Duel, HealthPercent, DamageHeal, CcImmune; targets FarthestEnemy, TargetAndNearest, RandomEnemy, StrongestEnemies,
+  Previous (the last effect's targets), RowAllies, ZoneEnemies/ZoneAllies (only inside Delayed). Ability `cycle`, `channel` (waves end with the
+  caster), `interruptible` (enemy stun / swap / knock-back ends it). Units can be OUT of the fight (`outUntil`: banished, piloting): off the grid,
+  never targeted or hit, no acting; `Unit.InFight` = alive and not out. Summons / Thralls (`summon`) keep a side alive but are no survivors.
+  A declared move / attack / cast of a unit displaced or banished in the same tick is dropped. Kryx's Grow events -> `Roster.bonusHealth`
+  (star-ups keep every copy's) -> `Placement.bonusHealth`. Events Spawn (with a UnitInfo), Out, Return, Swap, MaxHp, Trap, Zone, Grow.
 * **Texts:** `Data.texts` (`Generated/Texts`, from ROSTER_V2 "**Name** —" blocks / "### Trait —" blocks and ITEMS.md "### Item" + 2nd line).
   `Protocol/Coach.Hint(situation)` = the one-line HUD hint, priority: out > combat > drag to board > buy first > items > room > copies > Ready.
 * **Session (`Shared/Protocol/Session.luau`) = the server loop**, pure and tested: `Advance(dt)` -> 30 ticks/s (max 1 s backlog), bots play right after the tick that

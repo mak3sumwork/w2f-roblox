@@ -516,6 +516,14 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 				popup(f, `max HP {e.maxHp}`, Ui.GOOD)
 			end
 		end
+	elseif kind == "Zone" then
+		-- A marked area that stays until the strike lands.
+		if not late then
+			local source = self.fighters[e.unit]
+			local color = if source then source.color else Look.NEUTRAL
+			local seconds = math.max(0.1, (e.lands - e.tick) / TICKS_PER_SECOND)
+			Vfx.Ring(self.folder, Arena.HexPosition(e.x, e.y), (e.radius + 0.5) * HexLayout.COLUMN, color, seconds)
+		end
 	elseif kind == "Grow" then
 		local f = self.fighters[e.unit]
 		if f and not late then

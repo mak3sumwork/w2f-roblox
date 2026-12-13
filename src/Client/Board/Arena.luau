@@ -153,7 +153,7 @@ function Arena.new(parent: Instance): Arena
 	for _, side in { "A", "B" } do
 		local slots: { Outline } = {}
 		for slot = 0, HexLayout.BENCH_SLOTS - 1 do
-			local c = Arena.BenchPosition(slot, side) + Vector3.new(0, 0.05, 0)
+			local c = Arena.BenchPosition(slot, side) + Vector3.new(0, 0.6, 0) -- above the walkway's slot stones
 			local h = SLOT_SIZE / 2
 			slots[slot + 1] = outline(grid, `Bench{side}{slot}`, {
 				c + Vector3.new(-h, 0, -h),
@@ -276,7 +276,7 @@ function Arena.Highlight(self: Arena, spot: Spot?, color: Color3?)
 	end
 	local o = outlineAt(self, spot)
 	if o then
-		paint(o, color, 0, 0.62)
+		paint(o, color, 0, 0.8)
 		table.insert(self.lit, o)
 	end
 end

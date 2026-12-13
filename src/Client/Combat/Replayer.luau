@@ -1,9 +1,11 @@
 --!strict
 -- Plays a combat log in the 3D arena on its own clock (tick = seconds since start x 30). It only READS the log: positions,
 -- Health and deaths come from the events, never from a simulation. Presentation follows the contract in ARCHITECTURE: an
--- attack winds up (melee lunge) and, at range, flies a projectile for `flight` ticks to land on the event's tick; a spell
--- channels for `windup` ticks (glow + its name), then marks every target with a ring. DoTs tint the target, shields wrap it,
--- deaths fade, overtime and the result show as a banner. A cue more than a second late applies its state with no effects.
+-- attack winds up (melee lunge, attack animation) and, at range, flies a bolt for `flight` ticks to land on the event's
+-- tick; a spell channels for `windup` ticks (glow, swirl, its name, the cast animation timed so its cast moment lands on
+-- the cast tick), then bursts on every target with a beam from the caster. Effects come from the shared set (`Vfx`) in the
+-- caster's trait colour (`Look`). DoTs tint the target, shields wrap it, deaths fade in smoke, overtime and the result show
+-- as a banner. A cue more than a second late applies its state with no effects.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -12,7 +14,9 @@ local HexLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local BoardView = require(script.Parent.Parent:WaitForChild("Board"):WaitForChild("BoardView"))
 local ReplayTiming =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"):WaitForChild("ReplayTiming"))
+local Look = require(script.Parent.Parent:WaitForChild("Look"))
 local Ui = require(script.Parent.Parent:WaitForChild("Ui"))
+local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local UnitModel = require(script.Parent.Parent:WaitForChild("Board"):WaitForChild("UnitModel"))
 
 local TICKS_PER_SECOND = 30
@@ -31,13 +35,13 @@ local DOT_COLOR: { [string]: Color3 } = {
 	Bleed = Color3.fromRGB(200, 30, 40),
 	Drain = Color3.fromRGB(150, 70, 200),
 }
-local SPELL = Color3.fromRGB(200, 140, 255)
 local PASSIVE = Color3.fromRGB(255, 215, 120)
 local STAT_LABEL: { [string]: string } = { AttackDamage = "AD", Armor = "Armor", MagicResist = "MR" }
 local SHIELD = Color3.fromRGB(150, 200, 255)
 
 type Fighter = {
 	model: UnitModel.UnitModel,
+	color: Color3, -- spell / element colour (Look)
 	side: string,
 	feet: CFrame, -- where it stands (the hex it moved to last)
 	maxHp: number,
@@ -146,6 +150,7 @@ function Replayer.Play(self: Replayer, log: any, mySide: string)
 		model:SetMana(u.mana, u.manaMax)
 		self.fighters[u.id] = {
 			model = model,
+			color = Look.Color(u.champion),
 			side = u.side,
 			feet = feet,
 			maxHp = math.max(1, u.maxHp),
@@ -221,6 +226,7 @@ local function windup(self: Replayer, e: any)
 		return
 	end
 	a.feet = CFrame.lookAt(here, here + dir)
+	a.model:Animate("attack")
 	local seconds = math.max(1, e.windup) / TICKS_PER_SECOND
 	if (e.flight or 0) > 0 then
 		a.model:SetCFrame(a.feet)
@@ -236,27 +242,7 @@ local function launch(self: Replayer, e: any)
 	if a == nil or t == nil then
 		return
 	end
-	local from = a.feet.Position + CHEST
-	local to = t.feet.Position + CHEST
-	local ball = fxPart(self, Enum.PartType.Ball, Vector3.one * 0.7, CFrame.new(from), sideColor(self, a))
-	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-	a0.Position, a1.Position = Vector3.new(0.3, 0, 0), Vector3.new(-0.3, 0, 0)
-	a0.Parent, a1.Parent = ball, ball
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = a0, a1
-	trail.Color = ColorSequence.new(sideColor(self, a))
-	trail.Lifetime = 0.15
-	trail.Transparency = NumberSequence.new(0.2, 1)
-	trail.Parent = ball
-	local tween = TweenService:Create(
-		ball,
-		TweenInfo.new(e.flight / TICKS_PER_SECOND, Enum.EasingStyle.Linear),
-		{ CFrame = CFrame.new(to) }
-	)
-	tween.Completed:Connect(function()
-		ball:Destroy()
-	end)
-	tween:Play()
+	Vfx.Projectile(self.folder, a.feet.Position + CHEST, t.feet.Position + CHEST, e.flight / TICKS_PER_SECOND, a.color)
 end
 
 local function impact(self: Replayer, e: any, late: boolean)
@@ -264,11 +250,14 @@ local function impact(self: Replayer, e: any, late: boolean)
 	if a and not a.dead then
 		a.model:MoveTo(a.feet, 0.12)
 	end
-	if not late and e.miss then
-		local t = self.fighters[e.target]
-		if t then
-			popup(t, "miss", Ui.DIM)
-		end
+	local t = self.fighters[e.target]
+	if late or t == nil then
+		return
+	end
+	if e.miss then
+		popup(t, "miss", Ui.DIM)
+	elseif a then
+		Vfx.Burst(self.folder, t.feet.Position + CHEST, a.color, if e.crit then 1 else 0.5)
 	end
 end
 
@@ -277,56 +266,32 @@ local function channel(self: Replayer, e: any)
 	if f == nil or f.dead then
 		return
 	end
-	local glow = Instance.new("Highlight")
-	glow.Adornee = f.model.model
-	glow.FillColor = SPELL
-	glow.OutlineColor = SPELL
-	glow.FillTransparency = 0.45
-	glow.DepthMode = Enum.HighlightDepthMode.Occluded
-	glow.Parent = f.model.model
-	task.delay((math.max(1, e.windup) / TICKS_PER_SECOND) + 0.25, function()
-		glow:Destroy()
+	local seconds = math.max(1, e.windup) / TICKS_PER_SECOND
+	f.model:Glow(f.color)
+	Vfx.Channel(self.folder, f.feet.Position + CHEST, f.color, seconds)
+	local moment = if f.model.look then f.model.look.castMoment or 0 else 0
+	f.model:Animate("cast", moment - seconds)
+	task.delay(seconds + 0.2, function()
+		if not f.dead then
+			f.model:Glow(nil)
+		end
 	end)
-	popup(f, e.ability, SPELL, true)
+	popup(f, e.ability, f.color, true)
 end
 
 local function cast(self: Replayer, e: any)
 	local caster = self.fighters[e.unit]
+	local color = if caster then caster.color else Look.NEUTRAL
 	for _, id in e.targets do
 		local t = self.fighters[id]
 		if t then
-			local at = t.feet.Position + Vector3.new(0, 0.1, 0)
-			local ring = fxPart(
-				self,
-				Enum.PartType.Cylinder,
-				Vector3.new(0.2, 3, 3),
-				CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)),
-				SPELL
-			)
-			ring.Transparency = 0.2
-			fadeAway(ring, 0.6, { Size = Vector3.new(0.2, 7, 7) })
+			Vfx.Burst(self.folder, t.feet.Position + CHEST, color, 1.3)
+			Vfx.Ring(self.folder, t.feet.Position, 3, color, 0.5)
 			if caster and caster ~= t then
-				local from = caster.feet.Position + CHEST
-				local to = t.feet.Position + CHEST
-				local beam = fxPart(
-					self,
-					Enum.PartType.Block,
-					Vector3.new(0.25, 0.25, (to - from).Magnitude),
-					CFrame.lookAt((from + to) / 2, to),
-					SPELL
-				)
-				beam.Transparency = 0.3
-				fadeAway(beam, 0.35, {})
+				Vfx.Beam(self.folder, caster.feet.Position + CHEST, t.feet.Position + CHEST, color, 0.35)
 			end
 		end
 	end
-end
-
-local function hitFlash(f: Fighter)
-	f.model.head.Color = Color3.new(1, 1, 1)
-	task.delay(0.08, function()
-		f.model.head.Color = f.model.color:Lerp(Color3.new(1, 1, 1), 0.25)
-	end)
 end
 
 local function shieldsTake(f: Fighter, absorbed: number)
@@ -352,7 +317,9 @@ local function die(self: Replayer, f: Fighter, late: boolean)
 		f.model:SetFade(1)
 		return
 	end
+	f.model:Glow(nil)
 	f.model:Tint(Color3.fromRGB(60, 60, 60))
+	Vfx.Puff(self.folder, f.feet.Position + Vector3.new(0, 1, 0), Color3.fromRGB(70, 70, 80))
 	local fade = Instance.new("NumberValue")
 	fade.Changed:Connect(function(v: number)
 		f.model:SetFade(v)
@@ -398,7 +365,7 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 				f.model:SetCFrame(f.feet)
 			else
 				f.model:SetCFrame(CFrame.lookAt(here, to))
-				f.model:MoveTo(f.feet, e.duration / TICKS_PER_SECOND)
+				f.model:MoveTo(f.feet, e.duration / TICKS_PER_SECOND, true)
 			end
 		end
 	elseif kind == "Damage" then
@@ -411,7 +378,7 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 				local color = if e.crit then Ui.SELECT else DAMAGE_COLOR[e.damageType] or Ui.TEXT
 				local text = if e.cause == "Execute" then "EXECUTE" elseif e.crit then `{total}!` else tostring(total)
 				popup(f, text, color, e.crit or e.cause == "Execute")
-				hitFlash(f)
+				f.model:Flash()
 			end
 		end
 	elseif kind == "Heal" then
@@ -420,6 +387,7 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 			f.model:SetHp(e.hp / f.maxHp)
 			if not late and e.amount > 0 then
 				popup(f, `+{e.amount}`, Ui.GOOD)
+				Vfx.Sparkle(self.folder, f.feet.Position + Vector3.new(0, 1, 0), Ui.GOOD)
 			end
 		end
 	elseif kind == "Shield" then
@@ -431,6 +399,7 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 			table.insert(f.shields, { part = bubble, left = e.amount, expires = e.expires })
 			if not late then
 				popup(f, `shield {e.amount}`, SHIELD)
+				Vfx.Burst(self.folder, f.feet.Position + CHEST, SHIELD, 0.7)
 			end
 		end
 	elseif kind == "Status" then
@@ -483,15 +452,9 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 	elseif kind == "Area" then
 		if not late then
 			local radius = (e.radius + 0.5) * HexLayout.COLUMN
-			local ring = fxPart(
-				self,
-				Enum.PartType.Cylinder,
-				Vector3.new(0.2, 2, 2),
-				CFrame.new(Arena.HexPosition(e.x, e.y) + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-				if e.name == "Burst" then Ui.SELECT else SPELL
-			)
-			ring.Transparency = 0.25
-			fadeAway(ring, 0.5, { Size = Vector3.new(0.2, radius * 2, radius * 2) })
+			local source = self.fighters[e.unit]
+			local color = if e.name == "Burst" then Ui.SELECT elseif source then source.color else Look.NEUTRAL
+			Vfx.Ring(self.folder, Arena.HexPosition(e.x, e.y), radius, color, 0.5)
 		end
 	elseif kind == "Passive" then
 		local f = self.fighters[e.unit]

@@ -123,12 +123,13 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **R4 — real board & replay: BUILT (2026-12-13), waiting for the user's playtest.** 3D arena + camera + placeholder units + drag-and-drop + 3D replay
   played in Studio with no errors. The MCP screenshot does NOT render BillboardGuis, so names / bars / damage numbers are unverified by Claude. Old `.glb` art not imported yet.
 * **R5 — abilities for the first 14: DONE (2026-12-13).** All 14 champions have their spells and passives; 200 bot matches clean, mean fight 22.5 s.
-* **R6 — look, sound, feel: IN PROGRESS (2026-12-13).** Built without art: VFX set, art slot + animation hooks, UI pass (texts from the design
-  docs, coach hint, banners, end screen). Waiting for: the user's Alesk art, sound uploads (asset owner = the user's personal account), playtest.
+* **R6 — HUD / UI like TFT: NEXT (user, 2026-12-13).** Look and act like TFT, our own art and words; don't touch the effects. Spec: NEXTUP.md.
+* **R6.5 — sounds, VFX, models, animations, art:** VFX set, art slot + animation hooks and the rig path are built; waiting for the user's art and
+  their OK to upload sounds (asset owner = the user's personal account).
 * **R7 — the full W2F game: DONE (2026-12-13)** (user asked for it before R6 is closed): all 35 champions, all 17 traits (every origin's
   fight and match systems), all 36 items + Seed / Orb + 16 emblems + 24 Najmi Prototypes + Item Remover, 5 special units. 200 bot matches clean.
   Choices made where the design is silent are in DECISIONS (marked NEEDS USER CONFIRMATION).
-* **Next:** finish R6 (playtest, art, sounds), then R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
+* **Next:** creep rounds like TFT (NEXTUP), R6 HUD, R6.5 art / sounds, then R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
   Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force the whole time.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).

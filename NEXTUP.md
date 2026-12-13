@@ -1,9 +1,94 @@
 # NEXTUP — read this first, then continue
 
-Rewritten at the end of every R-session. Last updated: **R6 part 2a + R7 (2026-12-13)**. Next session: **FIRST creep rounds like TFT + their
-consequences (section right below), then R6 part 2 continued — playtest fixes, art/sounds when the user has them**.
+Rewritten at the end of every R-session. Last updated: **R7 + R6 split (2026-12-13)**. Next session: **1) creep rounds like TFT + their
+consequences, 2) R6 = the HUD / UI like TFT** (both sections right below). Effects, sounds, models and art are R6.5 now (section further down).
 Order (user, 2026-12-12): R4 board & replay -> R5 abilities (14) -> **R6 look, sound, feel** -> R7 all champions (full W2F) -> R8 gods/augments ->
 R9 mobile + faster (6 players) -> R10 multiplayer -> R11 story mode -> R12 launch (phase table at the top of `docs/ROADMAP.md`).
+
+## R6 — HUD / UI like TFT (user, 2026-12-13)
+The user's words: "make the HUD, don't touch effects; all UI good, beautiful, just like TFT: the planner, shop, reroll, trait UI, item UI;
+when I hover or click a champ with the cursor: abilities, stats, armor, MR, just like TFT; look like TFT, act like TFT, but don't copy it;
+all settings should be just like that." So: TFT's layout logic, behaviour, controls, hotkeys and feedback; OUR art, colours, font choices,
+icons and words (no TFT assets, icons, names or text). **Do not touch** `Client/Combat/Vfx` or the replayer's effects (R6.5).
+Rules that stay: the client only sends commands and shows the server's state (multiplayer rules); every text the player reads about rules
+comes from the design docs (`Data.texts`); phone size must still work (Device Simulator check at the end of every step).
+
+### Screen layout (TFT's arrangement, our look)
+* **Top centre: stage tracker.** Stage-round ("2-3"), one small marker per round of the stage (player fight / creep round / current one
+  highlighted), the phase name and a draining timer bar (not just seconds). Banner text stays for phase changes.
+* **Left: trait tracker.** One row per trait on the board: a hexagon badge (trait colour, our own glyph/letter until R6.5 icons), the
+  count, the breakpoints (reached ones lit), tier look by how high it is (inactive grey -> bronze -> silver -> gold -> top tier), active
+  traits first, then by count. **Hover** = tooltip with the trait text, breakpoints, the units that have it (owned ones lit) and the
+  player's own origin state (Selini path, star dust, modules). Hovering a trait also highlights those units on the board and in the shop.
+* **Right: player list.** Every player: name, health bar + number, level, streak flame, "you" marked, eliminated greyed with placement;
+  sorted by health like TFT. **Click a player = scout**: the camera shows their board (boards are public), click yourself / Space to come
+  back. The current opponent is marked during Combat.
+* **Bottom: the shop bar** (the main thing to get right):
+  - left block: **level + XP bar** (xp / to next), **Buy XP button (F)** with its cost, **Reroll button (D)** with its cost;
+  - centre: **5 shop cards**: cost-coloured frame (1 grey, 2 green, 3 blue, 4 purple, 5 gold, our shades), champion portrait area
+    (placeholder art until R6.5), name, cost with a coin, the traits with their badges; a card you can't afford is dimmed; a card that
+    would make a 2-star / 3-star glows with stars; a card in your Team Planner is marked; an empty slot shows as empty;
+  - right block: **gold** with a coin in the middle above the shop (TFT shows it centre-bottom), **interest pips** (one per 10 gold, up to 5),
+    **streak** indicator, the **shop lock** toggle.
+  - Dragging a unit onto the shop bar turns it into a **sell zone** showing the sell value (exists; restyle).
+* **Bench** row above the shop (9 slots), board above it. A **board counter** "x / level" near the board (plants don't count, the Queen
+  counts 2); red when you can field more and have units waiting.
+* **Item bench**: the bag as a column of item tokens on the left of the board (like TFT's items left of the board), each with its letter /
+  icon; **drag an item onto a unit** to equip it (tap item then unit keeps working); hover = item tooltip; dragging a component over a unit
+  that holds a component previews the result.
+* **Origin offers** (Hexagon modules, Najmi prototypes + Save, the special shop slot) keep their panel but in the new style.
+
+### Tooltips (hover with the mouse, hold on touch, click to pin)
+* **Unit tooltip** (board unit, bench unit, shop card, enemy unit while scouting): portrait area, name, stars, cost, trait badges;
+  **stats**: Health (current / max), Mana (current / max, or "no mana"), Attack Damage, Ability Power, **Armor**, **Magic Resist**,
+  Attack Speed, Crit chance, Crit damage, Range, the permanent bonus Health (Kryx); the **ability**: name, mana cost, the design text with
+  the numbers of EVERY star and the unit's current star bold / lit (the per-star values come from the data, never retyped); the passive;
+  its items (hover each = item tooltip); for your own units the sell value and Sell button. Stats must come from data + the server's view
+  (add what the views lack, e.g. per-star numbers from `Data`, items' stat totals; in Combat show what the log says).
+* **Item tooltip**: name, stats, the effect text from ITEMS.md, its recipe (two component icons), and for a component: what it makes with
+  every other component you hold (TFT's recipe hint).
+* **Trait tooltip**: see the trait tracker.
+* Tooltips never cover the thing under the cursor; they clamp to the screen; same style everywhere.
+
+### Team Planner (TFT's planner)
+* A button opens a panel with every champion grouped by cost (portrait placeholders, traits); click to add up to 10 to your plan; the
+  planned comp's traits show as a preview; planned champions are marked on shop cards (and the shop flashes when one appears).
+* Client-only and saved per player on the device (Roblox: a local setting, or a DataStore later in R10 — ask first); it never changes game state.
+
+### Controls and settings ("all settings just like that")
+* Hotkeys (TFT defaults): **D** reroll, **F** buy XP, **E** sell the unit under the cursor, **W** move the unit under the cursor between
+  bench and board (to the first free spot), **Space** back to your own board when scouting, **Esc** close panels; number keys optional.
+* A **Settings** panel (gear): hotkey rebinding, UI scale, show / hide health bars and damage numbers, colour-blind friendly cost
+  colours, camera options; volumes come in R6.5. Saved per device.
+* Mouse: left drag units and items, right-click (or click) a unit for its pinned tooltip; touch: tap / hold / drag (keep R6 part 2a's
+  hold-to-read).
+
+### Combat HUD
+* Unit bars restyled (health with shield in white, mana, stars, item tokens) — the bars live on BillboardGuis (MCP screenshots can't see
+  them: ask the user to look).
+* Opponent's name + health during the fight; after the fight a **damage chart** (TFT's recap: damage dealt per unit, from the log) on a
+  button / hover.
+* Gold / XP gained and player damage popups at the end of a round.
+
+### Order of work (one numbered, committed step each; Device Simulator check after each)
+1. A small `Client/Hud` style kit: colours (cost colours, tier colours), fonts, panels, buttons, badges, bars, tooltip frame; replace the
+   ad-hoc `Ui` look everywhere with it (no behaviour change yet).
+2. Shop bar (level / XP, Buy XP, Reroll, cards, gold, interest, streak, lock) + hotkeys D / F.
+3. Unit tooltip with full stats and per-star ability numbers (board, bench, shop, scouted enemy) + E / W hotkeys.
+4. Trait tracker with tiers and hover highlights.
+5. Item bench with drag-to-equip, item tooltips, recipe hints.
+6. Player list + scouting (camera to another board, Space back).
+7. Stage tracker + timer bar + round end popups.
+8. Team Planner.
+9. Settings panel (rebinding, UI scale, toggles).
+10. Combat HUD restyle + damage chart.
+11. Phone pass of everything (Device Simulator, touch), then the user's playtest -> fixes -> R6 DONE.
+Placeholders for art (portraits, trait and item icons) until R6.5: coloured shapes + letters, built so R6.5 only swaps images in.
+
+## R6.5 — sounds, VFX, models, animations, art (later; user, 2026-12-13)
+Everything from the old R6 that is not HUD: the Alesk pilot and the other units' models (docs/ART_PIPELINE.md, docs/units/*.md), animations,
+per-ability VFX on top of the shared set, sounds (Audio API; uploads only after the user says yes, under their personal account), HUD art
+(portraits, trait / item icons, splash). The "R6 part 2 plan" further down is the R6.5 plan now.
 
 ## NEXT SESSION FIRST: creep (PvE) rounds just like TFT (user, 2026-12-13: "write it down, don't do it now")
 The user asked for TFT's creep timing. Do these as numbered, committed steps after the usual start of session (below). Ask the user only
@@ -109,7 +194,7 @@ All game state on the server; the client only sends requests and shows what it r
 * ROSTER_V2 text vs engine data (3-star values): Bone Skull Bash 385 vs 380, Fern Verdant Bloom 385 vs 380, Nyx Nightfall shield 565 vs 560.
   Nothing in DECISIONS explains it. The doc text is what players read now. Which number is right?
 
-## R6 part 2 plan
+## R6 part 2 plan (now R6.5, except the phone check, which is done)
 1. Fix the playtest findings (incl. hold-to-read on a phone); R4 DONE.
 2. **Alesk pilot** when the art exists: source `.glb` in `assets/units/alesk/` (Blender MCP clean-up if needed), import, save
    `src/Assets/Units/Alesk.rbxm` (see CLAUDE.md "MCP safety": the .rbxm must land in the repo; Lune's `@lune/roblox` can pull a model out of a

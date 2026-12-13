@@ -12,7 +12,8 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 | R3 | Server glue + 2D debug client: first playable in Studio | DONE 2026-12-12 |
 | **R4** | **Real board & replay (3D arena, camera, drag-and-drop, readable fights)** | **IN PROGRESS** (built 2026-12-13, user playtest open) |
 | R5 | Abilities for the first 14 champions | DONE 2026-12-13 |
-| R6 | Look, sound, feel (models, animation, VFX, SFX, real UI) | |
+| **R6** | **HUD / UI: every screen looks and acts like TFT (our own art and words, never copied)** | **NEXT** (user, 2026-12-13) |
+| R6.5 | Sounds, VFX, models, animations, art (icons, portraits, splash) | effects + rig path built in R6 part 1/2a |
 | R7 | **All champions, abilities and items: the full W2F game** | DONE 2026-12-13 |
 | R8 | The new systems (gods, augments: the user's redesign) | |
 | R9 | **Mobile + faster game: 6 players, shorter rounds and fights, phone layout** | |
@@ -107,16 +108,24 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * Each piece = a general primitive + tests (never `if champion == X`); data in `tools/data_src/champions.json`; update the goldens deliberately.
 * **Exit:** `convert_data` reports nothing "not built yet" for the 14; 200 bot matches clean; mean PvP fight 15-25 s; no champion above ~65% top 4.
 
-## R6 — Look, sound, feel
-* Champion models: the user's own art pipeline (Blender → FBX → Studio 3D Importer, or Roblox's avatar-style rigs). Animations via
-  `AnimationController` + `Animator` (not Humanoid).
-* VFX per ability type (ParticleEmitters, Beams, Trails) driven by the log; SFX (the existing CC0 set in `../w2f/server/docs/sfx/` is reusable).
-* UI pass: TFT-readable shop cards, trait panel with breakpoints, item combine preview, round/stage banner, end screen with placement.
-* **Exit:** a stranger can learn to play from the screen alone in one match.
-* **Progress (2026-12-13):** DONE without art: shared VFX set (`Client/Combat/Vfx`) in trait colours, art slot + animation hooks per unit
-  (placeholder fallback), UI pass (shop cards, trait rows with breakpoints, info panel with the design docs' texts, item combine preview,
-  coach hint, round banners, end screen). OPEN: Alesk pilot (needs the user's art), sounds (upload under the user's account), phone-size check,
-  the user's playtest (R4 billboards too), roll-out to the other 13.
+## R6 — HUD / UI like TFT (split 2026-12-13 by the user: effects, sounds and models moved to R6.5)
+* The user: "all ui good, beautiful, just like TFT: look like TFT, act like TFT, but don't copy it; all settings just like that". Same
+  layout logic, controls, hotkeys, tooltips and feedback as TFT; our own art, colours, fonts and words (no TFT art, icons or names).
+* **Don't touch the effects** (Client/Combat/Vfx, the replayer's VFX) in R6.
+* The full spec and the order of work are in NEXTUP.md "R6 — HUD like TFT".
+* **Exit:** the user plays a match and says the HUD feels like TFT; a stranger can learn to play from the screen alone in one match;
+  every action works with mouse, hotkeys and touch; nothing overlaps at phone size.
+* Done before the split (2026-12-13, kept): UI pass 1 (shop cards, trait rows, info panel with the docs' texts, item preview, coach,
+  banners, end screen), origin offers panel, phone pass (MIN_TEXT, hold-to-read), plants excluded from the board count.
+
+## R6.5 — Sounds, VFX, models, animations, art
+* Champion models: the user's art pipeline (docs/ART_PIPELINE.md; Meshy / Blender -> .rbxm in src/Assets/Units, `AnimationController`).
+  The rig path is PROVED with a stand-in R15 rig (2026-12-13). Alesk pilot first, then the other 34 + the 5 special units.
+* Animations (idle / walk / attack / cast, cast moment), uploaded under the user's PERSONAL account (DECISIONS).
+* VFX per ability (the shared set in `Client/Combat/Vfx` exists; per-champion effects where the shared one can't sell the spell).
+* Sounds: Audio API (AudioPlayer / AudioEmitter), CC0 set in `../w2f/server/docs/sfx/`, ElevenLabs for spells; uploads only after the user says yes.
+* Art for the HUD: champion portraits for shop cards and tooltips, trait icons, item icons, splash art (R6 uses placeholders for these).
+* **Exit:** every unit has its model + animations + sounds; every ability reads on screen; the user signs off on the look.
 
 ## R7 — All champions, abilities and items (the full W2F game) — DONE 2026-12-13
 * **Done 2026-12-13 (user asked to do every champion ahead of finishing R6):** all 35 champions with their abilities and passives, in 3 batches

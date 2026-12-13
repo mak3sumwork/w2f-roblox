@@ -81,7 +81,7 @@ local function bar(parent: Instance, color: Color3, y: number, height: number): 
 end
 
 local function def(champion: number): any
-	return Data.champions[champion] or Data.monsters[champion]
+	return Data.champions[champion] or Data.monsters[champion] or Data.specials[champion]
 end
 
 -- Readies a clone of a unit's art: no Humanoid or scripts, physics off, the root anchored (other parts stay loose only when animated

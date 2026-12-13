@@ -199,6 +199,13 @@ return {
 		[65] = "The wearer counts TWICE for each class it has, from itself or from emblems (it still counts once for origins).",
 		[70] = "use on a champion to send all its items back to your bag. Used up. Can't be crafted.",
 	},
+	specials = {
+		[901] = "Plant. Tank stats of a 2-cost. Taunts adjacent enemies; on death stuns the 2 nearest enemies 1.5 s.",
+		[902] = "Plant. 500 Health, never attacks. Buffs Nature allies over time.",
+		[903] = "Plant that fights. Fighter 3-cost stats. Shield on cast; reacts to Nature deaths.",
+		[904] = "No class (special unit). Stats: Tank role (the Bruiser stat line), 4-cost template, +15% max Health per player level. No Mana: every 8 s charges down the longest enemy line, 250 magic damage and a 1.25 s knock-up.",
+		[905] = "Takes 2 board slots. Stats: 2,200 Health, 140 AD, 80 Armor & MR, 0.85 AS. Immune to crowd control. Attacks splash 30% to adjacent enemies. Every 3rd attack spits acid at the 3 largest enemy groups: 480 magic damage, 40% Armor shred for 4 s, 1 s knock-up.",
+	},
 	traits = {
 		Assassin = "Assassins' abilities can crit. Takedowns restore Mana.\
 (2) +15% crit chance, +15% crit damage, 15 Mana per takedown. (4) +35%, +35%, 30 Mana.",

@@ -19,6 +19,7 @@ local Look = require(script.Parent:WaitForChild("Look"))
 local Net = require(script.Parent:WaitForChild("Net"))
 local PlayerState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Match"):WaitForChild("PlayerState"))
 local Replayer = require(script.Parent:WaitForChild("Combat"):WaitForChild("Replayer"))
+local Types = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Engine"):WaitForChild("Types"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local App = {}
@@ -103,6 +104,9 @@ function App.Start(gui: ScreenGui)
 		TextStrokeTransparency = 0.3,
 	})
 	local bagFrame = region("BagFrame", 0.2, 0.74, 0.6, 0.05, true)
+	local offerPanel = region("OfferPanel", 0.2, 0.6, 0.6, 0.07, true)
+	Ui.List(offerPanel, 0.01, true)
+	offerPanel.Visible = false
 	Ui.List(bagFrame, 0.005, true)
 	local shopBar = region("ShopBar", 0.005, 0.8, 0.99, 0.19)
 	local toast = Ui.Label(root, "", {
@@ -132,6 +136,15 @@ function App.Start(gui: ScreenGui)
 		Visible = false,
 	})
 	Ui.List(overlay, 0.015)
+
+	-- Board slots in use: plants take none, the Phaisa Queen two.
+	local function fieldedSlots(board: { any }): number
+		local n = 0
+		for _, u in board do
+			n += if u.plant then 0 else (u.slots or 1)
+		end
+		return n
+	end
 
 	local function textSize(): number
 		return math.clamp(math.floor(root.AbsoluteSize.Y * 0.022), 11, 20)
@@ -368,7 +381,7 @@ function App.Start(gui: ScreenGui)
 			name = cardLabel("ChampName", 0.07, 0.08, 0.66, 0.38, { Font = Enum.Font.GothamBold }),
 			cost = cardLabel("Cost", 0.72, 0.08, 0.22, 0.3, { TextXAlignment = Enum.TextXAlignment.Right }),
 			traits = cardLabel("Traits", 0.07, 0.55, 0.88, 0.3),
-			owned = cardLabel("Owned", 0.6, 0.38, 0.34, 0.2, {
+			owned = cardLabel("Owned", 0.45, 0.38, 0.49, 0.18, {
 				TextXAlignment = Enum.TextXAlignment.Right,
 				TextColor3 = Ui.SELECT,
 			}),
@@ -416,6 +429,34 @@ function App.Start(gui: ScreenGui)
 	end
 
 	-- ---- Info panel ----
+	local preview: Info.Content? = nil -- an offer under the pointer
+
+	-- The player's own state of an origin, shown under its text.
+	local function originNote(name: string): string?
+		local o = if you then you.origins else nil
+		if o == nil then
+			return nil
+		elseif name == "Selini" then
+			return `Your path: {o.seliniPath}`
+				.. (if o.seliniPath == "Prosperity" then ` ({o.seliniGold} gold made)` else "")
+		elseif name == "Najmi" then
+			return `Star dust: {o.starDust} / 100. Next offer: tier {o.dustTier}.`
+		elseif name == "Hexagon" then
+			local names: { string } = {}
+			local hexagon = Data.traits.Hexagon
+			local modules: { Types.ModuleDef } = if hexagon and hexagon.modules then hexagon.modules else {}
+			for _, id in o.modules do
+				for _, m in modules do
+					if m.id == id then
+						table.insert(names, m.name)
+					end
+				end
+			end
+			return if #names > 0 then `Installed: {table.concat(names, ", ")}` else "No module installed yet."
+		end
+		return nil
+	end
+
 	local function renderSelection()
 		local s = selection
 		local content: Info.Content = { kind = "none" }
@@ -434,11 +475,14 @@ function App.Start(gui: ScreenGui)
 				onUnequip = function(slot: number)
 					Net.Send({ t = "unequip", unit = u.id, slot = slot })
 				end,
-				sell = PlayerState.SellValue(def.cost, u.star),
-				onSell = function()
-					Net.Send({ t = "sell", unit = u.id })
-					choose({ kind = "none" })
-				end,
+				-- Plants are never sold; special units sell for nothing.
+				sell = if u.plant then nil elseif def then PlayerState.SellValue(def.cost, u.star) else 0,
+				onSell = if u.plant
+					then nil
+					else function()
+						Net.Send({ t = "sell", unit = u.id })
+						choose({ kind = "none" })
+					end,
 			}
 		elseif s.kind == "item" then
 			local others: { number } = {}
@@ -459,7 +503,9 @@ function App.Start(gui: ScreenGui)
 					count = tr.count
 				end
 			end
-			content = { kind = "trait", name = s.name, count = count }
+			content = { kind = "trait", name = s.name, count = count, note = originNote(s.name) }
+		elseif preview then
+			content = preview
 		elseif hovered and you and Data.champions[you.shop[hovered] or 0] then
 			content = { kind = "champion", champion = you.shop[hovered], star = 1 }
 		end
@@ -548,6 +594,67 @@ function App.Start(gui: ScreenGui)
 				})
 			end
 		end
+
+		-- Origin offers: Hexagon modules, Najmi prototypes (or save), the special shop slot.
+		Ui.Clear(offerPanel)
+		local o = if you then you.origins else nil
+		local offers = 0
+		-- Hovering an offer shows what it is in the info panel (like a shop card).
+		local function offerButton(label: string, color: Color3, onClick: () -> (), shows: Info.Content?)
+			offers += 1
+			local b = Ui.Button(offerPanel, label, onClick, {
+				Size = UDim2.fromScale(0.2, 1),
+				LayoutOrder = offers,
+				BackgroundColor3 = color,
+			})
+			if shows then
+				b.MouseEnter:Connect(function()
+					preview = shows
+					renderSelection()
+				end)
+				b.MouseLeave:Connect(function()
+					if preview == shows then
+						preview = nil
+						renderSelection()
+					end
+				end)
+			end
+		end
+		if o and #o.moduleOffer > 0 then
+			Ui.Label(offerPanel, "Hexagon: pick a module", { Size = UDim2.fromScale(0.18, 1), LayoutOrder = 0 })
+			local hexagon = Data.traits.Hexagon
+			local modules: { Types.ModuleDef } = if hexagon and hexagon.modules then hexagon.modules else {}
+			for i, id in o.moduleOffer do
+				local name = id
+				for _, m in modules do
+					if m.id == id then
+						name = m.name
+					end
+				end
+				offerButton(name, Ui.CELL, function()
+					Net.Send({ t = "pick_module", index = i })
+				end, { kind = "trait", name = "Hexagon", count = 0, note = originNote("Hexagon") })
+			end
+		elseif o and #o.prototypeOffer > 0 then
+			Ui.Label(offerPanel, "Najmi: pick a Prototype", { Size = UDim2.fromScale(0.18, 1), LayoutOrder = 0 })
+			for i, id in o.prototypeOffer do
+				offerButton(Data.items[id].name, Ui.ITEM, function()
+					Net.Send({ t = "pick_prototype", index = i })
+				end, { kind = "item", id = id, bag = {} })
+			end
+			if o.dustTier < 4 then
+				offerButton(`Save (next: tier {o.dustTier + 1})`, Ui.PANEL, function()
+					Net.Send({ t = "save_dust" })
+				end)
+			end
+		end
+		if o and o.specialOffer ~= 0 then
+			local def = Data.specials[o.specialOffer]
+			offerButton(`{def and def.name or "?"}  {o.specialCost}g`, Ui.SELECT, function()
+				Net.Send({ t = "buy_special" })
+			end, { kind = "champion", champion = o.specialOffer, star = 1 })
+		end
+		offerPanel.Visible = offers > 0
 
 		local s = selection
 		Ui.Clear(bagFrame)
@@ -662,8 +769,9 @@ function App.Start(gui: ScreenGui)
 		roundLabel.Text = `Round {match.stage}-{match.inStage}   {match.phase}   {secs}s`
 		local mine = me()
 		if you and mine then
-			local boardText = `Board {#mine.board}/{you.level}`
-			if #mine.board < you.level and #you.bench > 0 and match.phase == "Planning" then
+			local fielded = fieldedSlots(mine.board)
+			local boardText = `Board {fielded}/{you.level}`
+			if fielded < you.level and #you.bench > 0 and match.phase == "Planning" then
 				boardText = `<font color="{Info.Hex(Ui.BAD)}">{boardText}</font>`
 			end
 			statsLabel.Text =
@@ -784,7 +892,7 @@ function App.Start(gui: ScreenGui)
 			end
 			if from.kind == "Bench" and boardUnitAt(to.x, to.y) == nil then
 				local mine = me()
-				return mine ~= nil and you ~= nil and #mine.board < you.level
+				return mine ~= nil and you ~= nil and fieldedSlots(mine.board) < you.level
 			end
 			return true
 		end,

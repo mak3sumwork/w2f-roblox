@@ -22,7 +22,7 @@ export type Content =
 		onSell: (() -> ())?,
 	}
 	| { kind: "item", id: number, bag: { number } }
-	| { kind: "trait", name: string, count: number }
+	| { kind: "trait", name: string, count: number, note: string? } -- note: the player's own origin state
 
 local STAT_LABEL: { [string]: string } = {
 	health = "Health",
@@ -115,16 +115,20 @@ function Info.Render(panel: ScrollingFrame, content: Content, size: number)
 	end
 
 	if content.kind == "champion" then
-		local def = Data.champions[content.champion]
+		local def = Data.champions[content.champion] or Data.specials[content.champion]
 		if def == nil then
 			return
 		end
 		local texts: { ability: string?, passive: string? } = Data.texts.champions[def.id] or {}
-		text(
-			`<b>{def.name}</b>  {string.rep("★", content.star)}   <font color="{Info.Hex(Ui.COST[def.cost])}">{def.cost} gold</font>`,
-			{ TextSize = size + 4 }
-		)
+		local price = if def.cost > 0
+			then `<font color="{Info.Hex(Ui.COST[def.cost])}">{def.cost} gold</font>`
+			else `<font color="{Info.Hex(Ui.DIM)}">special unit</font>`
+		text(`<b>{def.name}</b>  {string.rep("★", content.star)}   {price}`, { TextSize = size + 4 })
 		text(Info.TraitList(def.traits))
+		local about = Data.texts.specials[def.id]
+		if about then
+			text(about)
+		end
 		if def.ability and texts.ability then
 			local mana = if def.mana.max > 0 then ` ({def.mana.max} Mana)` else ""
 			text(`<font color="{Info.Hex(Look.Color(def.id))}"><b>{def.ability.name}</b>{mana}</font>\n{texts.ability}`)
@@ -175,6 +179,9 @@ function Info.Render(panel: ScrollingFrame, content: Content, size: number)
 			{ TextSize = size + 4 }
 		)
 		text(Data.texts.traits[content.name] or "")
+		if content.note then
+			text(content.note, { TextColor3 = Ui.SELECT })
+		end
 		if def then
 			local built: { string } = {}
 			for _, name in def.members do

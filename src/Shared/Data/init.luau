@@ -29,6 +29,7 @@ export type Texts = {
 	champions: { [number]: { ability: string?, passive: string? } },
 	traits: { [string]: string },
 	items: { [number]: string },
+	specials: { [number]: string },
 }
 
 -- Generated literals are typed loosely (strings, not unions); Validate is what proves they match the types.

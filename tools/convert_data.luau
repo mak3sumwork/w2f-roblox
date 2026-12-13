@@ -451,6 +451,7 @@ local function docLines(path: string): { string }
 end
 
 local championTexts: { [string]: { ability: string?, passive: string? } } = {}
+local specialTexts: { [string]: string } = {} -- "* **Name** (note): text" under "Special units"
 local traitTexts: { [string]: string } = {}
 do
 	local lines = docLines("docs/design/ROSTER_V2.md")
@@ -465,6 +466,10 @@ do
 		traitLines = {}
 	end
 	for _, line in lines do
+		local specialName, specialText = string.match(line, "^%* %*%*(.-)%*%* %(.-%): (.+)$")
+		if specialName then
+			specialTexts[specialName] = specialText
+		end
 		local champion = string.match(line, "^%*%*([^*]+)%*%* — ")
 		local heading = string.match(line, "^### ([^—]-) — ")
 		if line == "" then
@@ -558,6 +563,13 @@ for _, id in itemIds do
 		textsItems[id] = itemTexts[it.name]
 	end
 end
+local textsSpecials: { [number]: string } = {}
+for id, def in specialsById do
+	if specialTexts[def.name] == nil then
+		table.insert(textErrors, `ROSTER_V2.md has no "* **{def.name}** (...): ..." special unit text`)
+	end
+	textsSpecials[id] = specialTexts[def.name]
+end
 if #textErrors > 0 then
 	print("TEXTS MISSING, nothing written:")
 	for _, e in textErrors do
@@ -594,7 +606,7 @@ end
 writeModule("Champions", { ids = championIds, byId = championsById, specials = specialsById })
 writeModule("Traits", { names = traitNames, byName = traitsByName })
 writeModule("Items", { ids = itemIds, byId = itemsById })
-writeModule("Texts", { champions = textsChampions, traits = textsTraits, items = textsItems })
+writeModule("Texts", { champions = textsChampions, traits = textsTraits, items = textsItems, specials = textsSpecials })
 writeModule("Pve", {
 	monsters = monstersById,
 	encounterIds = encounterIds,

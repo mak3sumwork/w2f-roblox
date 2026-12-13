@@ -31,6 +31,15 @@ local TRAIT_COLOR: { [string]: Color3 } = {
 	Mystic = Color3.fromRGB(110, 230, 255),
 	Sorcerer = Color3.fromRGB(200, 120, 255),
 	Helios = Color3.fromRGB(255, 190, 60),
+	Selini = Color3.fromRGB(170, 190, 255),
+	Phaisa = Color3.fromRGB(150, 70, 210),
+	Coregons = Color3.fromRGB(150, 200, 120),
+	Hexagon = Color3.fromRGB(60, 220, 230),
+	Najmi = Color3.fromRGB(255, 130, 200),
+	Nature = Color3.fromRGB(80, 190, 80),
+	Omnilium = Color3.fromRGB(245, 240, 215),
+	["Blade Brothers"] = Color3.fromRGB(200, 210, 240),
+	Hexa = Color3.fromRGB(255, 120, 60),
 }
 Look.TRAIT_COLOR = TRAIT_COLOR
 Look.NEUTRAL = Color3.fromRGB(220, 220, 230)
@@ -40,7 +49,7 @@ local UNITS: { [string]: UnitLook } = {}
 Look.UNITS = UNITS
 
 local function def(champion: number): any
-	return Data.champions[champion] or Data.monsters[champion]
+	return Data.champions[champion] or Data.monsters[champion] or Data.specials[champion]
 end
 
 -- The spell / element colour of a champion (monsters and trait-less units are neutral).

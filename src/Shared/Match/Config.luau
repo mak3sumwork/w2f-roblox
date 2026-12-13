@@ -53,6 +53,9 @@ export type MatchConfig = {
 	firstStagePveRounds: number, -- the first N rounds of stage 1 are PvE
 	pveRoundInLaterStages: number, -- round X-N of every later stage is PvE (0 = none)
 	pveLossDamageFromStage: number, -- from this stage on, losing a PvE round hurts like a PvP loss (0 = never)
+	-- Item Removers every living player gets in each creep (PvE) round, by creep round (1st, 2nd, ...); past the list, the
+	-- last value repeats. The same for everyone: never a random drop.
+	removersPerCreepRound: { number },
 
 	-- Player damage: the loser takes damageByStage[stage] (the last entry repeats) + damagePerSurvivor per surviving winner unit.
 	damageByStage: { number },
@@ -114,6 +117,7 @@ local function defaults(): MatchConfig
 		firstStagePveRounds = 3,
 		pveRoundInLaterStages = 0,
 		pveLossDamageFromStage = 2,
+		removersPerCreepRound = { 1, 1, 1, 2, 1 },
 
 		damageByStage = { 0, 2, 5, 8, 11, 14, 18 },
 		damagePerSurvivor = 1,
@@ -176,6 +180,10 @@ function Config.Validate(c: MatchConfig): { string }
 		)
 	end
 	need(#c.poolCopies == c.maxCost and allAtLeast(c.poolCopies, 1), "poolCopies needs maxCost entries > 0")
+	need(
+		#c.removersPerCreepRound >= 1 and allAtLeast(c.removersPerCreepRound, 0),
+		"removersPerCreepRound needs at least one entry >= 0"
+	)
 	for _, cost in c.openingUnitCosts do
 		need(cost >= 1 and cost <= c.maxCost, "openingUnitCosts entries must be 1..maxCost")
 	end
@@ -231,6 +239,30 @@ function Config.IsPveRound(c: MatchConfig, round: number): boolean
 		return inStage <= c.firstStagePveRounds
 	end
 	return c.pveRoundInLaterStages > 0 and inStage == c.pveRoundInLaterStages
+end
+
+-- Which creep (PvE) round this is: 1 for the first one of the match, ... (0 for a PvP round).
+function Config.CreepRoundIndex(c: MatchConfig, round: number): number
+	if not Config.IsPveRound(c, round) then
+		return 0
+	end
+	local n = 0
+	for r = 1, round do
+		if Config.IsPveRound(c, r) then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Item Removers every living player gets in this round (0 outside creep rounds).
+function Config.RemoversFor(c: MatchConfig, round: number): number
+	local index = Config.CreepRoundIndex(c, round)
+	if index == 0 then
+		return 0
+	end
+	local list = c.removersPerCreepRound
+	return list[math.min(index, #list)]
 end
 
 -- Does losing this PvE round cost Health?

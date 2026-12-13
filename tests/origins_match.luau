@@ -161,7 +161,7 @@ return function()
 	Check.equal(Origins.Context(p).modules[1], chosen, "...it rides into the fight")
 	Check.equal(#p.origins.moduleOffer, 0, "...no new offer until the next breakpoint")
 
-	-- Nature: plants grow on free cells (front row for the tank), take no slot, never leave the board.
+	-- Nature: plants grow on free cells (front row for the tank), take no slot, are never sold, move like units.
 	m = newMatch(10)
 	p = field(m, 1, { "Moss", "Thorn" })
 	local stump = find(p, "Stonebark")
@@ -170,8 +170,11 @@ return function()
 		Check.equal(stump.location == "Board" and stump.y == 3, true, "...in the front row")
 		Check.equal(p.roster:BoardCount(), 2, "...taking no board slot")
 		Check.equal(m:TrySell(1, stump.id), "PlantLocked", "...it cannot be sold")
-		Check.equal(m:TryMove(1, stump.id, "Bench", 0, 0), "PlantLocked", "...or benched")
-		Check.equal(m:TryMove(1, stump.id, "Board", 6, 0), "Ok", "...but it can move on the board")
+		Check.equal(m:TryMove(1, stump.id, "Board", 6, 0), "Ok", "...it moves anywhere on the board like a unit")
+		Check.equal(m:TryMove(1, stump.id, "Bench", 8, 0), "Ok", "...and onto the bench")
+		Check.equal(#p.roster:Units(), 3, "...a benched plant is not grown again")
+		Check.equal(m:TryMove(1, stump.id, "Board", 5, 2), "Ok", "...and back onto the board")
+		Check.equal(p.roster:BoardCount(), 2, "...still taking no board slot")
 	end
 	local thorn = find(p, "Thorn") :: Roster.Unit
 	Check.equal(m:TryMove(1, thorn.id, "Bench", 0, 0), "Ok", "bench a Nature unit")
@@ -242,6 +245,51 @@ return function()
 		Check.truthy(c, `{raw.t} validates`)
 	end
 	Check.equal(Protocol.Validate({ t = "pick_module", index = 4 }), nil, "an offer index past 3 is refused")
+
+	-- Item Removers: 1, 1, 1 in the first three creep rounds, 2 in the fourth, then 1; random drops never pay items, so
+	-- every player ends a creep round with the same number of items.
+	local cfg = Config.new({ firstStagePveRounds = 3, pveRoundInLaterStages = 1 })
+	local schedule: { number } = {}
+	for round = 1, 30 do
+		local n = Config.RemoversFor(cfg, round)
+		if n > 0 then
+			table.insert(schedule, n)
+		end
+	end
+	Check.equal(table.concat(schedule, ","), "1,1,1,2,1,1,1", "removers per creep round")
+	Check.equal(Config.RemoversFor(cfg, 5), 0, "none in a player round")
+	m = MatchManager.new({ config = Config.new(), data = Data, seed = 77 })
+	m:Start()
+	for _ = 1, 9 do -- the three creep rounds: Planning -> Combat -> Resolution each
+		m:SkipPhase()
+	end
+	local counts: { [number]: number } = {}
+	for seat = 1, 8 do
+		local bag = (m:Player(seat) :: PlayerState.PlayerState).bag
+		local removers, items = 0, 0
+		for _, id in bag do
+			if id == ITEM["Item Remover"] then
+				removers += 1
+			else
+				items += 1
+			end
+		end
+		Check.equal(removers, 3, `seat {seat}: 3 Item Removers after 3 creep rounds`)
+		counts[items] = (counts[items] or 0) + 1
+	end
+	local kinds = 0
+	for _ in counts do
+		kinds += 1
+	end
+	Check.equal(kinds, 1, "every player got the same number of items")
+	local bad = table.clone(Data.defaultDrops)
+	table.insert(bad, { type = "Item", weight = 1, count = 1, items = { 1 } })
+	local Validate = require("../src/Shared/Data/Validate")
+	Check.equal(
+		#Validate.Pve(Data.encounters, bad, Data.monsters, Data.items) > 0,
+		true,
+		"a random drop that pays items is refused"
+	)
 
 	-- Whole matches with every origin in play: pools and rosters stay consistent.
 	for seed = 1, 3 do

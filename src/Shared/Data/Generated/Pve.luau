@@ -21,31 +21,6 @@ return {
 			type = "Champion",
 			weight = 40,
 		},
-		{
-			count = 1,
-			items = {
-				1,
-				2,
-				3,
-				4,
-				5,
-				6,
-				7,
-				8,
-			},
-			type = "Item",
-			weight = 10,
-		},
-		{
-			count = 1,
-			items = {
-				46,
-				47,
-				70,
-			},
-			type = "Item",
-			weight = 2,
-		},
 	},
 	encounterIds = {
 		1,

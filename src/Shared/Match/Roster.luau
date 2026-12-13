@@ -20,7 +20,7 @@ export type Result =
 	| "InvalidItem"
 	| "NoRecipe"
 	| "UnitInCombat"
-	| "PlantLocked" -- plants stay on the board: never benched or sold
+	| "PlantLocked" -- plants are never sold
 	| "AlreadyHasTrait" -- an emblem of a trait the unit already has
 	| "NoOffer" -- no offer to pick from (Hexagon modules, Najmi prototypes, the special shop slot)
 
@@ -34,7 +34,7 @@ export type Unit = {
 	items: { number }, -- item ids, at most maxItems, in slot order
 	bonusHealth: number, -- permanent max Health it earned in fights (Grow events); a star-up keeps every copy's
 	slots: number, -- board slots it takes (the Phaisa Queen: 2)
-	plant: boolean, -- a Nature plant: on the board without taking a slot, never benched, sold or merged
+	plant: boolean, -- a Nature plant: moves like a unit, takes no board slot, never sold or merged
 }
 
 -- Three copies became one. `consumed` are the two that vanished; `upgraded` is the survivor afterwards.
@@ -385,17 +385,15 @@ function Roster.Move(self: Roster, id: number, location: Location, x: number, y:
 	local first: Move =
 		{ unit = u.id, fromLocation = u.location, fromX = u.x, fromY = u.y, location = location, x = x, y = y }
 	local other = self:At(location, x, y)
-	if (u.plant and location ~= "Board") or (other and other.plant and u.location ~= "Board") then
-		return "PlantLocked", {}
-	end
 	-- Board slots after the move (a swap can change them when the two take different slots).
 	local count = self:BoardCount()
 	local function slotsOf(unit: Unit): number
 		return if unit.plant then 0 else unit.slots
 	end
-	if u.location ~= "Board" and location == "Board" then
+	local fromBoard, toBoard = u.location == "Board", location == "Board"
+	if toBoard and not fromBoard then
 		count += slotsOf(u) - (if other then slotsOf(other) else 0)
-	elseif u.location == "Board" and location ~= "Board" and other then
+	elseif fromBoard and not toBoard and other then
 		count += slotsOf(other) - slotsOf(u)
 	end
 	if count > self.capacity and count > self:BoardCount() then

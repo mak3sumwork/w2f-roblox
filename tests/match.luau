@@ -175,10 +175,10 @@ return function()
 		end
 		if o.winner == "Home" then
 			Check.truthy(o.drop ~= nil, "a win adds one random drop")
-			Check.equal(drops[seat], 4, "OnPveDrop for the 3 components + the drop")
+			Check.equal(drops[seat], 5, "OnPveDrop for the Item Remover, the 3 components + the drop")
 		else
 			Check.equal(o.drop, nil, "a loss drops nothing extra")
-			Check.equal(drops[seat], 3, "OnPveDrop for the 3 components")
+			Check.equal(drops[seat], 4, "OnPveDrop for the Item Remover + the 3 components")
 		end
 	end
 	clean(m, "after PvE drops")

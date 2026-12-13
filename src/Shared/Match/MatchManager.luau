@@ -40,6 +40,7 @@ export type MatchData = {
 	items: { [number]: Types.ItemDef },
 	monsters: { [number]: Types.ChampionDef },
 	specials: { [number]: Types.ChampionDef }?,
+	itemIds: { number }?,
 	encounters: { [number]: Types.Encounter },
 	encounterIds: { number },
 	defaultDrops: { Types.DropLine },
@@ -418,6 +419,17 @@ local function applyGrowth(self: MatchManager, outcome: Outcome)
 	end
 end
 
+-- The Item Remover's id (the consumable in the item data), or nil.
+local function removerId(self: MatchManager): number?
+	local ids: { number } = self.data.itemIds or {}
+	for _, id in ids do
+		if self.data.items[id].kind == "Consumable" then
+			return id
+		end
+	end
+	return nil
+end
+
 local function applyOutcomes(self: MatchManager)
 	local dropRng = Rng.new(self.seed):Stream(`drops{self.round}`)
 	for _, outcome in self.outcomes do
@@ -425,6 +437,12 @@ local function applyOutcomes(self: MatchManager)
 		local m = outcome.matchup
 		local home = self.players[m.home]
 		if m.pve then
+			-- Item Removers on a fixed schedule, the same for every player, win or lose.
+			local remover = removerId(self)
+			for _ = 1, if remover then Config.RemoversFor(self.config, self.round) else 0 do
+				home:AddItemToBag(remover :: number)
+				self:Fire("OnPveDrop", m.home, { type = "Item", item = remover })
+			end
 			local e = self.data.encounters[m.encounter]
 			if e then
 				outcome.loot = Pve.GrantGuaranteed(home, self.pool, self.data.champions, e, dropRng)

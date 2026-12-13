@@ -883,6 +883,10 @@ local function checkDrops(
 	end
 	for i, d in ipairs(lines) do
 		local at = `{path}[{i}]`
+		if not guaranteed and d.type == "Item" then
+			-- Items only come from guaranteed drops: every player gets the same number in a round.
+			table.insert(errors, `{at}.type: a random drop never pays items (use guaranteedDrops)`)
+		end
 		checkFields(d, DROP_FIELDS, at, errors)
 		if guaranteed then
 			if not isInt(d.count) or d.count < 1 then

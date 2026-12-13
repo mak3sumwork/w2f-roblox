@@ -248,7 +248,10 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   Selini path + gold, Hexagon modules). Match keys (seliniXp, starDustPercent, moduleSlots, plantKinds, phaisaReward...) are read by
   `Match/Origins` through `Traits.TierMods`. `Match/Origins.Upkeep` runs at Planning start and after every successful action (plants,
   board slots incl. Crown, Vyolith's stay, offers); `AfterFight` after player combats (Selini XP / gold, Najmi dust, Phaisa count).
-  Specials (`Data.specials`, ids 900+): never in the pool, sell for 0; plants take no slot and never leave the board; the Queen takes 2 slots.
+  Specials (`Data.specials`, ids 900+): never in the pool, sell for 0; plants take no slot, move like units (bench too), are never sold;
+  the Queen takes 2 slots.
+* **Item drops (user, 2026-12-13):** every player gets the same number of items each creep round: items only from guaranteedDrops (random
+  drops pay gold / champions). Item Removers on `Config.removersPerCreepRound` {1,1,1,2,1} (the last repeats), to every living player.
 * **Texts:** `Data.texts` (`Generated/Texts`, from ROSTER_V2 "**Name** —" blocks / "### Trait —" blocks and ITEMS.md "### Item" + 2nd line).
   `Protocol/Coach.Hint(situation)` = the one-line HUD hint, priority: out > combat > drag to board > buy first > items > room > copies > Ready.
 * **Session (`Shared/Protocol/Session.luau`) = the server loop**, pure and tested: `Advance(dt)` -> 30 ticks/s (max 1 s backlog), bots play right after the tick that

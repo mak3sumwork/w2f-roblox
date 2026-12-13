@@ -42,7 +42,9 @@ All game state on the server; the client only sends requests and shows what it r
 * **Ask the user:** the R7 choices in docs/DECISIONS.md marked NEEDS USER CONFIRMATION (Protector's heal / shield numbers, plant / Vyolith /
   Queen stats, drop weights, Najmi / Selini readings), Skeleton stats, Hexa's missile type, the 3-star number mismatches.
 * Playtest list (add to the R6 one): buy 2 Hexagon units -> the module panel appears above the bench; 2 Nature units -> a Stonebark grows
-  in the front row (it cannot be benched or sold); tap Selini / Najmi / Hexagon in the trait list -> your path / dust / modules show.
+  in the front row (drag it anywhere, even to the bench; it cannot be sold); after each creep round your bag has Item Removers (1, 1, 1, then 2, then 1)
+  and every player has the same number of items; tap Selini / Najmi / Hexagon in the trait list -> your path / dust / modules show.
+* Next from the user: opening encounters (may change the item count per game, extra drops like +1 XP a round). Seed / Orb have no source yet.
 * Balance (build/balance.txt) is a first look only: report it, never retune the user's numbers on our own.
 
 ## R7 champions done (2026-12-13, same day, on the user's request "do all champ abilities, finish all roster")

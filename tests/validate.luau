@@ -236,10 +236,10 @@ return function()
 		"one encounter per stage-round"
 	)
 	Check.equal(
-		pveError(function(_, d)
-			d[3].items = { 99 }
+		pveError(function(e)
+			e[2].guaranteedDrops[1].items = { 99 }
 		end),
-		"defaultDrops[3].items[1]: unknown item 99",
+		"encounters[2].guaranteedDrops[1].items[1]: unknown item 99",
 		"drops name real items"
 	)
 	Check.equal(

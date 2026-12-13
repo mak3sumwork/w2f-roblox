@@ -55,7 +55,8 @@ local function convertMods(m: { [string]: any }?): { [string]: any }?
 end
 
 -- Effect fields written in seconds.
-local SECONDS_FIELDS = { "duration", "waveInterval", "overhealShield", "stepDuration", "maxDuration" }
+local SECONDS_FIELDS =
+	{ "duration", "waveInterval", "overhealShield", "stepDuration", "maxDuration", "delay", "linger" }
 
 local function convertEffect(e: any): any
 	local out = table.clone(e)

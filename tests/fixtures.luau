@@ -45,6 +45,8 @@ function Fixtures.sim(
 		teamMaxHp = { A = 0, B = 0 },
 		rallies = { A = 0, B = 0 },
 		pending = {},
+		defs = {},
+		traps = {},
 	}
 	for i, u in units do
 		local unit = Unit.new(i, u.side, u.def, u.star or 1, u.x, u.y)

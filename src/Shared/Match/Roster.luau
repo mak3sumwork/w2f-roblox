@@ -29,6 +29,7 @@ export type Unit = {
 	x: number,
 	y: number,
 	items: { number }, -- item ids, at most maxItems, in slot order
+	bonusHealth: number, -- permanent max Health it earned in fights (Grow events); a star-up keeps every copy's
 }
 
 -- Three copies became one. `consumed` are the two that vanished; `upgraded` is the survivor afterwards.
@@ -302,6 +303,7 @@ local function mergeOnce(self: Roster, champion: number, pending: Unit?): Merge?
 					table.insert(carried, item)
 				end
 				table.insert(consumed, c.id)
+				survivor.bonusHealth += c.bonusHealth
 				removeById(self, c.id)
 			end
 			survivor.star = star + 1
@@ -336,6 +338,7 @@ function Roster.Add(self: Roster, champion: number, star: number): AddResult?
 		x = -1,
 		y = -1,
 		items = {},
+		bonusHealth = 0,
 	}
 	self.nextSerial += 1
 	local placed = placeInFirstFree(self, u)
@@ -415,6 +418,16 @@ function Roster.Unequip(self: Roster, id: number, slot: number): (Result, number
 		return "InvalidSlot", nil
 	end
 	return "Ok", table.remove(u.items, slot)
+end
+
+-- A permanent max Health gain for a unit (a fight's Grow event). False if the unit is gone.
+function Roster.Grow(self: Roster, id: number, amount: number): boolean
+	local u = self:Find(id)
+	if u == nil or amount <= 0 then
+		return false
+	end
+	u.bonusHealth += amount
+	return true
 end
 
 -- An independent copy (to try an action out without changing the real roster).

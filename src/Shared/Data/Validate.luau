@@ -55,6 +55,13 @@ local EFFECT_FIELDS = {
 	"durationPercent",
 	"jumps",
 	"stats",
+	"armorPen",
+	"penalty",
+	"winHealPercent",
+	"winAttackDamage",
+	"delay",
+	"linger",
+	"growHealth",
 }
 local TARGET_FIELDS = { "kind", "count", "radius" }
 
@@ -64,7 +71,7 @@ local ONLY_FOR: { [string]: { [string]: boolean } } = {
 	waves = { Damage = true },
 	waveInterval = { Damage = true },
 	waveBonus = { Damage = true },
-	healthPercent = { Shield = true },
+	healthPercent = { Shield = true, Heal = true },
 	burstDamage = { Shield = true },
 	burstRadius = { Shield = true },
 	burstType = { Shield = true },
@@ -76,6 +83,13 @@ local ONLY_FOR: { [string]: { [string]: boolean } } = {
 	durationPercent = { Status = true },
 	jumps = { DoT = true },
 	stats = { Steal = true },
+	armorPen = { Damage = true },
+	penalty = { Duel = true },
+	winHealPercent = { Duel = true },
+	winAttackDamage = { Duel = true },
+	delay = { Trap = true },
+	linger = { Trap = true },
+	growHealth = { Execute = true },
 }
 
 -- Optional positive integers (when present).
@@ -90,6 +104,10 @@ local POSITIVE = {
 	"stepDuration",
 	"maxDuration",
 	"durationPercent",
+	"penalty",
+	"winHealPercent",
+	"linger",
+	"growHealth",
 }
 local TRAIT_FIELDS = { "name", "kind", "breakpoints", "members", "tiers" }
 local TIER_FIELDS = { "members", "team", "others" }
@@ -205,7 +223,13 @@ local function checkEffect(e: any, path: string, errors: { string })
 		end
 	end
 
-	if t == "Damage" or t == "DoT" then
+	if e.armorPen ~= nil and (not isInt(e.armorPen) or e.armorPen < 1 or e.armorPen > 100) then
+		table.insert(errors, `{path}.armorPen: must be 1 to 100`)
+	end
+	if e.delay ~= nil and (not isInt(e.delay) or e.delay < 0) then
+		table.insert(errors, `{path}.delay: must be an integer of 0 or more`)
+	end
+	if t == "Damage" or t == "DoT" or t == "Trap" then
 		if DAMAGE_TYPES[e.damageType] == nil then
 			table.insert(errors, `{path}.damageType: must be Physical, Magic or True`)
 		end
@@ -238,7 +262,20 @@ local function checkEffect(e: any, path: string, errors: { string })
 		elseif e.burstRadius ~= nil or e.burstType ~= nil then
 			table.insert(errors, `{path}: burstRadius / burstType need burstDamage`)
 		end
-	elseif t == "Heal" or t == "Steal" then
+	elseif t == "Heal" then
+		if (e.amount == nil) == (e.healthPercent == nil) then
+			table.insert(errors, `{path}: a heal needs exactly one of amount and healthPercent`)
+		elseif e.amount ~= nil then
+			checkValue(e.amount, `{path}.amount`, true, errors)
+		else
+			checkValue(e.healthPercent, `{path}.healthPercent`, true, errors)
+		end
+	elseif t == "Duel" then
+		checkValue(e.amount, `{path}.amount`, true, errors)
+		if e.winAttackDamage ~= nil then
+			checkValue(e.winAttackDamage, `{path}.winAttackDamage`, true, errors)
+		end
+	elseif t == "Steal" or t == "ManaSteal" or t == "Execute" then
 		checkValue(e.amount, `{path}.amount`, true, errors)
 		if t == "Steal" then
 			if type(e.stats) ~= "table" or #e.stats == 0 then
@@ -265,7 +302,13 @@ local function checkEffect(e: any, path: string, errors: { string })
 	elseif e.amount ~= nil then
 		table.insert(errors, `{path}.amount: '{t}' takes no amount`)
 	end
-	if t == "Shield" or t == "DoT" or (t == "Status" and (e.attacks == nil or e.duration ~= nil)) then
+	if
+		t == "Shield"
+		or t == "DoT"
+		or t == "Duel"
+		or t == "Trap"
+		or (t == "Status" and (e.attacks == nil or e.duration ~= nil))
+	then
 		checkValue(e.duration, `{path}.duration`, true, errors)
 	elseif t ~= "Status" and e.duration ~= nil then
 		table.insert(errors, `{path}.duration: '{t}' takes no duration`)
@@ -273,7 +316,7 @@ local function checkEffect(e: any, path: string, errors: { string })
 	if t ~= "DoT" and e.visual ~= nil then
 		table.insert(errors, `{path}.visual: only DoT has a visual`)
 	end
-	if t ~= "Damage" and t ~= "DoT" and e.damageType ~= nil then
+	if t ~= "Damage" and t ~= "DoT" and t ~= "Trap" and e.damageType ~= nil then
 		table.insert(errors, `{path}.damageType: '{t}' takes no damage type`)
 	end
 end
@@ -302,6 +345,10 @@ local function checkAbility(a: any, path: string, errors: { string })
 	end
 	for i, e in ipairs(a.effects) do
 		checkEffect(e, `{path}.effects[{i}]`, errors)
+	end
+	local first = a.effects[1]
+	if type(first) == "table" and type(first.target) == "table" and first.target.kind == "Previous" then
+		table.insert(errors, `{path}.effects[1].target.kind: the first effect has no previous effect`)
 	end
 end
 

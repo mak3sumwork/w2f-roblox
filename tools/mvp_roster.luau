@@ -17,6 +17,17 @@ return {
 		"Ravik",
 		"Soul",
 		"Alesk",
+		-- R7 batch 1
+		"Moss",
+		"Thorn",
+		"Gorse",
+		"Null",
+		"Orion",
+		"Solis",
+		"Xul",
+		"Sunna",
+		"Kryx",
+		"Vector",
 	},
 	traits = { "Helios", "Bastion", "Bruiser", "Duelist", "Assassin", "Marksman", "Sorcerer", "Mystic" },
 }

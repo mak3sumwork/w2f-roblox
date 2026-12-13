@@ -16,8 +16,8 @@ local Unit = require("./Unit")
 
 local Ability = {}
 
--- One cast in progress: what it may scale by, and whether it has killed an enemy yet.
-type Cast = { strength: number, killed: boolean }
+-- One cast in progress: what it may scale by, whether it has killed an enemy yet, and who the last effect picked.
+type Cast = { strength: number, killed: boolean, previous: { Types.Unit } }
 
 type Handler = (
 	sim: Types.Sim,
@@ -98,7 +98,8 @@ local function hit(
 	for _, t in targets do
 		local this = Fixed.PercentOf(amount, 100 + (bonus[t.id] or 0))
 		local crit = canCrit and t.hp > 0 and sim.rng:Chance(caster.critChance)
-		Damage.Deal(sim, caster, t, if crit then Unit.CritAmount(caster, this) else this, damageType, "Spell", crit)
+		local dealt = if crit then Unit.CritAmount(caster, this) else this
+		Damage.Deal(sim, caster, t, dealt, damageType, "Spell", crit, effect.armorPen)
 		if effect.growth then
 			amount = Fixed.PercentOf(amount, 100 + effect.growth)
 		end
@@ -111,15 +112,17 @@ local function wave(sim: Types.Sim, p: Types.Pending)
 	local caster, effect = p.caster, p.effect
 	local targets = Targeting.Select(sim, caster, effect.target)
 	if #targets > 0 then
-		local centre = if effect.target.kind == "DensestEnemyArea"
-			then Targeting.DensestCentre(sim, caster, effect.target.radius or 1)
-			else nil
-		local at = centre or targets[1]
-		table.insert(
-			sim.events,
-			CombatLog.Area(sim.tick, caster.id, at.x, at.y, effect.target.radius or 0, p.ability.name)
-		)
-		hit(sim, caster, effect, targets, { strength = p.strength, killed = false }, p.bonus)
+		if Targeting.AREAS[effect.target.kind] then
+			local centre = if effect.target.kind == "DensestEnemyArea"
+				then Targeting.DensestCentre(sim, caster, effect.target.radius or 1)
+				else nil
+			local at = centre or targets[1]
+			table.insert(
+				sim.events,
+				CombatLog.Area(sim.tick, caster.id, at.x, at.y, effect.target.radius or 0, p.ability.name)
+			)
+		end
+		hit(sim, caster, effect, targets, { strength = p.strength, killed = false, previous = {} }, p.bonus)
 	end
 	if p.wave < (effect.waves or 1) then
 		local nextBonus: { [number]: number } = {}
@@ -175,8 +178,10 @@ handlers.Shield = function(sim, caster, _ability, effect, targets, cast)
 end
 
 handlers.Heal = function(sim, caster, _ability, effect, targets, cast)
-	local amount = amountOf(caster, effect.amount, cast)
 	for _, t in targets do
+		local amount = if effect.healthPercent
+			then Fixed.PercentOf(t.maxHp, amountOf(caster, effect.healthPercent, cast))
+			else amountOf(caster, effect.amount, cast)
 		local _, overheal = Damage.Heal(sim, caster, t, amount)
 		if effect.overhealShield and overheal > 0 then
 			Damage.GrantShield(sim, caster, t, overheal, sim.tick + effect.overhealShield, { raw = true })
@@ -322,6 +327,105 @@ handlers.Steal = function(sim, caster, _ability, effect, targets, cast)
 	end
 end
 
+-- The caster and its (first) target trade hexes.
+handlers.Swap = function(sim, caster, _ability, _effect, targets, _cast)
+	local t = targets[1]
+	if t == nil or caster.hp <= 0 then
+		return
+	end
+	table.insert(sim.events, CombatLog.Swap(sim.tick, caster.id, caster.x, caster.y, t.id, t.x, t.y))
+	caster.x, caster.y, t.x, t.y = t.x, t.y, caster.x, caster.y
+	sim.grid[key(caster.x, caster.y)] = caster.id
+	sim.grid[key(t.x, t.y)] = t.id
+end
+
+-- Mana leaves each target; all of it goes to the caster's living ally (not the caster) closest to casting: the highest
+-- share of max mana that is not full yet (ties: lowest id).
+handlers.ManaSteal = function(sim, caster, _ability, effect, targets, cast)
+	local amount = amountOf(caster, effect.amount, cast)
+	local stolen = 0
+	for _, t in targets do
+		local taken = math.min(t.mana, amount)
+		if taken > 0 and t.hp > 0 then
+			t.mana -= taken
+			stolen += taken
+			table.insert(sim.events, CombatLog.Mana(sim.tick, t.id, t.mana))
+			table.insert(sim.events, CombatLog.Steal(sim.tick, caster.id, t.id, "Mana", taken))
+		end
+	end
+	local best: Types.Unit? = nil
+	local bestShare = -1
+	for _, u in ipairs(sim.units) do
+		if u ~= caster and u.side == caster.side and u.hp > 0 and u.manaMax > 0 and u.mana < u.manaMax then
+			local share = u.mana * 1000 // u.manaMax
+			if share > bestShare then
+				best = u
+				bestShare = share
+			end
+		end
+	end
+	if best and stolen > 0 then
+		Damage.GainMana(sim, best, stolen)
+	end
+end
+
+-- Caster and target duel: each holds a Duel status whose source is the other. The target's carries the reward.
+handlers.Duel = function(sim, caster, ability, effect, targets, cast)
+	local t = targets[1]
+	if t == nil or t.hp <= 0 or caster.hp <= 0 then
+		return
+	end
+	local duration = durationOf(caster, effect)
+	local expires = sim.tick + duration
+	local bonus = effect.amount and Unit.Value(effect.amount, caster.star) or 0
+	local statusKey = `{caster.id}:{ability.name}:Duel`
+	local mine = Statuses.Apply(caster, "Duel", bonus, expires, t.id, statusKey)
+	mine.penalty = effect.penalty
+	local theirs = Statuses.Apply(t, "Duel", bonus, expires, caster.id, statusKey)
+	theirs.penalty = effect.penalty
+	theirs.reward = {
+		unit = caster.id,
+		healPercent = effect.winHealPercent or 0,
+		attackDamage = amountOf(caster, effect.winAttackDamage, cast),
+	}
+	table.insert(sim.events, CombatLog.Status(sim.tick, t.id, caster.id, "Duel", duration, bonus))
+	table.insert(sim.events, CombatLog.Status(sim.tick, caster.id, t.id, "Duel", duration, bonus))
+end
+
+-- A trap on each target's hex: armed after `delay`, it catches the first enemy standing on it (CombatSimulator).
+handlers.Trap = function(sim, caster, _ability, effect, targets, cast)
+	local damageType: Types.DamageType = effect.damageType or "Physical"
+	local damage = scaled(caster, damageType, amountOf(caster, effect.amount, cast))
+	local armAt = sim.tick + (effect.delay or 0)
+	local expires = armAt + (effect.linger or 0)
+	for _, t in targets do
+		table.insert(sim.traps, {
+			x = t.x,
+			y = t.y,
+			side = caster.side,
+			source = caster.id,
+			armAt = armAt,
+			expires = expires,
+			damage = damage,
+			damageType = damageType,
+			root = durationOf(caster, effect),
+		})
+		table.insert(sim.events, CombatLog.Trap(sim.tick, caster.id, t.x, t.y, armAt, expires))
+	end
+end
+
+-- A target left below `amount` percent of its max Health dies. With growHealth each kill is a permanent gain (Grow event).
+handlers.Execute = function(sim, caster, _ability, effect, targets, _cast)
+	local below = Unit.Value(effect.amount or 0, caster.star)
+	for _, t in targets do
+		if t.hp > 0 and t.hp * 100 < below * t.maxHp and Damage.Execute(sim, caster, t) then
+			if effect.growHealth and caster.side ~= t.side then
+				table.insert(sim.events, CombatLog.Grow(sim.tick, caster.id, "Health", effect.growHealth))
+			end
+		end
+	end
+end
+
 Ability.EFFECT_TYPES = {
 	Damage = true,
 	Shield = true,
@@ -331,9 +435,33 @@ Ability.EFFECT_TYPES = {
 	Dash = true,
 	Blink = true,
 	Steal = true,
+	Swap = true,
+	ManaSteal = true,
+	Duel = true,
+	Trap = true,
+	Execute = true,
 }
 
 Ability.STEAL_STATS = STEAL_FIELDS
+
+-- An effect's targets: Previous = the living units the effect before it picked, anything else from Targeting.
+function Ability.Targets(
+	sim: Types.Sim,
+	caster: Types.Unit,
+	spec: Types.TargetSpec,
+	previous: { Types.Unit }
+): { Types.Unit }
+	if spec.kind ~= "Previous" then
+		return Targeting.Select(sim, caster, spec)
+	end
+	local out: { Types.Unit } = {}
+	for _, u in previous do
+		if u.hp > 0 then
+			table.insert(out, u)
+		end
+	end
+	return out
+end
 
 -- Can the caster cast right now? Needs a living target for the first effect; kinds built on the current target
 -- (Targeting.ANCHORED) need it within attack range.
@@ -376,11 +504,13 @@ function Ability.Cast(sim: Types.Sim, caster: Types.Unit, ability: Types.Ability
 			sim.events,
 			CombatLog.SpellCast(sim.tick, caster.id, ability.name, ids, ability.castTicks, thisWindup)
 		)
-		local cast: Cast = { strength = strength or 100, killed = false }
+		caster.casts += 1
+		local cast: Cast = { strength = strength or 100, killed = false, previous = {} }
 		local before = livingEnemies(sim, caster)
 		for _, effect in ability.effects do
 			if not effect.onKill or cast.killed then
-				local targets = Targeting.Select(sim, caster, effect.target)
+				local targets = Ability.Targets(sim, caster, effect.target, cast.previous)
+				cast.previous = targets
 				handlers[effect.type](sim, caster, ability, effect, targets, cast)
 				for _, e in before do
 					if e.hp <= 0 then

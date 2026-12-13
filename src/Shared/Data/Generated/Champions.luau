@@ -360,6 +360,118 @@ return {
 				"Sorcerer",
 			},
 		},
+		[107] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							260,
+							390,
+							585,
+						},
+						duration = 120,
+						target = {
+							kind = "Self",
+						},
+						type = "Shield",
+					},
+					{
+						duration = 30,
+						status = "Root",
+						target = {
+							kind = "AdjacentEnemies",
+						},
+						type = "Status",
+					},
+				},
+				name = "Barkskin",
+				trigger = "Mana",
+			},
+			ad = {
+				50,
+				75,
+				113,
+			},
+			armor = 40,
+			attackSpeed = 60,
+			cost = 1,
+			hp = {
+				650,
+				1170,
+				2110,
+			},
+			id = 107,
+			mana = {
+				max = 100,
+				start = 40,
+			},
+			mr = 40,
+			name = "Moss",
+			passive = {
+				adjacentAllyMax = 4,
+				adjacentAllyResist = 6,
+			},
+			range = 1,
+			role = "Tank",
+			traits = {
+				"Bastion",
+			},
+		},
+		[108] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							140,
+							210,
+							315,
+						},
+						damageType = "Physical",
+						delay = 23,
+						duration = {
+							45,
+							53,
+							60,
+						},
+						linger = 150,
+						target = {
+							count = 3,
+							kind = "TargetAndNearest",
+						},
+						type = "Trap",
+					},
+				},
+				name = "Bramble Traps",
+				trigger = "Mana",
+			},
+			ad = {
+				55,
+				83,
+				124,
+			},
+			armor = 20,
+			attackSpeed = 75,
+			cost = 1,
+			hp = {
+				500,
+				900,
+				1620,
+			},
+			id = 108,
+			mana = {
+				max = 60,
+				start = 0,
+			},
+			mr = 20,
+			name = "Thorn",
+			range = 4,
+			role = "Marksman",
+			traits = {
+				"Marksman",
+			},
+		},
 		[201] = {
 			ability = {
 				castTicks = 15,
@@ -465,6 +577,334 @@ return {
 			role = "Assassin",
 			traits = {
 				"Assassin",
+			},
+		},
+		[203] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							150,
+							225,
+							340,
+						},
+						damageType = "Physical",
+						target = {
+							kind = "AdjacentEnemies",
+						},
+						type = "Damage",
+					},
+					{
+						amount = {
+							90,
+							135,
+							205,
+						},
+						damageType = "Physical",
+						duration = 90,
+						target = {
+							kind = "Previous",
+						},
+						type = "DoT",
+						visual = "Bleed",
+					},
+					{
+						amount = {
+							30,
+							35,
+							45,
+						},
+						duration = 120,
+						status = "Reflect",
+						target = {
+							kind = "Self",
+						},
+						type = "Status",
+					},
+				},
+				name = "Thornwhirl",
+				trigger = "Mana",
+			},
+			ad = {
+				55,
+				83,
+				124,
+			},
+			armor = 45,
+			attackSpeed = 60,
+			cost = 2,
+			hp = {
+				750,
+				1350,
+				2430,
+			},
+			id = 203,
+			mana = {
+				max = 100,
+				start = 40,
+			},
+			mr = 45,
+			name = "Gorse",
+			range = 1,
+			role = "Tank",
+			traits = {
+				"Bruiser",
+			},
+		},
+		[205] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						target = {
+							kind = "FarthestEnemy",
+						},
+						type = "Swap",
+					},
+					{
+						duration = {
+							30,
+							38,
+							45,
+						},
+						status = "Stun",
+						target = {
+							kind = "Previous",
+						},
+						type = "Status",
+					},
+					{
+						duration = {
+							30,
+							38,
+							45,
+						},
+						status = "Stun",
+						target = {
+							kind = "Self",
+						},
+						type = "Status",
+					},
+					{
+						amount = {
+							300,
+							450,
+							675,
+						},
+						duration = 120,
+						target = {
+							kind = "Self",
+						},
+						type = "Shield",
+					},
+				},
+				name = "Inversion",
+				trigger = "Mana",
+			},
+			ad = {
+				55,
+				83,
+				124,
+			},
+			armor = 45,
+			attackSpeed = 60,
+			cost = 2,
+			hp = {
+				750,
+				1350,
+				2430,
+			},
+			id = 205,
+			mana = {
+				max = 120,
+				start = 40,
+			},
+			mr = 45,
+			name = "Null",
+			range = 1,
+			role = "Tank",
+			traits = {
+				"Bastion",
+			},
+		},
+		[206] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							230,
+							345,
+							520,
+						},
+						damageType = "Physical",
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Damage",
+					},
+					{
+						amount = {
+							30,
+							35,
+							40,
+						},
+						duration = 120,
+						status = "Link",
+						target = {
+							count = 3,
+							kind = "TargetAndNearest",
+						},
+						type = "Status",
+					},
+				},
+				name = "Star Link",
+				trigger = "Mana",
+			},
+			ad = {
+				61,
+				92,
+				137,
+			},
+			armor = 25,
+			attackSpeed = 75,
+			cost = 2,
+			hp = {
+				580,
+				1040,
+				1880,
+			},
+			id = 206,
+			mana = {
+				max = 60,
+				start = 0,
+			},
+			mr = 25,
+			name = "Orion",
+			range = 4,
+			role = "Marksman",
+			traits = {
+				"Marksman",
+			},
+		},
+		[207] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							220,
+							330,
+							495,
+						},
+						damageType = "Physical",
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Damage",
+					},
+					{
+						amount = 30,
+						duration = 150,
+						penalty = 50,
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Duel",
+						winAttackDamage = {
+							10,
+							15,
+							23,
+						},
+						winHealPercent = 25,
+					},
+				},
+				name = "Solar Duel",
+				trigger = "Mana",
+			},
+			ad = {
+				66,
+				99,
+				149,
+			},
+			armor = 40,
+			attackSpeed = 75,
+			cost = 2,
+			hp = {
+				690,
+				1240,
+				2240,
+			},
+			id = 207,
+			mana = {
+				max = 70,
+				start = 20,
+			},
+			mr = 40,
+			name = "Solis",
+			range = 1,
+			role = "Fighter",
+			traits = {
+				"Helios",
+				"Duelist",
+			},
+		},
+		[208] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							260,
+							390,
+							585,
+						},
+						damageType = "Magic",
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Damage",
+					},
+					{
+						amount = {
+							30,
+							40,
+							60,
+						},
+						target = {
+							kind = "Previous",
+						},
+						type = "ManaSteal",
+					},
+				},
+				name = "Void Siphon",
+				trigger = "Mana",
+			},
+			ad = {
+				44,
+				66,
+				99,
+			},
+			armor = 25,
+			attackSpeed = 70,
+			cost = 2,
+			hp = {
+				580,
+				1040,
+				1880,
+			},
+			id = 208,
+			mana = {
+				max = 80,
+				start = 20,
+			},
+			mr = 25,
+			name = "Xul",
+			range = 4,
+			role = "Caster",
+			traits = {
+				"Sorcerer",
 			},
 		},
 		[301] = {
@@ -750,6 +1190,66 @@ return {
 				"Bruiser",
 			},
 		},
+		[307] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							150,
+							225,
+							340,
+						},
+						target = {
+							count = 2,
+							kind = "LowestHpAllies",
+						},
+						type = "Heal",
+					},
+					{
+						amount = {
+							25,
+							30,
+							40,
+						},
+						duration = 120,
+						status = "DeathWard",
+						target = {
+							kind = "Previous",
+						},
+						type = "Status",
+					},
+				},
+				name = "Dawn Mark",
+				trigger = "Mana",
+			},
+			ad = {
+				42,
+				63,
+				95,
+			},
+			armor = 35,
+			attackSpeed = 65,
+			cost = 3,
+			hp = {
+				720,
+				1300,
+				2330,
+			},
+			id = 307,
+			mana = {
+				max = 80,
+				start = 30,
+			},
+			mr = 35,
+			name = "Sunna",
+			range = 3,
+			role = "Support",
+			traits = {
+				"Helios",
+				"Mystic",
+			},
+		},
 		[401] = {
 			ability = {
 				castTicks = 15,
@@ -816,6 +1316,117 @@ return {
 				"Bastion",
 			},
 		},
+		[402] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							380,
+							570,
+							1140,
+						},
+						damageType = "Physical",
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Damage",
+					},
+					{
+						amount = {
+							20,
+							25,
+							30,
+						},
+						growHealth = 20,
+						target = {
+							kind = "Previous",
+						},
+						type = "Execute",
+					},
+				},
+				name = "Devour",
+				trigger = "Mana",
+			},
+			ad = {
+				81,
+				122,
+				182,
+			},
+			armor = 50,
+			attackSpeed = 80,
+			cost = 4,
+			hp = {
+				900,
+				1620,
+				2920,
+			},
+			id = 402,
+			mana = {
+				max = 70,
+				start = 20,
+			},
+			mr = 50,
+			name = "Kryx",
+			range = 1,
+			role = "Fighter",
+			traits = {
+				"Duelist",
+			},
+		},
+		[407] = {
+			ability = {
+				castTicks = 45,
+				effects = {
+					{
+						amount = {
+							45,
+							68,
+							135,
+						},
+						armorPen = 40,
+						damageType = "Physical",
+						target = {
+							kind = "LowestHpEnemy",
+						},
+						type = "Damage",
+						waveInterval = 4,
+						waves = 12,
+					},
+				},
+				name = "Calculated Barrage",
+				trigger = "Mana",
+			},
+			ad = {
+				74,
+				111,
+				167,
+			},
+			armor = 35,
+			attackSpeed = 80,
+			cost = 4,
+			hp = {
+				750,
+				1350,
+				2430,
+			},
+			id = 407,
+			mana = {
+				max = 60,
+				start = 0,
+			},
+			mr = 35,
+			name = "Vector",
+			passive = {
+				splashDamage = 60,
+				splashEvery = 3,
+			},
+			range = 4,
+			role = "Marksman",
+			traits = {
+				"Marksman",
+			},
+		},
 	},
 	ids = {
 		101,
@@ -824,13 +1435,23 @@ return {
 		104,
 		105,
 		106,
+		107,
+		108,
 		201,
 		202,
+		203,
+		205,
+		206,
+		207,
+		208,
 		301,
 		302,
 		303,
 		304,
 		305,
+		307,
 		401,
+		402,
+		407,
 	},
 }

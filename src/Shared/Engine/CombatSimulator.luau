@@ -63,6 +63,9 @@ local function buildUnits(setup: Types.Setup, sim: Types.Sim): ({ [number]: numb
 			if p.unit ~= nil then
 				refs[unit.id] = p.unit
 			end
+			if p.bonusHealth ~= nil and p.bonusHealth > 0 then
+				Mods.Add(unit.mods, { health = p.bonusHealth })
+			end
 			if p.items ~= nil and #p.items > 0 then
 				local catalog = setup.items
 				assert(catalog ~= nil, `{where}: carries items but the setup has no item data`)
@@ -214,11 +217,36 @@ local function prepare(
 	return traits
 end
 
+-- Mods adjacentAllyResist: Armor and Magic Resist per adjacent living ally (up to adjacentAllyMax), as one status that
+-- follows the board every tick.
+local function adjacentAllies(sim: Types.Sim, u: Types.Unit)
+	local per = Mods.Get(u.mods, "adjacentAllyResist")
+	if per <= 0 then
+		return
+	end
+	local count = 0
+	for _, ally in ipairs(sim.units) do
+		if ally ~= u and ally.side == u.side and ally.hp > 0 and Hex.Distance(u.x, u.y, ally.x, ally.y) == 1 then
+			count += 1
+		end
+	end
+	local bonus = math.min(count, Mods.Get(u.mods, "adjacentAllyMax")) * per
+	if bonus ~= u.adjacentBonus then
+		u.adjacentBonus = bonus
+		local forever = Config.HARD_LIMIT_TICK + 1
+		Statuses.Apply(u, "Armor", bonus, forever, u.id, "adjacentAllies")
+		Statuses.Apply(u, "MagicResist", bonus, forever, u.id, "adjacentAllies")
+		emit(sim, CombatLog.Status(sim.tick, u.id, u.id, "Armor", forever - sim.tick, bonus))
+		emit(sim, CombatLog.Status(sim.tick, u.id, u.id, "MagicResist", forever - sim.tick, bonus))
+	end
+end
+
 local function expirePhase(sim: Types.Sim)
 	for _, u in ipairs(sim.units) do
 		if u.hp > 0 then
 			Statuses.Expire(u, sim.tick)
 			Damage.ExpireShields(sim, u)
+			adjacentAllies(sim, u)
 		end
 	end
 end
@@ -279,6 +307,36 @@ local function actPhase(sim: Types.Sim): { Declaration }
 		end
 	end
 	return declarations
+end
+
+-- Armed traps catch the first living enemy (lowest id) standing on their hex: root, then damage. A trap that caught
+-- someone, or ran out, is gone.
+local function resolveTraps(sim: Types.Sim)
+	if #sim.traps == 0 then
+		return
+	end
+	local kept: { Types.Trap } = {}
+	for _, trap in sim.traps do
+		local caught: Types.Unit? = nil
+		if sim.tick >= trap.armAt then
+			for _, u in ipairs(sim.units) do
+				if u.side ~= trap.side and u.hp > 0 and u.x == trap.x and u.y == trap.y then
+					caught = u
+					break
+				end
+			end
+		end
+		if caught then
+			local source = sim.units[trap.source]
+			emit(sim, CombatLog.Area(sim.tick, trap.source, trap.x, trap.y, 0, "Trap"))
+			Statuses.Apply(caught, "Root", 0, sim.tick + trap.root, trap.source, `{trap.source}:trap`)
+			emitStatus(sim, source, caught, "Root", 0, trap.root)
+			Damage.Deal(sim, if source.hp > 0 then source else nil, caught, trap.damage, trap.damageType, "Trap")
+		elseif sim.tick < trap.expires then
+			table.insert(kept, trap)
+		end
+	end
+	sim.traps = kept
 end
 
 local function resolveDots(sim: Types.Sim)
@@ -422,6 +480,25 @@ local function resolveAttack(sim: Types.Sim, d: Declaration)
 			Damage.Deal(sim, attacker, target, twin, "Physical", "TwinShot", crit)
 			woundOnHit(sim, attacker, target)
 		end
+		-- Splash: every Nth attack also hits the targetable enemy nearest the target (ties: lowest id).
+		local splashEvery = Mods.Get(m, "splashEvery")
+		if splashEvery > 0 and attacker.attackCount % splashEvery == 0 then
+			local near: Types.Unit? = nil
+			local nearDist = math.huge
+			for _, e in ipairs(sim.units) do
+				if e ~= target and e.side ~= attacker.side and Targeting.CanBeTargeted(e) then
+					local dist = Hex.Distance(target.x, target.y, e.x, e.y)
+					if dist < nearDist then
+						near = e
+						nearDist = dist
+					end
+				end
+			end
+			if near then
+				local splash = Fixed.PercentOf(Unit.AttackDamage(attacker), Mods.Get(m, "splashDamage"))
+				Damage.Deal(sim, attacker, near, splash, "Physical", "Splash")
+			end
+		end
 	end
 	local stacksMax = Mods.Get(m, "attackStacksMax")
 	if stacksMax > 0 then
@@ -556,11 +633,30 @@ local function jumpDots(sim: Types.Sim, holder: Types.Unit)
 	end
 end
 
+-- A unit dropped during a duel: the living winner heals a share of its max Health and keeps the AD for the fight.
+local function duelLost(sim: Types.Sim, u: Types.Unit)
+	for _, st in u.statuses do
+		local reward = st.reward
+		if st.kind == "Duel" and reward then
+			local winner = sim.units[reward.unit]
+			if winner and winner.hp > 0 then
+				emit(sim, CombatLog.Passive(sim.tick, winner.id, "Duel won"))
+				Damage.Heal(sim, winner, winner, Fixed.PercentOf(winner.maxHp, reward.healPercent))
+				if reward.attackDamage > 0 then
+					winner.ad += reward.attackDamage
+					emit(sim, CombatLog.Steal(sim.tick, winner.id, u.id, "AttackDamage", reward.attackDamage))
+				end
+			end
+		end
+	end
+end
+
 -- One pass over the units: returns true if anyone died (a death cast can kill more, so the caller loops).
 local function deathPass(sim: Types.Sim, died: { A: boolean, B: boolean }): boolean
 	local any = false
 	for _, u in ipairs(sim.units) do
 		if u.hp <= 0 and not u.dead and u.reviveAt == nil then
+			duelLost(sim, u)
 			u.statuses = {}
 			u.shields = {}
 			if not u.revived and Mods.Get(u.mods, "revivePercent") > 0 then
@@ -634,6 +730,7 @@ end
 local function resolvePhase(sim: Types.Sim, declarations: { Declaration })
 	resolveTimers(sim)
 	Ability.ResolvePending(sim)
+	resolveTraps(sim)
 	resolveDots(sim)
 	for _, d in declarations do
 		if d.kind == "attack" then
@@ -736,6 +833,8 @@ function CombatSimulator.Prepare(setup: Types.Setup): Prepared
 		teamMaxHp = { A = 0, B = 0 },
 		rallies = { A = 0, B = 0 },
 		pending = {},
+		defs = setup.champions,
+		traps = {},
 	}
 	local refs, items = buildUnits(setup, sim)
 	local traits = prepare(setup, sim, items)

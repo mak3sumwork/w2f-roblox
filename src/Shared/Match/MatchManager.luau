@@ -312,6 +312,7 @@ local function boardOf(self: MatchManager, seat: number, away: boolean): { Types
 				y = if away then 2 * self.config.boardRows - 1 - u.y else u.y,
 				unit = u.id,
 				items = table.clone(u.items),
+				bonusHealth = if u.bonusHealth > 0 then u.bonusHealth else nil,
 			})
 		end
 	end
@@ -380,9 +381,33 @@ local function hurt(self: MatchManager, seat: number, outcome: Outcome)
 	self:Fire("OnPlayerDamaged", seat, damage, p.health)
 end
 
+-- A fight's Grow events (permanent gains) go to the roster units that earned them: home is side A, away side B. A ghost's
+-- units are a copy and earn nothing, nor do monsters.
+local function applyGrowth(self: MatchManager, outcome: Outcome)
+	local log = outcome.log
+	if log == nil then
+		return
+	end
+	local m = outcome.matchup
+	for _, e in log.events do
+		if e.t == "Grow" and e.stat == "Health" then
+			local info = log.units[e.unit]
+			local seat = if info == nil or info.unit == nil
+				then nil
+				elseif info.side == "A" then m.home
+				elseif not m.pve and not m.ghost then m.away
+				else nil
+			if seat and info and info.unit then
+				self.players[seat].roster:Grow(info.unit, e.amount)
+			end
+		end
+	end
+end
+
 local function applyOutcomes(self: MatchManager)
 	local dropRng = Rng.new(self.seed):Stream(`drops{self.round}`)
 	for _, outcome in self.outcomes do
+		applyGrowth(self, outcome)
 		local m = outcome.matchup
 		local home = self.players[m.home]
 		if m.pve then

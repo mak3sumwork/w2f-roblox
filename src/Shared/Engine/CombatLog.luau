@@ -198,6 +198,29 @@ function CombatLog.Steal(tick: number, source: number, target: number, stat: str
 	return { t = "Steal", tick = tick, source = source, target = target, stat = stat, amount = amount }
 end
 
+-- Two units trade hexes at once (`unit` stood on (x, y), `other` on (otherX, otherY)).
+function CombatLog.Swap(
+	tick: number,
+	unit: number,
+	x: number,
+	y: number,
+	other: number,
+	otherX: number,
+	otherY: number
+): Types.Event
+	return { t = "Swap", tick = tick, unit = unit, x = x, y = y, other = other, otherX = otherX, otherY = otherY }
+end
+
+-- Presentation only: `unit` laid a trap on (x, y); it arms at `arm` and is gone at `expires` (unless it catches someone first).
+function CombatLog.Trap(tick: number, unit: number, x: number, y: number, arm: number, expires: number): Types.Event
+	return { t = "Trap", tick = tick, unit = unit, x = x, y = y, arm = arm, expires = expires }
+end
+
+-- A permanent gain for the unit's ROSTER unit, applied by the match after the fight (`stat` = "Health").
+function CombatLog.Grow(tick: number, unit: number, stat: string, amount: number): Types.Event
+	return { t = "Grow", tick = tick, unit = unit, stat = stat, amount = amount }
+end
+
 function CombatLog.Overtime(tick: number): Types.Event
 	return { t = "Overtime", tick = tick }
 end
@@ -315,6 +338,16 @@ function CombatLog.Validate(log: Types.CombatLog): { string }
 				grid[key(e.fromX, e.fromY)] = nil
 				grid[key(e.toX, e.toY)] = e.unit
 				px[e.unit], py[e.unit] = e.toX, e.toY
+			end
+		elseif e.t == "Swap" then
+			if hp[e.unit] == nil or dead[e.unit] or hp[e.other] == nil or dead[e.other] then
+				fail(`{at}: unknown or dead unit in a swap`)
+			elseif px[e.unit] ~= e.x or py[e.unit] ~= e.y or px[e.other] ~= e.otherX or py[e.other] ~= e.otherY then
+				fail(`{at}: the swapped units were not where the log says`)
+			else
+				grid[key(e.x, e.y)] = e.other
+				grid[key(e.otherX, e.otherY)] = e.unit
+				px[e.unit], py[e.unit], px[e.other], py[e.other] = e.otherX, e.otherY, e.x, e.y
 			end
 		elseif e.t == "Revive" then
 			if hp[e.unit] == nil or dead[e.unit] then

@@ -27,7 +27,16 @@ export type Refusal = "NotATable" | "UnknownCommand" | "BadField"
 
 -- ---- Views (what the server tells a client about the match) ----
 
-export type UnitView = { id: number, champion: number, star: number, x: number, y: number, items: { number } }
+-- bonusHealth: permanent max Health it earned in fights (nil when 0).
+export type UnitView = {
+	id: number,
+	champion: number,
+	star: number,
+	x: number,
+	y: number,
+	items: { number },
+	bonusHealth: number?,
+}
 
 -- Only for the player who owns it: gold, shop, bench and bag never go to anyone else.
 export type PrivateView = {

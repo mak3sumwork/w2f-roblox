@@ -73,6 +73,27 @@ local function damageReduction(sim: Types.Sim, target: Types.Unit): number
 end
 
 local EXECUTING_CAUSES = { Attack = true, Spell = true, TwinShot = true }
+local REFLECTED_CAUSES = { Attack = true, TwinShot = true }
+
+-- The holder's Link statuses (a copy: dealing link damage can end a link).
+local function linksOf(u: Types.Unit): { Types.Status }
+	local out: { Types.Status } = {}
+	for _, st in u.statuses do
+		if st.kind == "Link" then
+			table.insert(out, st)
+		end
+	end
+	return out
+end
+
+local function hasLink(u: Types.Unit, linkKey: string): boolean
+	for _, st in u.statuses do
+		if st.kind == "Link" and st.key == linkKey then
+			return true
+		end
+	end
+	return false
+end
 
 -- Remembers damage dealt for "in the last RECENT_TICKS" questions, dropping what is older.
 local function recordDealt(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amount: number)
@@ -100,6 +121,46 @@ local function burst(sim: Types.Sim, holder: Types.Unit, shield: Types.Shield)
 			Damage.Deal(sim, holder, e, amount, b.damageType, "Burst")
 		end
 	end
+end
+
+-- A DeathWard caught a blow that would have killed its holder (now at 1 Health): the ward is spent, the holder is
+-- untargetable for WARD_UNTARGETABLE_TICKS and heals the ward's percent of its max Health.
+function Damage.Ward(sim: Types.Sim, holder: Types.Unit)
+	local ward = Statuses.First(holder, "DeathWard")
+	if ward == nil then
+		return
+	end
+	Statuses.Remove(holder, "DeathWard")
+	table.insert(sim.events, CombatLog.Passive(sim.tick, holder.id, "Saved"))
+	local untilTick = sim.tick + Config.WARD_UNTARGETABLE_TICKS
+	Statuses.Apply(holder, "Untargetable", 0, untilTick, ward.source, "deathWard")
+	table.insert(
+		sim.events,
+		CombatLog.Status(sim.tick, ward.source, holder.id, "Untargetable", Config.WARD_UNTARGETABLE_TICKS, 0)
+	)
+	local healer = sim.units[ward.source] or holder
+	Damage.Heal(sim, healer, holder, Fixed.PercentOf(holder.maxHp, ward.amount))
+end
+
+-- Kills the target at once (an `Execute` Damage event for the Health it had left). A DeathWard saves it instead.
+-- Returns true if the target died.
+function Damage.Execute(sim: Types.Sim, source: Types.Unit, target: Types.Unit): boolean
+	if target.hp <= 0 then
+		return false
+	end
+	local saved = Statuses.Has(target, "DeathWard")
+	local rest = if saved then target.hp - 1 else target.hp
+	target.hp -= rest
+	target.lastHitBy = source.id
+	if source.side ~= target.side then
+		target.recentHits[source.id] = sim.tick
+	end
+	table.insert(sim.events, CombatLog.Damage(sim.tick, source.id, target.id, rest, 0, "True", "Execute", target.hp))
+	if saved then
+		Damage.Ward(sim, target)
+		return false
+	end
+	return true
 end
 
 -- Mitigated damage reaches the target: shields first (oldest first), then Health. `raw` is the hit before mitigation
@@ -130,6 +191,10 @@ local function land(
 	end
 
 	local lost = math.min(remaining, target.hp)
+	local saved = lost >= target.hp and Statuses.Has(target, "DeathWard")
+	if saved then
+		lost = target.hp - 1
+	end
 	target.hp -= lost
 	if source then
 		target.lastHitBy = source.id
@@ -159,6 +224,9 @@ local function land(
 	if #broken > 0 and shieldMana > 0 then
 		Damage.GainMana(sim, target, #broken * shieldMana)
 	end
+	if saved then
+		Damage.Ward(sim, target)
+	end
 	for _, shield in broken do
 		burst(sim, target, shield)
 	end
@@ -176,7 +244,8 @@ function Damage.Deal(
 	amount: number,
 	damageType: Types.DamageType,
 	cause: string,
-	crit: boolean?
+	crit: boolean?,
+	armorPen: number?
 ): number
 	if target.hp <= 0 or amount <= 0 then
 		return 0
@@ -186,16 +255,23 @@ function Damage.Deal(
 		if perDeath > 0 then
 			amount = Fixed.PercentOf(amount, 100 + perDeath * sim.deaths[target.side])
 		end
+		local duel = Statuses.First(source, "Duel")
+		if duel then
+			amount = if duel.source == target.id
+				then Fixed.PercentOf(amount, 100 + duel.amount)
+				else Fixed.PercentOf(amount, 100 - (duel.penalty or 0))
+		end
 	end
 	local ramp = Damage.SuddenDeathRamp(sim)
 	if ramp > 0 then
 		amount = Fixed.PercentOf(amount, 100 + ramp)
 	end
 	local remaining = amount
+	local kept = 100 - (armorPen or 0)
 	if damageType == "Physical" then
-		remaining = (amount * 100) // (100 + Unit.Armor(target))
+		remaining = (amount * 100) // (100 + Fixed.PercentOf(Unit.Armor(target), kept))
 	elseif damageType == "Magic" then
-		remaining = (amount * 100) // (100 + Unit.MagicResist(target))
+		remaining = (amount * 100) // (100 + Fixed.PercentOf(Unit.MagicResist(target), kept))
 	end
 	remaining = math.max(1, remaining)
 	local reduction = damageReduction(sim, target)
@@ -215,14 +291,35 @@ function Damage.Deal(
 		end
 	end
 
+	local mitigated = remaining
 	local lost = land(sim, source, target, remaining, amount, damageType, cause, crit)
 	if source and EXECUTING_CAUSES[cause] and target.hp > 0 then
 		local below = Mods.Get(source.mods, "executeBelow")
 		if below > 0 and target.hp * 100 < below * target.maxHp then
 			local rest = target.hp
-			target.hp = 0
-			table.insert(sim.events, CombatLog.Damage(sim.tick, source.id, target.id, rest, 0, "True", "Execute", 0))
-			lost += rest
+			if Damage.Execute(sim, source, target) then
+				lost += rest
+			end
+		end
+	end
+	-- Reflect: basic attacks hand a share back to a living attacker (as magic damage, never reflected again).
+	if source and REFLECTED_CAUSES[cause] and source.hp > 0 then
+		local reflect = Statuses.Max(target, "Reflect")
+		if reflect > 0 then
+			Damage.Deal(sim, target, source, Fixed.PercentOf(mitigated, reflect), "Magic", "Reflect")
+		end
+	end
+	-- Link: every other holder of the same link takes the same share (true damage, never linked again).
+	if cause ~= "Link" then
+		for _, link in linksOf(target) do
+			local share = Fixed.PercentOf(mitigated, link.amount)
+			if share > 0 then
+				for _, u in ipairs(sim.units) do
+					if u ~= target and u.hp > 0 and hasLink(u, link.key) then
+						Damage.Deal(sim, source, u, share, "True", "Link")
+					end
+				end
+			end
 		end
 	end
 	return lost

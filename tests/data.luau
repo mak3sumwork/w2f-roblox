@@ -1,9 +1,10 @@
 --!strict
 local Check = require("./check")
 local Data = require("../src/Shared/Data")
+local Roster = require("../tools/mvp_roster")
 
 return function()
-	Check.equal(#Data.championIds, 14, "14 champions in the first batch")
+	Check.equal(#Data.championIds, #Roster.champions, "every champion on the allow-list is built")
 
 	-- Texts (word for word from ROSTER_V2 / ITEMS.md): every ability, passive, trait and finished item has one.
 	for _, id in Data.championIds do

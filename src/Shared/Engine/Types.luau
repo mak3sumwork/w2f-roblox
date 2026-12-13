@@ -26,10 +26,28 @@ export type TargetKind =
 	| "PierceLine" -- the current target, then every enemy on the straight line behind it (nearest first)
 	| "Cone" -- every enemy in a cone `radius` hexes long toward the current target
 	| "TopDamageAlly" -- the ally (not the caster) that dealt the most damage in the last RECENT_TICKS (ties: lowest id)
+	| "FarthestEnemy" -- the targetable enemy farthest from the caster (ties: lowest id)
+	| "TargetAndNearest" -- the current target, then the `count` - 1 enemies nearest to IT (ties: lowest id)
+	| "RandomEnemy" -- one targetable enemy picked from the fight's random stream
+	| "StrongestEnemies" -- the `count` enemies with the highest cost x star (ties: more Health, then lowest id)
+	| "Previous" -- the units the previous effect of this cast picked (the living ones)
 
 export type TargetSpec = { kind: TargetKind, count: number?, radius: number? }
 
-export type EffectType = "Damage" | "Shield" | "Heal" | "Status" | "DoT" | "Dash" | "Blink" | "Steal"
+export type EffectType =
+	"Damage"
+	| "Shield"
+	| "Heal"
+	| "Status"
+	| "DoT"
+	| "Dash"
+	| "Blink"
+	| "Steal"
+	| "Swap"
+	| "ManaSteal"
+	| "Duel"
+	| "Trap"
+	| "Execute"
 
 export type StatusKind =
 	"Stun"
@@ -45,6 +63,10 @@ export type StatusKind =
 	| "Tether" -- amount percent of the damage the holder takes goes to the status source instead
 	| "Untargetable" -- enemies cannot pick it as a target (attacks and every effect)
 	| "Taunt" -- must target the status source while it lives
+	| "Reflect" -- amount percent of the basic-attack damage the holder takes goes back to the attacker as magic damage
+	| "Link" -- amount percent of the damage a holder takes is dealt (true) to every other holder of the same link
+	| "DeathWard" -- the holder would die: it stays at 1 Health, is untargetable for a moment and heals amount percent
+	| "Duel" -- amount percent more damage to the duel partner (the source), `penalty` percent less to everyone else
 
 -- Fields by effect type:
 --   Damage: damageType, amount          Shield: amount, duration (ticks)     Heal: amount
@@ -63,6 +85,18 @@ export type StatusKind =
 --   DoT: jumps (when the holder dies the DoT starts again, fresh, on the nearest ally of the holder)
 --   Dash: to the hex behind the target (nearest free hex if taken)   Blink: next to the target, which becomes the current target
 --   Steal: amount (percent) of each of `stats` ("AttackDamage", "Armor", "MagicResist") moves from the target to the caster
+-- Extras (docs/PORTING.md "R7 primitives"):
+--   Damage: armorPen (percent of the target's Armor / Magic Resist ignored)
+--   Heal: healthPercent (of each target's max Health, instead of amount)
+--   Swap: the caster and the (first) target trade hexes
+--   ManaSteal: amount mana leaves each target; all of it goes to the caster's ally closest to casting
+--   Duel: caster and target duel for `duration`: amount percent more damage to each other, `penalty` percent less to
+--         anyone else; if the target dies during it the caster heals winHealPercent of max Health and gains
+--         winAttackDamage AD for the rest of the fight
+--   Trap: a trap on each target's hex (owned by the caster's side), armed after `delay`, gone `linger` after that; the
+--         first enemy standing on an armed trap is rooted for `duration` and takes `amount` damageType damage
+--   Execute: a target left below amount percent of max Health dies; growHealth: each execute is logged as a permanent
+--         +growHealth max Health for the caster's roster unit (the match applies it after the fight)
 export type Effect = {
 	type: EffectType,
 	target: TargetSpec,
@@ -88,6 +122,13 @@ export type Effect = {
 	durationPercent: number?,
 	jumps: boolean?,
 	stats: { string }?,
+	armorPen: number?,
+	penalty: number?,
+	winHealPercent: number?,
+	winAttackDamage: Value?,
+	delay: number?,
+	linger: number?,
+	growHealth: number?,
 }
 
 -- recastOnKill: a cast that kills an enemy casts again at once, up to this many extra times.
@@ -173,7 +214,16 @@ export type Encounter = {
 
 -- `unit` is the owner's roster unit id (nil for monsters and test boards); it is copied to the log so a viewer can
 -- tell which roster unit is which fighter.
-export type Placement = { champion: number, star: number, x: number, y: number, unit: number?, items: { number }? }
+-- `bonusHealth`: permanent max Health the roster unit earned in earlier fights (an execute with growHealth).
+export type Placement = {
+	champion: number,
+	star: number,
+	x: number,
+	y: number,
+	unit: number?,
+	items: { number }?,
+	bonusHealth: number?,
+}
 
 -- `traits` turns synergies on (nil = no trait does anything); `items` is needed when a placement carries items.
 export type Setup = {
@@ -186,8 +236,18 @@ export type Setup = {
 }
 
 -- attacks: the status also ends after the holder's next this-many attacks.
-export type Status =
-	{ kind: StatusKind, amount: number, expires: number, source: number, key: string, attacks: number? }
+-- penalty (Duel): percent less damage to everyone but the partner; reward (Duel): what the winner gets if the holder dies.
+export type DuelReward = { unit: number, healPercent: number, attackDamage: number }
+export type Status = {
+	kind: StatusKind,
+	amount: number,
+	expires: number,
+	source: number,
+	key: string,
+	attacks: number?,
+	penalty: number?,
+	reward: DuelReward?,
+}
 
 -- key: a named shield (refills add to it, up to cap); burst: damage around the holder when it breaks or runs out.
 export type Burst = { source: number, amount: number, radius: number, damageType: DamageType }
@@ -261,6 +321,9 @@ export type Unit = {
 	dealt: { { tick: number, target: number, amount: number } }, -- damage dealt in the last RECENT_TICKS
 	reviveAt: number?, -- down (0 Health, not dead) until this tick, then it gets up again (Mods revivePercent)
 	revived: boolean,
+	traits: { string }, -- its champion's traits (the ones the data kept)
+	casts: number, -- abilities cast so far this fight
+	adjacentBonus: number, -- Armor and Magic Resist it has now from adjacent allies (Mods adjacentAllyResist)
 }
 
 -- An event of the combat log. `t` is the event type, `tick` the tick of impact.
@@ -308,6 +371,20 @@ export type Sim = {
 	teamMaxHp: { A: number, B: number }, -- each side's total max Health at the start
 	rallies: { A: number, B: number }, -- team-Health-loss rallies fired so far
 	pending: { Pending }, -- effects that land on a later tick (waves), in the order they were scheduled
+	defs: { [number]: ChampionDef }, -- every champion the fight may need (costs for StrongestEnemies)
+	traps: { Trap }, -- traps on the board, in the order they were laid
+}
+
+export type Trap = {
+	x: number,
+	y: number,
+	side: Side, -- the side that laid it (it catches the other side)
+	source: number,
+	armAt: number,
+	expires: number,
+	damage: number,
+	damageType: DamageType,
+	root: number, -- ticks
 }
 
 -- A wave still to come: `bonus` = percent extra per enemy id (the waves in a row that already hit it).

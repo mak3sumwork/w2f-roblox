@@ -25,10 +25,19 @@ Targeting.KINDS = {
 	PierceLine = false,
 	Cone = false,
 	TopDamageAlly = false,
+	FarthestEnemy = false,
+	TargetAndNearest = true,
+	RandomEnemy = false,
+	StrongestEnemies = true,
+	Previous = false,
 }
 
 -- Kinds built around the caster's current target: casting them needs that target in attack range.
-Targeting.ANCHORED = { CurrentTarget = true, AroundTarget = true, PierceLine = true, Cone = true }
+Targeting.ANCHORED =
+	{ CurrentTarget = true, AroundTarget = true, PierceLine = true, Cone = true, TargetAndNearest = true }
+
+-- Kinds that mark an area: a wave of these shows the area on screen.
+Targeting.AREAS = { EnemiesWithin = true, AroundTarget = true, DensestEnemyArea = true }
 
 -- Kinds that take a radius (`radius` is required for these, optional for AroundTarget).
 Targeting.RADIUS = { EnemiesWithin = true, AroundTarget = true, DensestEnemyArea = true, Cone = true }
@@ -255,6 +264,66 @@ function Targeting.Select(sim: Types.Sim, caster: Types.Unit, spec: Types.Target
 			end
 		end
 		return if best then { best } else {}
+	elseif kind == "FarthestEnemy" then
+		local best: Types.Unit? = nil
+		local bestDist = -1
+		for _, u in living(sim, caster.side, false) do
+			local d = Hex.Distance(caster.x, caster.y, u.x, u.y)
+			if d > bestDist then
+				best = u
+				bestDist = d
+			end
+		end
+		return if best then { best } else {}
+	elseif kind == "TargetAndNearest" then
+		local t = currentTarget(sim, caster)
+		if t == nil then
+			return {}
+		end
+		local others: { Types.Unit } = {}
+		for _, u in living(sim, caster.side, false) do
+			if u ~= t then
+				table.insert(others, u)
+			end
+		end
+		table.sort(others, function(a, b)
+			local da = Hex.Distance(t.x, t.y, a.x, a.y)
+			local db = Hex.Distance(t.x, t.y, b.x, b.y)
+			if da ~= db then
+				return da < db
+			end
+			return a.id < b.id
+		end)
+		local out: { Types.Unit } = { t }
+		for i = 1, math.min(#others, (spec.count or 1) - 1) do
+			table.insert(out, others[i])
+		end
+		return out
+	elseif kind == "RandomEnemy" then
+		local list = living(sim, caster.side, false)
+		if #list == 0 then
+			return {}
+		end
+		return { list[sim.rng:Below(#list) + 1] }
+	elseif kind == "StrongestEnemies" then
+		local list = living(sim, caster.side, false)
+		local function power(u: Types.Unit): number
+			local def = sim.defs[u.champion]
+			return (if def then def.cost else 0) * u.star
+		end
+		table.sort(list, function(a, b)
+			local pa, pb = power(a), power(b)
+			if pa ~= pb then
+				return pa > pb
+			end
+			if a.hp ~= b.hp then
+				return a.hp > b.hp
+			end
+			return a.id < b.id
+		end)
+		return take(list, spec.count)
+	elseif kind == "Previous" then
+		error("Targeting.Select: 'Previous' is resolved by the cast, not here")
 	end
 	error(`Targeting.Select: unknown target kind '{kind}'`)
 end

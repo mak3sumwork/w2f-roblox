@@ -114,3 +114,21 @@ Everything the first 14 champions need, each once in the engine and tested in `t
 | Tether (damage share), Untargetable, Taunt | `Damage.Deal`, `Targeting`, act phase | statuses `Tether` (amount %), `Untargetable`, `Taunt` |
 | New target kinds | `Targeting.Select` | `EnemiesWithin`, `AroundTarget`, `DensestEnemyArea`, `PierceLine`, `Cone` (`radius`), `TopDamageAlly` |
 
+
+## R7 primitives (built 2026-12-13)
+The other 21 champions, in three batches. Each primitive once in the engine, tested in `tests/roster_r7.luau`.
+| Primitive | Where | Data |
+|---|---|---|
+| Armor + MR per adjacent ally (follows the board every tick) | `expirePhase` | passive `adjacentAllyResist`, `adjacentAllyMax` |
+| Traps (armed after a delay, catch the first enemy on the hex, linger) | `sim.traps`, resolved after pending | effect `Trap`: `amount`, `damageType`, `duration` (root), `delay`, `linger` |
+| Reflect basic-attack damage (magic, never reflected again) | `Damage.Deal` | status `Reflect` (amount %) |
+| Swap places | `Ability` (logs `Swap`) | effect `Swap` |
+| Damage link between enemies (true damage, never linked again) | `Damage.Deal` | status `Link` (amount %, shared key per cast) |
+| Duel (+% to the partner, -% to anyone else; reward if the partner dies) | `Damage.Deal`, death pass | effect `Duel`: `amount`, `penalty`, `duration`, `winHealPercent`, `winAttackDamage` |
+| Mana steal, given to the ally closest to casting | `Ability` (logs `Steal` stat Mana) | effect `ManaSteal` |
+| Death ward (1 Health, untargetable 1 s, heal %) | `Damage.land` / `Damage.Execute` | status `DeathWard` (amount = heal %) |
+| Execute below % + permanent Health for the roster unit | `Damage.Execute`, `Grow` event -> `MatchManager.applyGrowth` -> `Roster.bonusHealth` -> `Placement.bonusHealth` | effect `Execute` (`amount` %, `growHealth`) |
+| Armor / MR pierce | `Damage.Deal(..., armorPen)` | Damage `armorPen` |
+| Every Nth attack splashes the enemy nearest the target | `resolveAttack` | passive `splashEvery`, `splashDamage` |
+| Heal from % of max Health | `Ability` Heal | Heal `healthPercent` |
+| Target kinds | `Targeting.Select` / `Ability.Targets` | `FarthestEnemy`, `TargetAndNearest` (count, anchored), `RandomEnemy`, `StrongestEnemies` (count), `Previous` |

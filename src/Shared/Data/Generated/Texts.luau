@@ -24,12 +24,34 @@ return {
 		[106] = {
 			ability = "Poisons his target for 260/390/585 magic damage over 4 s and Wounds it (-33% healing). If the target dies while poisoned, the plague jumps to the nearest enemy with a fresh duration.",
 		},
+		[107] = {
+			ability = "Gains a 260/390/585 shield for 4 s and roots every adjacent enemy for 1 s.",
+			passive = "Moss Bed: +6 Armor and Magic Resist for each adjacent ally (up to 4 allies, +24).",
+		},
+		[108] = {
+			ability = "Throws bramble traps under her target and the 2 enemies nearest it. 0.75 s later, any enemy standing on a trap is rooted for 1.5/1.75/2 s and takes 140/210/315 physical damage. A trap nobody stood on stays on its hex for 5 s and catches the next enemy that steps there.",
+		},
 		[201] = {
 			ability = "Heals the 3 allies with the lowest Health for 170/255/385. Healing beyond max Health becomes a shield for 4 s.",
 		},
 		[202] = {
 			ability = "Slashes in a cone 2 hexes long for 170/255/385 physical damage. On a kill, every enemy loses track of him for 1.5 s.",
 			passive = "Shadow Dive: at the start of combat, jumps behind the farthest enemy and is untargetable for 1.5 s.",
+		},
+		[203] = {
+			ability = "Spins, dealing 150/225/340 physical damage to adjacent enemies and making them bleed for 90/135/205 over 3 s. For 4 s after, he reflects 30/35/45% of the basic-attack damage he takes back to the attacker as magic damage.",
+		},
+		[205] = {
+			ability = "Swaps places with the enemy farthest from him (usually their backline carry). Both are stunned for 1/1.25/1.5 s, and Null gains a 300/450/675 shield for 4 s. The pulled enemy now stands in front of your frontline.",
+		},
+		[206] = {
+			ability = "Fires a star bolt at his target for 230/345/520 physical damage and links it to the 2 enemies nearest it for 4 s: 30/35/40% of all damage a linked enemy takes is also dealt to the other linked enemies.",
+		},
+		[207] = {
+			ability = "Strikes his target for 220/330/495 physical damage and challenges it to a duel for 5 s: they deal 30% more damage to each other and 50% less to everyone else. If the target dies during the duel, Solis heals 25% of his max Health and gains 10/15/23 Attack Damage for the rest of the fight.",
+		},
+		[208] = {
+			ability = "Deals 260/390/585 magic damage to his target and steals 30/40/60 Mana from it, giving that Mana to the ally closest to casting.",
 		},
 		[301] = {
 			ability = "Summons 3 tidal waves, 0.4 s apart, each crashing on the largest group of enemies for 120/180/270 magic damage within 1 hex. A wave deals 25% more to enemies the previous wave hit (up to +50% on the third).",
@@ -48,9 +70,19 @@ return {
 			ability = "Deals 250/375/565 physical damage to his target and permanently steals 15/20/30% of its Attack Damage and Armor for the rest of the fight.",
 			passive = "Undying Shell: starts combat with a shield worth 40% of his max Health that never expires. Each of his attacks restores 3% of his max Health as shield. Soul cannot be healed.",
 		},
+		[307] = {
+			ability = "Heals the 2 allies with the lowest Health for 150/225/340 and marks them for 4 s. A marked ally that would die instead stays at 1 Health, becomes untargetable for 1 s and heals 25/30/40% of its max Health.",
+		},
 		[401] = {
 			ability = "Gains a shield worth 30/35/50% of his max Health for 4 s and taunts every enemy within 2 hexes for 2 s (they must attack him). When the shield breaks or ends, it bursts: enemies within 2 hexes take 150/225/450 magic damage plus 100% of the damage the shield absorbed.",
 			passive = "Helios Plating: every Helios Rally recasts Solar Aegis at 50% strength.",
+		},
+		[402] = {
+			ability = "Bites his target for 380/570/1140 physical damage. If the bite leaves it below 20/25/30% Health, Kryx devours it (instant kill) and gains +20 max Health PERMANENTLY, for the rest of the match. The counter shows on the unit.",
+		},
+		[407] = {
+			ability = "Fires 12 shots over 1.5 s. Each shot picks the enemy with the lowest Health AT THAT MOMENT and deals 45/68/135 physical damage, ignoring 40% Armor.",
+			passive = "Every 3rd attack also hits the enemy nearest his target for 60% of his Attack Damage.",
 		},
 	},
 	items = {

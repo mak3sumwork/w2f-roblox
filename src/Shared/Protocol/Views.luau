@@ -12,7 +12,15 @@ local Traits = require("../Engine/Traits")
 local Views = {}
 
 function Views.Unit(u: Roster.Unit): Protocol.UnitView
-	return { id = u.id, champion = u.champion, star = u.star, x = u.x, y = u.y, items = table.clone(u.items) }
+	return {
+		id = u.id,
+		champion = u.champion,
+		star = u.star,
+		x = u.x,
+		y = u.y,
+		items = table.clone(u.items),
+		bonusHealth = if u.bonusHealth > 0 then u.bonusHealth else nil,
+	}
 end
 
 -- Units of one location, sorted by id (pairs order never leaks into a message).

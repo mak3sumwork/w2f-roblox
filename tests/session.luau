@@ -90,7 +90,11 @@ local function ready()
 	local m = s:Match()
 	Check.equal(m:Phase(), "Planning", "planning after Start")
 	local bot = m:Player(3) :: PlayerState.PlayerState
-	Check.truthy(bot.roster:Units()[1].location == "Board", "bots played at Start (their opening unit is on the board)")
+	local fielded = false
+	for _, u in bot.roster:Units() do
+		fielded = fielded or u.location == "Board"
+	end
+	Check.truthy(fielded, "bots played at Start (a unit is on their board)")
 	s:Handle(1, { t = "ready" })
 	s:Advance(FRAME)
 	Check.equal(m:Phase(), "Planning", "one vote of two: still planning")

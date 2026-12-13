@@ -367,6 +367,120 @@
       "unsupported": []
     },
     {
+      "id": 107,
+      "name": "Moss",
+      "cost": 1,
+      "role": "Tank",
+      "traits": [
+        "Nature",
+        "Bastion"
+      ],
+      "hp": [
+        650,
+        1170,
+        2110
+      ],
+      "ad": [
+        50,
+        75,
+        113
+      ],
+      "armor": 40,
+      "mr": 40,
+      "attackSpeed": 60,
+      "range": 1,
+      "mana": {
+        "start": 40,
+        "max": 100
+      },
+      "ability": {
+        "name": "Barkskin",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Shield",
+            "target": {
+              "kind": "Self"
+            },
+            "amount": [
+              260,
+              390,
+              585
+            ],
+            "duration": 4
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "AdjacentEnemies"
+            },
+            "status": "Root",
+            "duration": 1
+          }
+        ]
+      },
+      "passive": {
+        "adjacentAllyResist": 6,
+        "adjacentAllyMax": 4
+      },
+      "unsupported": []
+    },
+    {
+      "id": 108,
+      "name": "Thorn",
+      "cost": 1,
+      "role": "Marksman",
+      "traits": [
+        "Nature",
+        "Marksman"
+      ],
+      "hp": [
+        500,
+        900,
+        1620
+      ],
+      "ad": [
+        55,
+        83,
+        124
+      ],
+      "armor": 20,
+      "mr": 20,
+      "attackSpeed": 75,
+      "range": 4,
+      "mana": {
+        "start": 0,
+        "max": 60
+      },
+      "ability": {
+        "name": "Bramble Traps",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Trap",
+            "target": {
+              "kind": "TargetAndNearest",
+              "count": 3
+            },
+            "damageType": "Physical",
+            "amount": [
+              140,
+              210,
+              315
+            ],
+            "duration": [
+              1.5,
+              1.75,
+              2
+            ],
+            "delay": 0.75,
+            "linger": 5
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
       "id": 201,
       "name": "Fern",
       "cost": 2,
@@ -475,6 +589,338 @@
       "passive": {
         "openingLeap": true,
         "openingUntargetableSeconds": 1.5
+      },
+      "unsupported": []
+    },
+    {
+      "id": 203,
+      "name": "Gorse",
+      "cost": 2,
+      "role": "Tank",
+      "traits": [
+        "Nature",
+        "Bruiser"
+      ],
+      "hp": [
+        750,
+        1350,
+        2430
+      ],
+      "ad": [
+        55,
+        83,
+        124
+      ],
+      "armor": 45,
+      "mr": 45,
+      "attackSpeed": 60,
+      "range": 1,
+      "mana": {
+        "start": 40,
+        "max": 100
+      },
+      "ability": {
+        "name": "Thornwhirl",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "AdjacentEnemies"
+            },
+            "damageType": "Physical",
+            "amount": [
+              150,
+              225,
+              340
+            ]
+          },
+          {
+            "type": "DoT",
+            "target": {
+              "kind": "Previous"
+            },
+            "damageType": "Physical",
+            "amount": [
+              90,
+              135,
+              205
+            ],
+            "duration": 3,
+            "visual": "Bleed"
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "Self"
+            },
+            "status": "Reflect",
+            "amount": [
+              30,
+              35,
+              45
+            ],
+            "duration": 4
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
+      "id": 205,
+      "name": "Null",
+      "cost": 2,
+      "role": "Tank",
+      "traits": [
+        "Phaisa",
+        "Bastion"
+      ],
+      "hp": [
+        750,
+        1350,
+        2430
+      ],
+      "ad": [
+        55,
+        83,
+        124
+      ],
+      "armor": 45,
+      "mr": 45,
+      "attackSpeed": 60,
+      "range": 1,
+      "mana": {
+        "start": 40,
+        "max": 120
+      },
+      "ability": {
+        "name": "Inversion",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Swap",
+            "target": {
+              "kind": "FarthestEnemy"
+            }
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "Previous"
+            },
+            "status": "Stun",
+            "duration": [
+              1,
+              1.25,
+              1.5
+            ]
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "Self"
+            },
+            "status": "Stun",
+            "duration": [
+              1,
+              1.25,
+              1.5
+            ]
+          },
+          {
+            "type": "Shield",
+            "target": {
+              "kind": "Self"
+            },
+            "amount": [
+              300,
+              450,
+              675
+            ],
+            "duration": 4
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
+      "id": 206,
+      "name": "Orion",
+      "cost": 2,
+      "role": "Marksman",
+      "traits": [
+        "Najmi",
+        "Marksman"
+      ],
+      "hp": [
+        580,
+        1040,
+        1880
+      ],
+      "ad": [
+        61,
+        92,
+        137
+      ],
+      "armor": 25,
+      "mr": 25,
+      "attackSpeed": 75,
+      "range": 4,
+      "mana": {
+        "start": 0,
+        "max": 60
+      },
+      "ability": {
+        "name": "Star Link",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "damageType": "Physical",
+            "amount": [
+              230,
+              345,
+              520
+            ]
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "TargetAndNearest",
+              "count": 3
+            },
+            "status": "Link",
+            "amount": [
+              30,
+              35,
+              40
+            ],
+            "duration": 4
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
+      "id": 207,
+      "name": "Solis",
+      "cost": 2,
+      "role": "Fighter",
+      "traits": [
+        "Helios",
+        "Duelist"
+      ],
+      "hp": [
+        690,
+        1240,
+        2240
+      ],
+      "ad": [
+        66,
+        99,
+        149
+      ],
+      "armor": 40,
+      "mr": 40,
+      "attackSpeed": 75,
+      "range": 1,
+      "mana": {
+        "start": 20,
+        "max": 70
+      },
+      "ability": {
+        "name": "Solar Duel",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "damageType": "Physical",
+            "amount": [
+              220,
+              330,
+              495
+            ]
+          },
+          {
+            "type": "Duel",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "amount": 30,
+            "penalty": 50,
+            "duration": 5,
+            "winHealPercent": 25,
+            "winAttackDamage": [
+              10,
+              15,
+              23
+            ]
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
+      "id": 208,
+      "name": "Xul",
+      "cost": 2,
+      "role": "Caster",
+      "traits": [
+        "Phaisa",
+        "Sorcerer"
+      ],
+      "hp": [
+        580,
+        1040,
+        1880
+      ],
+      "ad": [
+        44,
+        66,
+        99
+      ],
+      "armor": 25,
+      "mr": 25,
+      "attackSpeed": 70,
+      "range": 4,
+      "mana": {
+        "start": 20,
+        "max": 80
+      },
+      "ability": {
+        "name": "Void Siphon",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "damageType": "Magic",
+            "amount": [
+              260,
+              390,
+              585
+            ]
+          },
+          {
+            "type": "ManaSteal",
+            "target": {
+              "kind": "Previous"
+            },
+            "amount": [
+              30,
+              40,
+              60
+            ]
+          }
+        ]
       },
       "unsupported": []
     },
@@ -772,6 +1218,66 @@
       "unsupported": []
     },
     {
+      "id": 307,
+      "name": "Sunna",
+      "cost": 3,
+      "role": "Support",
+      "traits": [
+        "Helios",
+        "Mystic"
+      ],
+      "hp": [
+        720,
+        1300,
+        2330
+      ],
+      "ad": [
+        42,
+        63,
+        95
+      ],
+      "armor": 35,
+      "mr": 35,
+      "attackSpeed": 65,
+      "range": 3,
+      "mana": {
+        "start": 30,
+        "max": 80
+      },
+      "ability": {
+        "name": "Dawn Mark",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Heal",
+            "target": {
+              "kind": "LowestHpAllies",
+              "count": 2
+            },
+            "amount": [
+              150,
+              225,
+              340
+            ]
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "Previous"
+            },
+            "status": "DeathWard",
+            "amount": [
+              25,
+              30,
+              40
+            ],
+            "duration": 4
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
       "id": 401,
       "name": "Alesk",
       "cost": 4,
@@ -835,6 +1341,120 @@
       },
       "passive": {
         "rallyRecast": 50
+      },
+      "unsupported": []
+    },
+    {
+      "id": 402,
+      "name": "Kryx",
+      "cost": 4,
+      "role": "Fighter",
+      "traits": [
+        "Phaisa",
+        "Duelist"
+      ],
+      "hp": [
+        900,
+        1620,
+        2920
+      ],
+      "ad": [
+        81,
+        122,
+        182
+      ],
+      "armor": 50,
+      "mr": 50,
+      "attackSpeed": 80,
+      "range": 1,
+      "mana": {
+        "start": 20,
+        "max": 70
+      },
+      "ability": {
+        "name": "Devour",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "damageType": "Physical",
+            "amount": [
+              380,
+              570,
+              1140
+            ]
+          },
+          {
+            "type": "Execute",
+            "target": {
+              "kind": "Previous"
+            },
+            "amount": [
+              20,
+              25,
+              30
+            ],
+            "growHealth": 20
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
+      "id": 407,
+      "name": "Vector",
+      "cost": 4,
+      "role": "Marksman",
+      "traits": [
+        "Hexagon",
+        "Marksman"
+      ],
+      "hp": [
+        750,
+        1350,
+        2430
+      ],
+      "ad": [
+        74,
+        111,
+        167
+      ],
+      "armor": 35,
+      "mr": 35,
+      "attackSpeed": 80,
+      "range": 4,
+      "mana": {
+        "start": 0,
+        "max": 60
+      },
+      "ability": {
+        "name": "Calculated Barrage",
+        "trigger": "Mana",
+        "cast": 1.5,
+        "effects": [
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "LowestHpEnemy"
+            },
+            "damageType": "Physical",
+            "amount": [
+              45,
+              68,
+              135
+            ],
+            "waves": 12,
+            "waveInterval": 0.125,
+            "armorPen": 40
+          }
+        ]
+      },
+      "passive": {
+        "splashEvery": 3,
+        "splashDamage": 60
       },
       "unsupported": []
     }

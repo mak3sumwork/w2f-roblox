@@ -20,6 +20,10 @@ Statuses.KINDS = {
 	Tether = true,
 	Untargetable = true,
 	Taunt = true,
+	Reflect = true,
+	Link = true,
+	DeathWard = true,
+	Duel = true,
 }
 
 -- Kinds whose `amount` means something (Armor / MagicResist flat, Tether and the rest percent).
@@ -32,6 +36,10 @@ Statuses.TAKES_AMOUNT = {
 	ArmorPercent = true,
 	MagicResistPercent = true,
 	Tether = true,
+	Reflect = true,
+	Link = true,
+	DeathWard = true,
+	Duel = true,
 }
 
 function Statuses.Apply(
@@ -42,20 +50,29 @@ function Statuses.Apply(
 	source: number,
 	key: string,
 	attacks: number?
-)
+): Types.Status
 	for _, s in unit.statuses do
 		if s.kind == kind and s.key == key then
 			s.amount = amount
 			s.expires = expires
 			s.source = source
 			s.attacks = attacks
-			return
+			return s
 		end
 	end
-	table.insert(
-		unit.statuses,
+	local s: Types.Status =
 		{ kind = kind, amount = amount, expires = expires, source = source, key = key, attacks = attacks }
-	)
+	table.insert(unit.statuses, s)
+	return s
+end
+
+-- Removes every status of a kind.
+function Statuses.Remove(unit: Types.Unit, kind: Types.StatusKind)
+	for i = #unit.statuses, 1, -1 do
+		if unit.statuses[i].kind == kind then
+			table.remove(unit.statuses, i)
+		end
+	end
 end
 
 -- The holder attacked: statuses that last N attacks count one down and end at 0.

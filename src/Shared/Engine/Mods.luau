@@ -72,6 +72,10 @@ Mods.KEYS = {
 	rocketAfter = "max", -- after this many attacks every attack fires rocketCount rockets instead...
 	rocketCount = "max",
 	rocketDamage = "max", -- ...of this much physical damage each, at random enemies (each can crit)
+	adjacentAllyResist = "max", -- this much Armor AND Magic Resist per adjacent living ally...
+	adjacentAllyMax = "max", -- ...counting at most this many allies (checked every tick)
+	splashEvery = "max", -- every Nth attack also hits the enemy nearest its target...
+	splashDamage = "max", -- ...for this percent of its Attack Damage (physical)
 }
 
 function Mods.new(): Mods
@@ -162,6 +166,8 @@ function Mods.Validate(m: any, path: string, perStar: boolean?): { string }
 	pair("openingLeap", "openingUntargetableTicks")
 	pair("rocketAfter", "rocketDamage")
 	pair("rocketAfter", "rocketCount")
+	pair("adjacentAllyResist", "adjacentAllyMax")
+	pair("splashEvery", "splashDamage")
 	if m.attackShieldPercent ~= nil and m.startShieldPercent == nil then
 		table.insert(errors, `{path}: attackShieldPercent refills the startShieldPercent shield`)
 	end

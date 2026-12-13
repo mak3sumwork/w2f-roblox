@@ -69,6 +69,9 @@ function Unit.new(id: number, side: Types.Side, def: Types.ChampionDef, star: nu
 		dealt = {},
 		reviveAt = nil,
 		revived = false,
+		traits = table.clone(def.traits),
+		casts = 0,
+		adjacentBonus = 0,
 	}
 end
 

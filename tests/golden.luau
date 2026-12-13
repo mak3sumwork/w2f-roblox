@@ -102,9 +102,9 @@ local golden: { any } = {
 		seed = 4,
 		full = true,
 		winner = "A",
-		endTick = 678, -- R5: every champion in it has its spell / passive
-		events = 1279,
-		checksum = 4154844292,
+		endTick = 642, -- R7: origins are on (Hexagon, Coregons, Selini... count now)
+		events = 1203,
+		checksum = 798651835,
 	},
 }
 

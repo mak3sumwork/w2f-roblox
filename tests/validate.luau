@@ -280,9 +280,9 @@ return function()
 	)
 	Check.equal(
 		firstError(mutated(function(c)
-			c[101].traits = { "Hexagon" }
+			c[101].traits = { "Gunslinger" }
 		end)),
-		"champions[101].traits[1]: unknown trait 'Hexagon'",
+		"champions[101].traits[1]: unknown trait 'Gunslinger'",
 		"unknown trait"
 	)
 	Check.equal(

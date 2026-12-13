@@ -25,7 +25,7 @@ return function()
 		"Shields on the wearer are 40% stronger, from any source. Each time a shield on it breaks, it gains 20 Mana.",
 		"Fishtank text from ITEMS.md"
 	)
-	Check.equal(#Data.traitNames, 8, "7 classes + Helios")
+	Check.equal(#Data.traitNames, 17, "7 classes + 7 origins + 3 unique traits")
 
 	-- Items: every pair of the 8 components makes exactly one of the 36 items.
 	local components, finished = 0, 0
@@ -114,9 +114,9 @@ return function()
 	Check.equal(type(blind) == "table" and blind[1], 45, "Nightfall blind 1.5 s")
 	Check.equal(type(blind) == "table" and blind[3], 75, "Nightfall blind 2.5 s")
 
-	-- Traits that are not in the MVP were dropped, the rest kept.
-	Check.equal(table.concat(Data.champions[105].traits, ","), "Helios,Marksman", "Pyra keeps Helios + Marksman")
-	Check.equal(table.concat(Data.champions[101].traits, ","), "Duelist", "Bit loses Hexagon")
+	-- Every trait is built (R7): champions keep all of theirs.
+	Check.equal(table.concat(Data.champions[105].traits, ","), "Helios,Marksman", "Pyra: Helios + Marksman")
+	Check.equal(table.concat(Data.champions[101].traits, ","), "Hexagon,Duelist", "Bit: Hexagon + Duelist")
 	for _, id in Data.championIds do
 		for _, t in Data.champions[id].traits do
 			Check.truthy(Data.traits[t] ~= nil, `{Data.champions[id].name}: trait {t} exists`)

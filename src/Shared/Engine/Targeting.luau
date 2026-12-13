@@ -33,6 +33,8 @@ Targeting.KINDS = {
 	RowAllies = false,
 	ZoneEnemies = false,
 	ZoneAllies = false,
+	BestLine = false,
+	DensestEnemyAreas = true,
 }
 
 -- Kinds that only mean something inside a Delayed effect (Ability.Targets resolves them against its zone).
@@ -47,8 +49,14 @@ Targeting.AREAS = { EnemiesWithin = true, AroundTarget = true, DensestEnemyArea 
 
 -- Kinds that take a radius (`radius` is required for these, optional for AroundTarget).
 -- PierceLine's radius is how many hexes behind the target the line reaches.
-Targeting.RADIUS =
-	{ EnemiesWithin = true, AroundTarget = true, DensestEnemyArea = true, Cone = true, PierceLine = true }
+Targeting.RADIUS = {
+	EnemiesWithin = true,
+	AroundTarget = true,
+	DensestEnemyArea = true,
+	DensestEnemyAreas = true,
+	Cone = true,
+	PierceLine = true,
+}
 
 -- Kinds whose radius may be left out (AroundTarget: 1; PierceLine: to the edge).
 Targeting.OPTIONAL_RADIUS = { AroundTarget = true, PierceLine = true }
@@ -344,6 +352,56 @@ function Targeting.Select(sim: Types.Sim, caster: Types.Unit, spec: Types.Target
 				table.insert(out, u)
 			end
 		end
+		return out
+	elseif kind == "BestLine" then
+		local enemies = living(sim, caster.side, false)
+		local best: { Types.Unit } = {}
+		for _, through in enemies do
+			local line: { Types.Unit } = {}
+			for _, p in Hex.Ray(caster.x, caster.y, through.x, through.y, Config.PIERCE_STEPS) do
+				if not Hex.InBounds(p.x, p.y) then
+					break
+				end
+				for _, u in enemies do
+					if u.x == p.x and u.y == p.y and not table.find(line, u) then
+						table.insert(line, u)
+					end
+				end
+			end
+			if #line > #best then
+				best = line
+			end
+		end
+		local out: { Types.Unit } = {}
+		for i = #best, 1, -1 do
+			table.insert(out, best[i])
+		end
+		return out
+	elseif kind == "DensestEnemyAreas" then
+		local enemies = living(sim, caster.side, false)
+		local radius = spec.radius or 1
+		local ranked = table.clone(enemies)
+		local size: { [Types.Unit]: number } = {}
+		for _, e in enemies do
+			size[e] = #within(enemies, e.x, e.y, radius)
+		end
+		table.sort(ranked, function(a, b)
+			if size[a] ~= size[b] then
+				return size[a] > size[b]
+			end
+			return a.id < b.id
+		end)
+		local out: { Types.Unit } = {}
+		for i = 1, math.min(spec.count or 1, #ranked) do
+			for _, u in within(enemies, ranked[i].x, ranked[i].y, radius) do
+				if not table.find(out, u) then
+					table.insert(out, u)
+				end
+			end
+		end
+		table.sort(out, function(a, b)
+			return a.id < b.id
+		end)
 		return out
 	elseif kind == "Previous" or Targeting.ZONE[kind] then
 		error(`Targeting.Select: '{kind}' is resolved by the cast, not here`)

@@ -19,6 +19,7 @@ return {
 	DAMAGE_PER_MANA = 10, -- 1 mana per 10 pre-mitigation damage taken
 	DAMAGE_MANA_CAP = 20, -- most mana a unit gains from damage taken in one tick
 	BASE_AP = 100,
+	INVENTION_TICKS = 240, -- Hexagon's Invention fires at 8 s (and 16 s)
 	WARD_UNTARGETABLE_TICKS = 30, -- a DeathWard that saves its holder makes it untargetable this long (1 s)
 	CRIT_CHANCE = 0, -- percent; crit chance comes only from items and traits
 	CRIT_DAMAGE = 140, -- percent of normal damage (+40%)

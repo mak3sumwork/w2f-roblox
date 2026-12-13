@@ -17,6 +17,7 @@ export type Data = {
 	items: { [number]: Types.ItemDef },
 	itemIds: { number },
 	monsters: { [number]: Types.ChampionDef },
+	specials: { [number]: Types.ChampionDef }, -- plants, Vyolith, the Phaisa Queen (never in the shop pool)
 	encounters: { [number]: Types.Encounter },
 	encounterIds: { number },
 	defaultDrops: { Types.DropLine },
@@ -35,6 +36,7 @@ local championsById: { [number]: Types.ChampionDef } = Champions.byId :: any
 local traitsByName: { [string]: Types.TraitDef } = Traits.byName :: any
 local itemsById: { [number]: Types.ItemDef } = Items.byId :: any
 local monstersById: { [number]: Types.ChampionDef } = Pve.monsters :: any
+local specialsById: { [number]: Types.ChampionDef } = (Champions :: any).specials or {}
 local encountersById: { [number]: Types.Encounter } = Pve.encounters :: any
 local defaultDrops: { Types.DropLine } = Pve.defaultDrops :: any
 
@@ -42,6 +44,7 @@ local errors = Validate.Traits(traitsByName)
 for _, list in
 	{
 		Validate.Champions(championsById, traitsByName),
+		Validate.Specials(specialsById),
 		Validate.Items(itemsById),
 		Validate.Monsters(monstersById),
 		Validate.Pve(encountersById, defaultDrops, monstersById, itemsById),
@@ -63,6 +66,7 @@ local data: Data = {
 	items = itemsById,
 	itemIds = Items.ids,
 	monsters = monstersById,
+	specials = specialsById,
 	encounters = encountersById,
 	encounterIds = Pve.encounterIds,
 	defaultDrops = defaultDrops,

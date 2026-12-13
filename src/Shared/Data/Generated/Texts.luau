@@ -163,18 +163,43 @@ return {
 (2) +15% crit chance, +15% crit damage, 15 Mana per takedown. (4) +35%, +35%, 30 Mana.",
 		Bastion = "Bastions gain Armor and Magic Resist, doubled for the first 10 s of combat.\
 (2) +20. (4) +45. (6) +80, and every other ally gains +25.",
+		["Blade Brothers"] = "Lunis + Sola. Sola's Waning Moon Waltz calls Lunis in on every slash (he strikes for 120% of his Attack Damage). Every Lunis takedown gives Sola 20 Mana.",
 		Bruiser = "Your team gains max Health, Bruisers gain more.\
 (2) team +100, Bruisers +20% max Health. (4) team +200, Bruisers +40% max Health.",
+		Coregons = "The Lost Life. Coregons units heal for a % of the damage they deal. Untargetable LOST SOULS haunt the fight: each echoes a % of all damage your team deals, as magic damage to the same target.\
+(3) 15% healing. 2 Lost Souls, echo 5% each.\
+(5) 25% healing. 3 Lost Souls, echo 8% each. THE SOUL ZONE: enemies need +15 Mana to cast, allies gain +2 Mana per second, enemies below 8% Health are executed.",
 		Duelist = "Every Duelist attack grants Attack Speed, stacking up to 12 times.\
 (2) +4% per attack. (4) +8% per attack, and 15% damage reduction at full stacks.",
 		Helios = "The Sun's Wrath. Helios units gain Armor and Magic Resist. Each time your team loses 25% of its starting total Health (up to 3 times per fight), every Helios unit RALLIES: heals a % of its max Health and gains 20 Mana.\
 (2) +15 Armor & MR. Rally heals 8%.\
 (3) +30 Armor & MR. Rally heals 12%.\
 (5) +55 Armor & MR. Rally heals 18%, and each Rally smites every enemy for 6% of its max Health (true damage).",
+		Hexa = "The Walking Equation (Hexa only). At the start of combat the ally on the hex directly behind Hexa climbs in as his PILOT: Hexa gains 80% of the pilot's max Health and a bonus by the pilot's class. Bastion/Bruiser: 20/30/40% Omnivamp. Duelist: +20/30/40% Attack Damage. Assassin: +40/70/100% crit chance. Marksman: 12/20/30% damage amp. Sorcerer/Mystic: +2/4/5 Mana per second. When Hexa falls the pilot ejects, and the wreck knocks back and stuns adjacent enemies for 1.5 s.",
+		Hexagon = "The Perfect Equation. Your INVENTION stands on your back-right hex (untargetable). 8 s into combat it fires every Module you installed. Each time you reach a new breakpoint you pick 1 of 3 Modules (kept for the match):\
+Overload: every enemy takes 8% of its max Health as true damage. Blast Shield: allies get a shield of 20% max Health for 5 s. Nets: stun the 3 enemies who dealt the most damage for 2 s. E.M.P.: every enemy loses 40 Mana. Overclock: team +35% Attack Speed for 6 s. Oscillator: team +25% healing and shielding for the rest of the fight.\
+(2) 1 Module. (4) 2 Modules. (5) the Invention fires again at 16 s.",
 		Marksman = "Marksmen gain Attack Damage. Each attack in a row on the same target deals 5% more (up to 6 stacks; resets when they switch target).\
 (2) +12% AD. (4) +28% AD. (6) +50% AD.",
 		Mystic = "Your team gains Magic Resist.\
 (2) +20 MR. (4) +50 MR, and all healing and shielding on your units is 20% stronger.",
+		Najmi = "The Cosmic Link. You collect STAR DUST: +20 after every lost player combat (+5 for each loss in your streak) and +2 for every Najmi takedown. At 100 star dust, choose 1 of 3 Najmi Prototypes (special items) or save it: saving upgrades the next offer (up to 3 times).\
+(2) as above.\
+(4) +50% star dust, and Najmi units deal 15% more damage.",
+		Nature = "The Living Forest. PLANTS grow on free hexes of your board: they take no board slot and can't be sold or benched.\
+(2) STONEBARK: a stump that taunts adjacent enemies; when it dies it stuns the 2 nearest enemies for 1.5 s.\
+(4) + BLOSSOM: never attacks; after 4 s, Nature allies gain 8% AD and AP, and 2% more every 4 s while it lives.\
+(6) + PROTECTOR: a plant that fights; when a Nature ally dies it heals and gains 80% Attack Speed for 3 s. All plants get +100% Health, and Nature allies heal 2% of their max Health per second.",
+		Omnilium = "First Matter (Les only). Your whole team gains 10% damage amplification and 10% Armor and Magic Resist. Les gains 10% more.",
+		Phaisa = "The Void's Hunger. Phaisa units gain Attack Speed and a MUTATION by role: Tank: Chitinous Shell (+200 Health, +20 Armor & MR). Fighter: Voidborn Siphon (12% Omnivamp). Assassin: Hyper-Adrenal (+15% crit chance, 10% of damage dealt as true damage). Caster: Caustic Spores (+20 AP; spells shred 15% Magic Resist for 3 s).\
+(2) +10% Attack Speed, mutations.\
+(4) +20% Attack Speed, mutations x1.5. VYOLITH joins your bench after 2 player combats (special unit; stays while you hold Phaisa 4).\
+(5) +35% Attack Speed, mutations x2. At level 9+ the PHAISA QUEEN appears in your shop (7 gold, takes 2 board slots).",
+		Selini = "The Moon's Path. When a match starts, the moon picks ONE path for every player (from the match seed).\
+ENLIGHTENMENT (levelling): Selini units gain AD and AP, more per player level, and you gain XP after every player combat.\
+  (2) +8% AD/AP, +1% per level, +1 XP. (3) +12%, +2% per level, +1 XP. (5) +20%, +3% per level, +2 XP.\
+PROSPERITY (economy): every few Selini takedowns pay 1 gold, and Selini units gain AD/AP for every gold the trait has made this match.\
+  (2) 1 gold per 4 takedowns, +1% per gold. (3) per 3 takedowns, +1.5% per gold. (5) per 2 takedowns, +2% per gold.",
 		Sorcerer = "Your team gains 10 Ability Power; Sorcerers gain more.\
 (2) +20 AP. (4) +45 AP. (6) +80 AP.",
 	},

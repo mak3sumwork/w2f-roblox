@@ -29,6 +29,8 @@ local CHAMPION_FIELDS = {
 	"ability",
 	"passive",
 	"pilot",
+	"special",
+	"slots",
 }
 local ABILITY_FIELDS =
 	{ "name", "trigger", "castTicks", "effects", "recastOnKill", "channel", "interruptible", "cycle" }
@@ -78,6 +80,7 @@ local EFFECT_FIELDS = {
 	"fallback",
 	"strength",
 	"range",
+	"knockUp",
 }
 local TARGET_FIELDS = { "kind", "count", "radius" }
 
@@ -115,6 +118,7 @@ local ONLY_FOR: { [string]: { [string]: boolean } } = {
 	fallback = { Echo = true },
 	strength = { Echo = true },
 	range = { Echo = true },
+	knockUp = { Status = true },
 	convertPercent = { DoT = true },
 	counts = { Summon = true },
 	summon = { Summon = true },
@@ -145,13 +149,17 @@ local POSITIVE = {
 	"strength",
 	"range",
 }
-local TRAIT_FIELDS = { "name", "kind", "breakpoints", "members", "tiers" }
+local TRAIT_FIELDS = { "name", "kind", "breakpoints", "members", "tiers", "unique", "modules" }
+local MODULE_FIELDS = { "id", "name", "amount", "count", "duration" }
+-- The module ids CombatSimulator.MODULES implements.
+Validate.MODULE_IDS =
+	{ Overload = true, BlastShield = true, Nets = true, EMP = true, Overclock = true, Oscillator = true }
 local SUMMON_FIELDS = { "name", "hp", "ad", "armor", "mr", "attackSpeed", "range" }
 local PILOT_FIELDS = { "healthPercent", "classes", "wreckStun" }
 -- What a pilot's class may give (CombatSimulator.PILOT_BONUS implements each).
 local PILOT_BONUSES =
 	{ omnivamp = true, damageAmp = true, critChance = true, manaRegen = true, attackDamagePercent = true }
-local TIER_FIELDS = { "members", "team", "others" }
+local TIER_FIELDS = { "members", "team", "others", "roles" }
 
 local function isInt(v: any): boolean
 	return type(v) == "number" and v == math.floor(v)
@@ -537,13 +545,42 @@ function Validate.Traits(traits: { [string]: Types.TraitDef }): { string }
 		if type(t.members) ~= "table" or #t.members == 0 then
 			table.insert(errors, `{path}.members: needs at least one`)
 		end
+		if t.unique ~= nil and t.unique ~= true then
+			table.insert(errors, `{path}.unique: must be true when present`)
+		end
+		if t.modules ~= nil then
+			for i, m in ipairs(t.modules) do
+				local at = `{path}.modules[{i}]`
+				checkFields(m, MODULE_FIELDS, at, errors)
+				if not Validate.MODULE_IDS[m.id] then
+					table.insert(errors, `{at}.id: unknown module '{tostring(m.id)}'`)
+				end
+				if type(m.name) ~= "string" or m.name == "" then
+					table.insert(errors, `{at}.name: missing`)
+				end
+				if not isInt(m.amount) or m.amount < 0 then
+					table.insert(errors, `{at}.amount: must be an integer of 0 or more`)
+				end
+			end
+		end
 		if type(t.tiers) ~= "table" or type(t.breakpoints) ~= "table" or #t.tiers ~= #t.breakpoints then
 			table.insert(errors, `{path}.tiers: needs one tier per breakpoint`)
 		else
 			for i, tier in ipairs(t.tiers) do
 				checkFields(tier, TIER_FIELDS, `{path}.tiers[{i}]`, errors)
 				local any = false
-				for _, scope in TIER_FIELDS do
+				if tier.roles ~= nil then
+					for _, role in sortedKeys(tier.roles) do
+						if ROLES[role] == nil then
+							table.insert(errors, `{path}.tiers[{i}].roles.{role}: unknown role`)
+						end
+						any = true
+						for _, e in Mods.Validate(tier.roles[role], `{path}.tiers[{i}].roles.{role}`) do
+							table.insert(errors, e)
+						end
+					end
+				end
+				for _, scope in { "members", "team", "others" } do
 					if tier[scope] ~= nil then
 						any = true
 						for _, e in Mods.Validate(tier[scope], `{path}.tiers[{i}].{scope}`) do
@@ -622,7 +659,11 @@ local function checkUnits(
 			table.insert(errors, `{path}.mana: needs integer start and max`)
 		elseif mana.start < 0 or mana.start > mana.max then
 			table.insert(errors, `{path}.mana: start must be between 0 and max`)
-		elseif mana.max == 0 and c.ability ~= nil then
+		elseif
+			mana.max == 0
+			and c.ability ~= nil
+			and not (type(c.passive) == "table" and (c.passive.intervalCastTicks or c.passive.attackCastEvery))
+		then
 			table.insert(errors, `{path}.ability: a champion with no mana can never cast`)
 		end
 		if type(c.traits) ~= "table" then
@@ -689,6 +730,33 @@ function Validate.Champions(
 	traits: { [string]: Types.TraitDef }
 ): { string }
 	return checkUnits(champions, traits, false)
+end
+
+-- Special units: champions that are never in the pool (ids 900..999, cost 0, no traits, a `special` kind).
+function Validate.Specials(specials: { [number]: Types.ChampionDef }): { string }
+	local errors: { string } = {}
+	for _, id in sortedKeys(specials) do
+		local c: any = specials[id]
+		local path = `specials[{id}]`
+		if not isInt(id) or id < 900 or id > 999 then
+			table.insert(errors, `{path}.id: special ids are 900..999`)
+		end
+		if c.special ~= "Plant" and c.special ~= "Reward" then
+			table.insert(errors, `{path}.special: must be Plant or Reward`)
+		end
+		if c.slots ~= nil and (not isInt(c.slots) or c.slots < 1 or c.slots > 2) then
+			table.insert(errors, `{path}.slots: must be 1 or 2`)
+		end
+		local copy = table.clone(c)
+		copy.special, copy.slots = nil, nil
+		for _, e in checkUnits({ [id] = copy }, {}, true) do
+			local fixed = string.gsub(e, "^monsters", "specials")
+			if not string.find(fixed, "monster ids start at", 1, true) then
+				table.insert(errors, fixed)
+			end
+		end
+	end
+	return errors
 end
 
 function Validate.Monsters(monsters: { [number]: Types.ChampionDef }): { string }

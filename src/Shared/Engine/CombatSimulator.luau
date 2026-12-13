@@ -41,6 +41,7 @@ type Declaration = {
 local CombatSimulator = {}
 
 local SIDES: { Types.Side } = { "A", "B" }
+local invention: (sim: Types.Sim) -> ()
 local FOREVER = Config.HARD_LIMIT_TICK + 1
 
 local function key(x: number, y: number): number
@@ -173,7 +174,7 @@ CombatSimulator.PILOT_BONUS = PILOT_BONUS
 
 local function boardPilot(sim: Types.Sim, u: Types.Unit)
 	local def = u.def.pilot
-	if def == nil then
+	if def == nil or not Mods.Has(u.mods, "pilotSeat") then
 		return
 	end
 	local backRow = if u.side == "A" then u.y - 1 else u.y + 1
@@ -286,6 +287,49 @@ local function fightStartItems(setup: Types.Setup, sim: Types.Sim, u: Types.Unit
 	end
 end
 
+-- Origins and special units at the start (after the bake): Selini's AD / AP from the side's path, the Soul Zone's mana tax
+-- on enemies, plants' extra Health, health per player level, permanent crowd-control immunity.
+local function fightStartOrigins(setup: Types.Setup, sim: Types.Sim)
+	local sides = setup.sides or {}
+	local tax = { A = 0, B = 0 }
+	for _, u in ipairs(sim.units) do
+		local m = u.mods
+		local context: Types.SideContext? = sides[u.side]
+		tax[u.side] = math.max(tax[u.side], Mods.Get(m, "enemyManaTax"))
+		local base = Mods.Get(m, "seliniBase")
+		if base > 0 then
+			local percent = base
+			if context and context.seliniPath == "Enlightenment" then
+				percent += Mods.Get(m, "seliniPerLevel") * context.level
+			elseif context and context.seliniPath == "Prosperity" then
+				percent += Mods.Get(m, "seliniPerGoldTenths") * context.seliniGold // 10
+			end
+			u.ad = Fixed.PercentOf(u.ad, 100 + percent)
+			u.ap += percent
+		end
+		local plantHealth = Mods.Get(m, "plantHealthPercent")
+		local perLevel = Mods.Get(m, "healthPerLevel")
+		local grow = (if u.plant then plantHealth else 0) + (if context then perLevel * context.level else 0)
+		if grow > 0 then
+			local before = u.maxHp
+			u.maxHp = Fixed.PercentOf(u.maxHp, 100 + grow)
+			u.hp = u.maxHp
+			if not u.plant then
+				sim.teamMaxHp[u.side] += u.maxHp - before
+			end
+		end
+		if Mods.Has(m, "startCcImmune") then
+			Statuses.Apply(u, "CcImmune", 0, FOREVER, u.id, "startCcImmune")
+		end
+	end
+	for _, u in ipairs(sim.units) do
+		local t = if u.side == "A" then tax.B else tax.A
+		if t > 0 and u.manaMax > 0 then
+			u.manaMax += t
+		end
+	end
+end
+
 -- Before tick 1: items, traits and row auras become mods, then every unit bakes them into its stats.
 -- Returns each side's traits.
 local function prepare(
@@ -308,7 +352,7 @@ local function prepare(
 					table.insert(mine, u)
 				end
 			end
-			traits[side] = Traits.Apply(mine, setup.champions, setup.traits)
+			traits[side] = Traits.Apply(mine, setup.traits)
 		end
 	end
 	-- Row auras: every ally that starts in the holder's row (the holder too).
@@ -331,7 +375,9 @@ local function prepare(
 	end
 	for _, u in ipairs(sim.units) do
 		Unit.Bake(u)
-		sim.teamMaxHp[u.side] += u.maxHp
+		if not u.plant then
+			sim.teamMaxHp[u.side] += u.maxHp
+		end
 		local early = Mods.Get(u.mods, "earlyResist")
 		if early > 0 then
 			local untilTick = Mods.Get(u.mods, "earlyResistTicks")
@@ -358,6 +404,36 @@ local function prepare(
 	end
 	for _, u in ipairs(sim.units) do
 		fightStartItems(setup, sim, u)
+	end
+	fightStartOrigins(setup, sim)
+	-- Hexagon: which modules each side's Invention fires, and how often.
+	local hexagon = if setup.traits then setup.traits.Hexagon else nil
+	if hexagon and hexagon.modules and setup.sides then
+		for _, side in SIDES do
+			local context: Types.SideContext? = setup.sides[side]
+			local fires = 0
+			for _, u in ipairs(sim.units) do
+				if u.side == side then
+					fires = math.max(fires, Mods.Get(u.mods, "inventionFires"))
+				end
+			end
+			if context and fires > 0 and #context.modules > 0 then
+				local modules: { Types.ModuleDef } = {}
+				for _, id in context.modules do
+					for _, m in hexagon.modules do
+						if m.id == id then
+							table.insert(modules, m)
+						end
+					end
+				end
+				sim.inventions = sim.inventions or {}
+				local plans = sim.inventions :: { [string]: Types.Invention }
+				plans[side] = { fires = fires, modules = modules }
+				local x = if side == "A" then Hex.WIDTH - 1 else 0
+				local y = if side == "A" then 0 else Hex.HEIGHT - 1
+				emit(sim, CombatLog.Zone(0, 0, x, y, 0, Config.INVENTION_TICKS))
+			end
+		end
 	end
 	return traits
 end
@@ -413,10 +489,30 @@ local function actPhase(sim: Types.Sim): { Declaration }
 	end
 
 	for _, u in ipairs(sim.units) do
-		if Unit.InFight(u) and tick >= u.castUntil and tick >= u.moveUntil and Unit.CanAct(u) then
+		if
+			Unit.InFight(u)
+			and tick >= u.castUntil
+			and tick >= u.moveUntil
+			and Unit.CanAct(u)
+			and not Mods.Has(u.mods, "noAttack")
+		then
 			local target = if u.target then sim.units[u.target] else nil
 			local taunt = Statuses.First(u, "Taunt")
 			local taunter = if taunt then sim.units[taunt.source] else nil
+			if taunter == nil then
+				-- An adjacent enemy that taunts its neighbours (Stonebark), lowest id.
+				for _, e in ipairs(sim.units) do
+					if
+						e.side ~= u.side
+						and Mods.Has(e.mods, "tauntAdjacent")
+						and Targeting.CanBeTargeted(e)
+						and Hex.Distance(u.x, u.y, e.x, e.y) == 1
+					then
+						taunter = e
+						break
+					end
+				end
+			end
 			if taunter and Targeting.CanBeTargeted(taunter) then
 				target = taunter
 				u.target = taunter.id
@@ -514,6 +610,94 @@ local function resolveDots(sim: Types.Sim)
 	end
 end
 
+-- Hexagon modules by id: what each does when the Invention fires (`m` = the module's numbers, `side` = its side).
+local MODULES: { [string]: (sim: Types.Sim, side: Types.Side, m: Types.ModuleDef, anchor: Types.Unit) -> () } = {
+	Overload = function(sim, side, m, anchor)
+		for _, e in ipairs(sim.units) do
+			if e.side ~= side and Unit.InFight(e) then
+				Damage.Deal(sim, anchor, e, Fixed.PercentOf(e.maxHp, m.amount), "True", "Invention")
+			end
+		end
+	end,
+	BlastShield = function(sim, side, m, _anchor)
+		for _, a in ipairs(sim.units) do
+			if a.side == side and Unit.InFight(a) then
+				Damage.GrantShield(sim, a, a, Fixed.PercentOf(a.maxHp, m.amount), sim.tick + (m.duration or 0))
+			end
+		end
+	end,
+	Nets = function(sim, side, m, anchor)
+		local list: { Types.Unit } = {}
+		for _, e in ipairs(sim.units) do
+			if e.side ~= side and Unit.InFight(e) then
+				table.insert(list, e)
+			end
+		end
+		table.sort(list, function(a, b)
+			if a.totalDealt ~= b.totalDealt then
+				return a.totalDealt > b.totalDealt
+			end
+			return a.id < b.id
+		end)
+		for i = 1, math.min(m.count or 1, #list) do
+			Control.Apply(sim, anchor, list[i], "Stun", m.duration or 0, "invention:nets")
+		end
+	end,
+	EMP = function(sim, side, m, _anchor)
+		for _, e in ipairs(sim.units) do
+			if e.side ~= side and Unit.InFight(e) and e.mana > 0 then
+				e.mana = math.max(0, e.mana - m.amount)
+				emit(sim, CombatLog.Mana(sim.tick, e.id, e.mana))
+			end
+		end
+	end,
+	Overclock = function(sim, side, m, _anchor)
+		for _, a in ipairs(sim.units) do
+			if a.side == side and Unit.InFight(a) then
+				Statuses.Apply(a, "AttackSpeed", m.amount, sim.tick + (m.duration or 0), a.id, "invention:overclock")
+				emitStatus(sim, a, a, "AttackSpeed", m.amount, m.duration or 0)
+			end
+		end
+	end,
+	Oscillator = function(sim, side, m, _anchor)
+		for _, a in ipairs(sim.units) do
+			if a.side == side and a.hp > 0 then
+				Mods.Add(a.mods, { healingReceived = m.amount, shieldingReceived = m.amount })
+			end
+		end
+	end,
+}
+CombatSimulator.MODULES = MODULES
+
+-- The Invention (Hexagon) fires its side's installed modules at INVENTION_TICKS, and again at twice that with
+-- Mods inventionFires 2. It stands on the side's back-right hex (untargetable: only shown).
+invention = function(sim: Types.Sim)
+	local every = Config.INVENTION_TICKS
+	if sim.tick % every ~= 0 or sim.inventions == nil then
+		return
+	end
+	for _, side in SIDES do
+		local plan = sim.inventions[side]
+		if plan and sim.tick // every <= plan.fires then
+			local anchor: Types.Unit? = nil
+			for _, u in ipairs(sim.units) do
+				if u.side == side and u.hp > 0 then
+					anchor = u
+					break
+				end
+			end
+			if anchor then
+				local x = if side == "A" then Hex.WIDTH - 1 else 0
+				local y = if side == "A" then 0 else Hex.HEIGHT - 1
+				for _, m in plan.modules do
+					emit(sim, CombatLog.Area(sim.tick, anchor.id, x, y, 0, `Invention: {m.name}`))
+					MODULES[m.id](sim, side :: Types.Side, m, anchor)
+				end
+			end
+		end
+	end
+end
+
 -- A banished unit comes back onto its hex (or the nearest free one) and takes what its banisher left for it: damage,
 -- then an execute below a share of its max Health.
 local function comeBack(sim: Types.Sim, u: Types.Unit)
@@ -535,6 +719,32 @@ end
 -- Mana regeneration (x4 in overtime, carried in thirtieths, nothing while casting) and pulses (Mods pulseTicks).
 local function resolveTimers(sim: Types.Sim)
 	local factor = speedFactor(sim)
+	invention(sim)
+	for _, u in ipairs(sim.units) do
+		if Unit.InFight(u) then
+			local m = u.mods
+			local regen = Mods.Get(m, "regenPercent")
+			if regen > 0 and sim.tick % Fixed.TICKS_PER_SECOND == 0 then
+				Damage.Heal(sim, u, u, Fixed.PercentOf(u.maxHp, regen))
+			end
+			local bloom = Mods.Get(m, "bloomTicks")
+			if bloom > 0 and sim.tick % bloom == 0 then
+				local amount = Mods.Get(m, "bloomBase") + Mods.Get(m, "bloomStep") * (sim.tick // bloom - 1)
+				emit(sim, CombatLog.Passive(sim.tick, u.id, "Bloom"))
+				for _, a in ipairs(sim.units) do
+					if a.side == u.side and a.hp > 0 and table.find(a.traits, "Nature") then
+						Statuses.Apply(a, "AttackDamage", amount, FOREVER, u.id, `{u.id}:bloom`)
+						Statuses.Apply(a, "AbilityPower", amount, FOREVER, u.id, `{u.id}:bloom`)
+					end
+				end
+			end
+			local every = Mods.Get(m, "intervalCastTicks")
+			local ability = u.ability
+			if every > 0 and ability and sim.tick % every == 0 and Ability.CanCast(sim, u, ability) then
+				Ability.Cast(sim, u, ability, Config.CAST_WINDUP_TICKS // speedFactor(sim))
+			end
+		end
+	end
 	for _, place in sim.sanctuaries do
 		if sim.tick < place.expires and sim.tick % Fixed.TICKS_PER_SECOND == 0 and place.heal > 0 then
 			for _, a in ipairs(sim.units) do
@@ -763,6 +973,19 @@ local function resolveAttack(sim: Types.Sim, d: Declaration)
 			bulletLanded(sim, attacker, target)
 		end
 		attackExtras(sim, attacker, target)
+		local cleave = Mods.Get(m, "cleave")
+		if cleave > 0 then
+			for _, e in ipairs(sim.units) do
+				if
+					e ~= target
+					and e.side ~= attacker.side
+					and Targeting.CanBeTargeted(e)
+					and Hex.Distance(target.x, target.y, e.x, e.y) == 1
+				then
+					Damage.Deal(sim, attacker, e, Fixed.PercentOf(amount, cleave), "Physical", "Cleave")
+				end
+			end
+		end
 		-- Splash: every Nth attack also hits the targetable enemy nearest the target (ties: lowest id).
 		local splashEvery = Mods.Get(m, "splashEvery")
 		if splashEvery > 0 and attacker.attackCount % splashEvery == 0 then
@@ -804,6 +1027,16 @@ local function resolveAttack(sim: Types.Sim, d: Declaration)
 	end
 	Statuses.CountAttack(attacker)
 	Damage.GainMana(sim, attacker, Config.ATTACK_MANA)
+	local castEvery = Mods.Get(m, "attackCastEvery")
+	local ability = attacker.ability
+	if
+		castEvery > 0
+		and ability
+		and attacker.attackCount % castEvery == 0
+		and Ability.CanCast(sim, attacker, ability)
+	then
+		Ability.Cast(sim, attacker, ability, 0)
+	end
 end
 
 local function resolveMove(sim: Types.Sim, d: Declaration)
@@ -920,7 +1153,9 @@ local function checkRallies(sim: Types.Sim)
 			if u.side == side and u.hp > 0 then
 				step = math.max(step, Mods.Get(u.mods, "rallyStep"))
 				cap = math.max(cap, Mods.Get(u.mods, "rallyMax"))
-				current += u.hp
+				if not u.plant and not u.summon then
+					current += u.hp
+				end
 			end
 		end
 		local max = sim.teamMaxHp[side]
@@ -1051,6 +1286,28 @@ local function deathItems(sim: Types.Sim, u: Types.Unit)
 	end
 end
 
+-- What special units do as they die: a stun on the nearest enemies (Mods deathStunCount), and allies that rage when a
+-- Nature ally falls (natureDeathAttackSpeed).
+local function lastAct(sim: Types.Sim, u: Types.Unit)
+	local stuns = Mods.Get(u.mods, "deathStunCount")
+	if stuns > 0 then
+		local ticks = Mods.Get(u.mods, "deathStunTicks")
+		for _, e in nearestTo(sim, u.side, u, stuns) do
+			Control.Apply(sim, u, e, "Stun", ticks, `{u.id}:lastAct`)
+		end
+	end
+	if table.find(u.traits, "Nature") then
+		for _, a in ipairs(sim.units) do
+			local rage = Mods.Get(a.mods, "natureDeathAttackSpeed")
+			if rage > 0 and a ~= u and a.side == u.side and Unit.InFight(a) then
+				local ticks = Mods.Get(a.mods, "natureDeathTicks")
+				Statuses.Apply(a, "AttackSpeed", rage, sim.tick + ticks, a.id, "natureRage")
+				emitStatus(sim, a, a, "AttackSpeed", rage, ticks)
+			end
+		end
+	end
+end
+
 -- A unit dropped during a duel: the living winner heals a share of its max Health and keeps the AD for the fight.
 local function duelLost(sim: Types.Sim, u: Types.Unit)
 	for _, st in u.statuses do
@@ -1102,8 +1359,20 @@ local function deathPass(sim: Types.Sim, died: { A: boolean, B: boolean }): bool
 				local at = u.recentHits[e.id]
 				if at ~= nil and e.hp > 0 and sim.tick - at < Config.TAKEDOWN_TICKS then
 					Damage.GainMana(sim, e, Mods.Get(e.mods, "manaOnTakedown"))
+					-- Partners that gain mana on this champion's takedowns (Blade Brothers).
+					for _, a in ipairs(sim.units) do
+						if
+							a ~= e
+							and a.side == e.side
+							and a.hp > 0
+							and Mods.Get(a.mods, "allyTakedownFrom") == e.champion
+						then
+							Damage.GainMana(sim, a, Mods.Get(a.mods, "allyTakedownMana"))
+						end
+					end
 				end
 			end
+			lastAct(sim, u)
 			local ability = u.ability
 			if ability and Mods.Has(u.mods, "castOnDeath") and Ability.CanCast(sim, u, ability) then
 				Ability.Cast(sim, u, ability, 0)
@@ -1308,7 +1577,7 @@ function CombatSimulator.Simulate(setup: Types.Setup): Types.CombatLog
 	emit(sim, CombatLog.End(sim.tick, finalWinner, finalReason))
 	local aliveA, aliveB = 0, 0
 	for _, u in ipairs(sim.units) do
-		if not u.summon and (u.hp > 0 or (u.reviveAt ~= nil and not u.dead)) then
+		if not u.summon and not u.plant and (u.hp > 0 or (u.reviveAt ~= nil and not u.dead)) then
 			if u.side == "A" then
 				aliveA += 1
 			else

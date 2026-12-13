@@ -63,6 +63,7 @@ return {
 			range = 1,
 			role = "Fighter",
 			traits = {
+				"Hexagon",
 				"Duelist",
 			},
 		},
@@ -125,6 +126,7 @@ return {
 			range = 1,
 			role = "Tank",
 			traits = {
+				"Coregons",
 				"Bruiser",
 			},
 		},
@@ -193,6 +195,7 @@ return {
 			range = 3,
 			role = "Support",
 			traits = {
+				"Najmi",
 				"Mystic",
 			},
 		},
@@ -251,6 +254,7 @@ return {
 			range = 1,
 			role = "Tank",
 			traits = {
+				"Selini",
 				"Bastion",
 			},
 		},
@@ -357,6 +361,7 @@ return {
 			range = 4,
 			role = "Caster",
 			traits = {
+				"Coregons",
 				"Sorcerer",
 			},
 		},
@@ -415,6 +420,7 @@ return {
 			range = 1,
 			role = "Tank",
 			traits = {
+				"Nature",
 				"Bastion",
 			},
 		},
@@ -469,6 +475,7 @@ return {
 			range = 4,
 			role = "Marksman",
 			traits = {
+				"Nature",
 				"Marksman",
 			},
 		},
@@ -516,6 +523,7 @@ return {
 			range = 3,
 			role = "Support",
 			traits = {
+				"Nature",
 				"Mystic",
 			},
 		},
@@ -576,7 +584,9 @@ return {
 			range = 1,
 			role = "Assassin",
 			traits = {
+				"Selini",
 				"Assassin",
+				"Blade Brothers",
 			},
 		},
 		[203] = {
@@ -649,6 +659,7 @@ return {
 			range = 1,
 			role = "Tank",
 			traits = {
+				"Nature",
 				"Bruiser",
 			},
 		},
@@ -711,6 +722,7 @@ return {
 			range = 3,
 			role = "Support",
 			traits = {
+				"Coregons",
 				"Mystic",
 			},
 		},
@@ -787,6 +799,7 @@ return {
 			range = 1,
 			role = "Tank",
 			traits = {
+				"Phaisa",
 				"Bastion",
 			},
 		},
@@ -847,6 +860,7 @@ return {
 			range = 4,
 			role = "Marksman",
 			traits = {
+				"Najmi",
 				"Marksman",
 			},
 		},
@@ -966,6 +980,7 @@ return {
 			range = 4,
 			role = "Caster",
 			traits = {
+				"Phaisa",
 				"Sorcerer",
 			},
 		},
@@ -1016,6 +1031,7 @@ return {
 			range = 4,
 			role = "Caster",
 			traits = {
+				"Selini",
 				"Sorcerer",
 			},
 		},
@@ -1058,6 +1074,7 @@ return {
 			range = 4,
 			role = "Marksman",
 			traits = {
+				"Hexagon",
 				"Marksman",
 			},
 		},
@@ -1130,6 +1147,7 @@ return {
 			range = 2,
 			role = "Fighter",
 			traits = {
+				"Hexagon",
 				"Duelist",
 			},
 		},
@@ -1183,6 +1201,7 @@ return {
 			range = 1,
 			role = "Assassin",
 			traits = {
+				"Phaisa",
 				"Assassin",
 			},
 		},
@@ -1249,6 +1268,7 @@ return {
 			range = 1,
 			role = "Tank",
 			traits = {
+				"Coregons",
 				"Bruiser",
 			},
 		},
@@ -1312,6 +1332,7 @@ return {
 			range = 1,
 			role = "Tank",
 			traits = {
+				"Nature",
 				"Bruiser",
 			},
 		},
@@ -1496,6 +1517,7 @@ return {
 			range = 1,
 			role = "Fighter",
 			traits = {
+				"Phaisa",
 				"Duelist",
 			},
 		},
@@ -1550,6 +1572,7 @@ return {
 			range = 4,
 			role = "Caster",
 			traits = {
+				"Coregons",
 				"Sorcerer",
 			},
 		},
@@ -1607,6 +1630,8 @@ return {
 			range = 4,
 			role = "Support",
 			traits = {
+				"Najmi",
+				"Selini",
 				"Mystic",
 			},
 		},
@@ -1664,8 +1689,10 @@ return {
 			range = 1,
 			role = "Assassin",
 			traits = {
+				"Selini",
 				"Assassin",
 				"Duelist",
+				"Blade Brothers",
 			},
 		},
 		[406] = {
@@ -1789,6 +1816,7 @@ return {
 			range = 4,
 			role = "Marksman",
 			traits = {
+				"Nature",
 				"Marksman",
 			},
 		},
@@ -1842,6 +1870,7 @@ return {
 			range = 4,
 			role = "Marksman",
 			traits = {
+				"Hexagon",
 				"Marksman",
 			},
 		},
@@ -2057,7 +2086,9 @@ return {
 			range = 2,
 			role = "Tank",
 			traits = {
+				"Hexagon",
 				"Bastion",
+				"Hexa",
 			},
 		},
 		[503] = {
@@ -2192,6 +2223,7 @@ return {
 			range = 1,
 			role = "Tank",
 			traits = {
+				"Omnilium",
 				"Bastion",
 			},
 		},
@@ -2249,6 +2281,7 @@ return {
 			range = 3,
 			role = "Caster",
 			traits = {
+				"Phaisa",
 				"Assassin",
 			},
 		},
@@ -2320,6 +2353,7 @@ return {
 			range = 4,
 			role = "Caster",
 			traits = {
+				"Najmi",
 				"Sorcerer",
 			},
 		},
@@ -2360,5 +2394,227 @@ return {
 		503,
 		504,
 		505,
+	},
+	specials = {
+		[901] = {
+			ad = {
+				55,
+				83,
+				124,
+			},
+			armor = 45,
+			attackSpeed = 60,
+			cost = 0,
+			hp = {
+				750,
+				1350,
+				2430,
+			},
+			id = 901,
+			mana = {
+				max = 0,
+				start = 0,
+			},
+			mr = 45,
+			name = "Stonebark",
+			passive = {
+				deathStunCount = 2,
+				deathStunTicks = 45,
+				tauntAdjacent = true,
+			},
+			range = 1,
+			role = "Tank",
+			special = "Plant",
+			traits = {},
+		},
+		[902] = {
+			ad = {
+				1,
+				1,
+				1,
+			},
+			armor = 25,
+			attackSpeed = 10,
+			cost = 0,
+			hp = {
+				500,
+				900,
+				1620,
+			},
+			id = 902,
+			mana = {
+				max = 0,
+				start = 0,
+			},
+			mr = 25,
+			name = "Blossom",
+			passive = {
+				bloomBase = 8,
+				bloomStep = 2,
+				bloomTicks = 120,
+				noAttack = true,
+			},
+			range = 1,
+			role = "Support",
+			special = "Plant",
+			traits = {},
+		},
+		[903] = {
+			ad = {
+				72,
+				108,
+				162,
+			},
+			armor = 45,
+			attackSpeed = 75,
+			cost = 0,
+			hp = {
+				780,
+				1400,
+				2530,
+			},
+			id = 903,
+			mana = {
+				max = 0,
+				start = 0,
+			},
+			mr = 45,
+			name = "Protector",
+			passive = {
+				natureDeathAttackSpeed = 80,
+				natureDeathTicks = 90,
+			},
+			range = 1,
+			role = "Fighter",
+			special = "Plant",
+			traits = {},
+		},
+		[904] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = 250,
+						damageType = "Magic",
+						target = {
+							kind = "BestLine",
+						},
+						type = "Damage",
+					},
+					{
+						duration = 38,
+						knockUp = true,
+						status = "Stun",
+						target = {
+							kind = "Previous",
+						},
+						type = "Status",
+					},
+					{
+						target = {
+							kind = "Previous",
+						},
+						type = "Dash",
+					},
+				},
+				name = "Void Charge",
+				trigger = "Mana",
+			},
+			ad = {
+				68,
+				102,
+				153,
+			},
+			armor = 55,
+			attackSpeed = 65,
+			cost = 0,
+			hp = {
+				980,
+				1760,
+				3170,
+			},
+			id = 904,
+			mana = {
+				max = 0,
+				start = 0,
+			},
+			mr = 55,
+			name = "Vyolith",
+			passive = {
+				healthPerLevel = 15,
+				intervalCastTicks = 240,
+			},
+			range = 1,
+			role = "Tank",
+			special = "Reward",
+			traits = {},
+		},
+		[905] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = 480,
+						damageType = "Magic",
+						target = {
+							count = 3,
+							kind = "DensestEnemyAreas",
+							radius = 1,
+						},
+						type = "Damage",
+					},
+					{
+						amount = -40,
+						duration = 120,
+						status = "ArmorPercent",
+						target = {
+							kind = "Previous",
+						},
+						type = "Status",
+					},
+					{
+						duration = 30,
+						knockUp = true,
+						status = "Stun",
+						target = {
+							kind = "Previous",
+						},
+						type = "Status",
+					},
+				},
+				name = "Acid Spit",
+				trigger = "Mana",
+			},
+			ad = {
+				140,
+				210,
+				315,
+			},
+			armor = 80,
+			attackSpeed = 85,
+			cost = 0,
+			hp = {
+				2200,
+				3960,
+				7130,
+			},
+			id = 905,
+			mana = {
+				max = 0,
+				start = 0,
+			},
+			mr = 80,
+			name = "Phaisa Queen",
+			passive = {
+				attackCastEvery = 3,
+				cleave = 30,
+				startCcImmune = true,
+			},
+			range = 1,
+			role = "Fighter",
+			slots = 2,
+			special = "Reward",
+			traits = {},
+		},
 	},
 }

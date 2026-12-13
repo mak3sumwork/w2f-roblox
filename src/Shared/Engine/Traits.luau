@@ -50,22 +50,47 @@ function Traits.Count(
 	return out
 end
 
--- Adds every active trait's mods to the units of one side (all of `units` are allies). Returns the trait list.
-function Traits.Apply(
-	units: { Types.Unit },
-	champions: { [number]: Types.ChampionDef },
-	traits: { [string]: Types.TraitDef }
-): { Active }
-	local ids: { number } = {}
+-- Every trait the units carry (their own list: emblems included), counting DISTINCT champions per trait (a unit with
+-- Mods classCountsTwice adds one more for its class traits); plants and summons count for nothing. Sorted by name.
+function Traits.CountUnits(units: { Types.Unit }, traits: { [string]: Types.TraitDef }): { Active }
+	local seen: { [string]: { [number]: boolean } } = {}
+	local counts: { [string]: number } = {}
 	for _, u in units do
-		table.insert(ids, u.champion)
+		if not u.plant and not u.summon then
+			for _, name in u.traits do
+				local def = traits[name]
+				if def ~= nil then
+					seen[name] = seen[name] or {}
+					if not seen[name][u.champion] then
+						seen[name][u.champion] = true
+						counts[name] = (counts[name] or 0) + 1
+					end
+					if def.kind == "Class" and Mods.Has(u.mods, "classCountsTwice") then
+						counts[name] = (counts[name] or 0) + 1
+					end
+				end
+			end
+		end
 	end
-	local active = Traits.Count(ids, champions, traits)
+	local out: { Active } = {}
+	for name, count in counts do
+		table.insert(out, { name = name, count = count, tier = Traits.Tier(traits[name], count) })
+	end
+	table.sort(out, function(a, b)
+		return a.name < b.name
+	end)
+	return out
+end
+
+-- Adds every active trait's mods to the units of one side (all of `units` are allies): `team` to everyone, `members` to
+-- the units with the trait (and `roles[role]` by their role), `others` to the rest. Returns the trait list.
+function Traits.Apply(units: { Types.Unit }, traits: { [string]: Types.TraitDef }): { Active }
+	local active = Traits.CountUnits(units, traits)
 	for _, a in active do
 		if a.tier > 0 then
 			local tier = traits[a.name].tiers[a.tier]
 			for _, u in units do
-				local member = table.find(champions[u.champion].traits, a.name) ~= nil
+				local member = table.find(u.traits, a.name) ~= nil
 				if tier.team then
 					Mods.Add(u.mods, tier.team)
 				end
@@ -73,6 +98,10 @@ function Traits.Apply(
 					Mods.Add(u.mods, tier.members)
 				elseif not member and tier.others then
 					Mods.Add(u.mods, tier.others)
+				end
+				local role = u.def.role
+				if member and tier.roles and role and tier.roles[role] then
+					Mods.Add(u.mods, tier.roles[role])
 				end
 			end
 		end

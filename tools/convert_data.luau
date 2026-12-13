@@ -191,8 +191,32 @@ for _, name in Roster.traits do
 	end
 	local tiers = {}
 	for i, tier in found.tiers or {} do
-		tiers[i] =
-			{ members = convertMods(tier.members), team = convertMods(tier.team), others = convertMods(tier.others) }
+		local roles = nil
+		if tier.roles then
+			roles = {}
+			for role, mods in tier.roles do
+				roles[role] = convertMods(mods)
+			end
+		end
+		tiers[i] = {
+			members = convertMods(tier.members),
+			team = convertMods(tier.team),
+			others = convertMods(tier.others),
+			roles = roles,
+		}
+	end
+	local modules = nil
+	if found.modules then
+		modules = {}
+		for i, m in found.modules do
+			modules[i] = {
+				id = m.id,
+				name = m.name,
+				amount = m.amount,
+				count = m.count,
+				duration = if m.duration then Fixed.SecondsToTicks(m.duration) else nil,
+			}
+		end
 	end
 	traitsByName[name] = {
 		name = found.name,
@@ -200,6 +224,8 @@ for _, name in Roster.traits do
 		breakpoints = found.breakpoints,
 		members = found.members,
 		tiers = tiers,
+		unique = found.unique,
+		modules = modules,
 	}
 	table.insert(traitNames, name)
 end
@@ -251,6 +277,29 @@ for _, name in Roster.champions do
 	table.insert(championIds, src.id)
 end
 table.sort(championIds)
+
+-- Special units (plants, rewards): never in the shop pool, no traits.
+local specialsById: { [number]: any } = {}
+for _, src in readJson("tools/data_src/champions.json").specials or {} do
+	specialsById[src.id] = {
+		id = src.id,
+		name = src.name,
+		cost = 0,
+		role = src.role,
+		traits = {},
+		hp = src.hp,
+		ad = src.ad,
+		armor = src.armor,
+		mr = src.mr,
+		attackSpeed = src.attackSpeed,
+		range = src.range,
+		mana = src.mana,
+		ability = if src.ability then convertAbility(src.ability) else nil,
+		passive = convertMods(src.passive),
+		special = src.special,
+		slots = src.slots,
+	}
+end
 
 -- Items: components as written, finished items get the sum of their components' stats.
 local itemSource = readJson("tools/data_src/items.json")
@@ -471,6 +520,7 @@ local errors = Validate.Traits(traitsByName)
 for _, list in
 	{
 		Validate.Champions(championsById, traitsByName),
+		Validate.Specials(specialsById),
 		Validate.Items(itemsById),
 		Validate.Monsters(monstersById),
 		Validate.Pve(encountersById, defaultDrops, monstersById, itemsById),
@@ -491,7 +541,7 @@ end
 if not fs.isDir(OUT_DIR) then
 	fs.writeDir(OUT_DIR)
 end
-writeModule("Champions", { ids = championIds, byId = championsById })
+writeModule("Champions", { ids = championIds, byId = championsById, specials = specialsById })
 writeModule("Traits", { names = traitNames, byName = traitsByName })
 writeModule("Items", { ids = itemIds, byId = itemsById })
 writeModule("Texts", { champions = textsChampions, traits = textsTraits, items = textsItems })

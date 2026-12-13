@@ -486,6 +486,7 @@ local function batch2()
 	-- Pilot: the ally behind climbs in; when the mech falls it ejects and the wreck stuns.
 	local mech = Fixtures.champion(23, {
 		ad = { 100, 100, 100 },
+		passive = { pilotSeat = true },
 		pilot = { healthPercent = 80, classes = { Duelist = { attackDamagePercent = { 20, 30, 40 } } }, wreckStun = 45 },
 	})
 	local duelistPilot = Fixtures.champion(24, { traits = { "Duelist" }, attackSpeed = 10 })

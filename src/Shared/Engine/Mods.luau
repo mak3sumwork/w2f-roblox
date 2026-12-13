@@ -140,6 +140,47 @@ Mods.KEYS = {
 	critMarkTicks = "max", -- its crits mark the target this long: every other ally deals...
 	critMarkAmp = "max", -- ...this percent more damage to it
 	fickle = "any", -- rolls one random bonus at the start of each fight
+
+	-- Origins (docs/design/ROSTER_V2.md "Traits"). Keys marked (match) are read by the match, not by the fight.
+	armorPercent = "sum", -- percent more Armor (baked after flat bonuses)
+	magicResistPercent = "sum", -- percent more Magic Resist
+	soulEcho = "sum", -- percent of the damage it deals echoes as magic damage on the same target (Lost Souls)
+	enemyManaTax = "max", -- enemies need this much more mana to cast (Soul Zone)
+	regenPercent = "sum", -- heals this percent of max Health every second
+	trueDamagePercent = "sum", -- this percent of the damage it deals is dealt again as true damage
+	spellMrShred = "max", -- its ability hits take this percent of the target's Magic Resist...
+	spellMrShredTicks = "max", -- ...for this long
+	seliniBase = "max", -- Selini: percent more AD and AP...
+	seliniPerLevel = "max", -- ...plus this percent per player level (Enlightenment path)...
+	seliniPerGoldTenths = "max", -- ...or this many tenths of a percent per gold the path made (Prosperity path)
+	seliniXp = "max", -- (match) XP after every player combat (Enlightenment)
+	seliniTakedowns = "max", -- (match) Selini takedowns per gold (Prosperity)
+	starDustPercent = "max", -- (match) Najmi star dust gain, percent
+	moduleSlots = "max", -- (match) Hexagon modules the player may install
+	inventionFires = "max", -- the Invention fires its modules this many times (at 8 s, then 16 s)
+	plantKinds = "max", -- (match) Nature plants on the board: 1 Stonebark, 2 + Blossom, 3 + Protector
+	plantHealthPercent = "max", -- the side's plants get this percent more max Health
+	phaisaReward = "max", -- (match) 1: Vyolith joins after 2 player combats; 2: the Phaisa Queen is offered at level 9+
+	allyTakedownMana = "max", -- mana when an ally of champion allyTakedownFrom gets a takedown...
+	allyTakedownFrom = "max",
+	pilotSeat = "any", -- its pilot seat works (champion `pilot`)
+
+	-- Special units.
+	tauntAdjacent = "any", -- adjacent enemies must attack it
+	deathStunCount = "max", -- when it dies it stuns this many nearest enemies...
+	deathStunTicks = "max", -- ...for this long
+	noAttack = "any", -- never attacks, moves or casts on its own
+	bloomTicks = "max", -- every bloomTicks while it lives, allies with the Nature trait gain AD and AP: first bloomBase...
+	bloomBase = "max",
+	bloomStep = "max", -- ...then this much more each time
+	natureDeathAttackSpeed = "max", -- a Nature ally dies: this much attack speed...
+	natureDeathTicks = "max", -- ...for this long
+	healthPerLevel = "max", -- percent more max Health per player level
+	intervalCastTicks = "max", -- casts its ability every this many ticks (no mana)
+	cleave = "max", -- its attacks also hit enemies adjacent to the target for this percent
+	attackCastEvery = "max", -- every Nth attack it casts its ability (no mana)
+	startCcImmune = "any", -- immune to crowd control the whole fight
+	classCountsTwice = "any", -- counts twice for each of its class traits (Orb of Echoes)
 }
 
 function Mods.new(): Mods
@@ -256,6 +297,12 @@ function Mods.Validate(m: any, path: string, perStar: boolean?): { string }
 	pair("markDetonate", "markWoundTicks")
 	pair("spellShred", "spellShredMax")
 	pair("critMarkTicks", "critMarkAmp")
+	pair("spellMrShred", "spellMrShredTicks")
+	pair("allyTakedownMana", "allyTakedownFrom")
+	pair("deathStunCount", "deathStunTicks")
+	pair("bloomTicks", "bloomBase")
+	pair("bloomTicks", "bloomStep")
+	pair("natureDeathAttackSpeed", "natureDeathTicks")
 	pair("splashEvery", "splashDamage")
 	if m.attackShieldPercent ~= nil and m.startShieldPercent == nil then
 		table.insert(errors, `{path}: attackShieldPercent refills the startShieldPercent shield`)

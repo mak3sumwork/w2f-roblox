@@ -2369,5 +2369,225 @@
       },
       "unsupported": []
     }
+  ],
+  "specials": [
+    {
+      "id": 901,
+      "name": "Stonebark",
+      "cost": 0,
+      "role": "Tank",
+      "traits": [],
+      "hp": [
+        750,
+        1350,
+        2430
+      ],
+      "ad": [
+        55,
+        83,
+        124
+      ],
+      "armor": 45,
+      "mr": 45,
+      "attackSpeed": 60,
+      "range": 1,
+      "mana": {
+        "start": 0,
+        "max": 0
+      },
+      "special": "Plant",
+      "passive": {
+        "tauntAdjacent": true,
+        "deathStunCount": 2,
+        "deathStunSeconds": 1.5
+      }
+    },
+    {
+      "id": 902,
+      "name": "Blossom",
+      "cost": 0,
+      "role": "Support",
+      "traits": [],
+      "hp": [
+        500,
+        900,
+        1620
+      ],
+      "ad": [
+        1,
+        1,
+        1
+      ],
+      "armor": 25,
+      "mr": 25,
+      "attackSpeed": 10,
+      "range": 1,
+      "mana": {
+        "start": 0,
+        "max": 0
+      },
+      "special": "Plant",
+      "passive": {
+        "noAttack": true,
+        "bloomSeconds": 4,
+        "bloomBase": 8,
+        "bloomStep": 2
+      }
+    },
+    {
+      "id": 903,
+      "name": "Protector",
+      "cost": 0,
+      "role": "Fighter",
+      "traits": [],
+      "hp": [
+        780,
+        1400,
+        2530
+      ],
+      "ad": [
+        72,
+        108,
+        162
+      ],
+      "armor": 45,
+      "mr": 45,
+      "attackSpeed": 75,
+      "range": 1,
+      "mana": {
+        "start": 0,
+        "max": 0
+      },
+      "special": "Plant",
+      "passive": {
+        "natureDeathAttackSpeed": 80,
+        "natureDeathSeconds": 3
+      }
+    },
+    {
+      "id": 904,
+      "name": "Vyolith",
+      "cost": 0,
+      "role": "Tank",
+      "traits": [],
+      "hp": [
+        980,
+        1760,
+        3170
+      ],
+      "ad": [
+        68,
+        102,
+        153
+      ],
+      "armor": 55,
+      "mr": 55,
+      "attackSpeed": 65,
+      "range": 1,
+      "mana": {
+        "start": 0,
+        "max": 0
+      },
+      "special": "Reward",
+      "ability": {
+        "name": "Void Charge",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "BestLine"
+            },
+            "damageType": "Magic",
+            "amount": 250
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "Previous"
+            },
+            "status": "Stun",
+            "duration": 1.25,
+            "knockUp": true
+          },
+          {
+            "type": "Dash",
+            "target": {
+              "kind": "Previous"
+            }
+          }
+        ]
+      },
+      "passive": {
+        "healthPerLevel": 15,
+        "intervalCastSeconds": 8
+      }
+    },
+    {
+      "id": 905,
+      "name": "Phaisa Queen",
+      "cost": 0,
+      "role": "Fighter",
+      "traits": [],
+      "hp": [
+        2200,
+        3960,
+        7130
+      ],
+      "ad": [
+        140,
+        210,
+        315
+      ],
+      "armor": 80,
+      "mr": 80,
+      "attackSpeed": 85,
+      "range": 1,
+      "mana": {
+        "start": 0,
+        "max": 0
+      },
+      "special": "Reward",
+      "ability": {
+        "name": "Acid Spit",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "DensestEnemyAreas",
+              "count": 3,
+              "radius": 1
+            },
+            "damageType": "Magic",
+            "amount": 480
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "Previous"
+            },
+            "status": "ArmorPercent",
+            "amount": -40,
+            "duration": 4
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "Previous"
+            },
+            "status": "Stun",
+            "duration": 1,
+            "knockUp": true
+          }
+        ]
+      },
+      "passive": {
+        "startCcImmune": true,
+        "cleave": 30,
+        "attackCastEvery": 3
+      },
+      "slots": 2
+    }
   ]
 }

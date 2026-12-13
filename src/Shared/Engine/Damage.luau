@@ -141,6 +141,7 @@ local function recordDealt(sim: Types.Sim, source: Types.Unit, target: Types.Uni
 		table.remove(dealt, 1)
 	end
 	table.insert(dealt, { tick = sim.tick, target = target.id, amount = amount })
+	source.totalDealt += amount
 end
 
 -- A burst shield ended (broken or run out): its holder hits every living enemy within the radius for the burst plus
@@ -313,6 +314,11 @@ local function hitByAbility(sim: Types.Sim, source: Types.Unit, target: Types.Un
 			sim.tick + Mods.Get(tm, "spellShieldTicks")
 		)
 		target.ap += Mods.Get(tm, "apWhenHitBySpell")
+	end
+	local mrShred = Mods.Get(source.mods, "spellMrShred")
+	if mrShred > 0 then
+		local ticks = Mods.Get(source.mods, "spellMrShredTicks")
+		Statuses.Apply(target, "MagicResistPercent", -mrShred, sim.tick + ticks, source.id, `{source.id}:mrShred`)
 	end
 	local shred = Mods.Get(source.mods, "spellShred")
 	if shred > 0 then
@@ -526,6 +532,17 @@ function Damage.Deal(
 		end
 	end
 	thresholds(sim, target, before)
+	if source and enemy and mitigated > 0 then
+		-- Origin echoes: Lost Souls (magic) and a true-damage mutation, never echoed again.
+		local echo = if cause ~= "Soul" and cause ~= "Mutation" then Mods.Get(source.mods, "soulEcho") else 0
+		if echo > 0 and target.hp > 0 then
+			Damage.Deal(sim, source, target, Fixed.PercentOf(mitigated, echo), "Magic", "Soul")
+		end
+		local extra = if cause ~= "Soul" and cause ~= "Mutation" then Mods.Get(source.mods, "trueDamagePercent") else 0
+		if extra > 0 and target.hp > 0 then
+			Damage.Deal(sim, source, target, Fixed.PercentOf(mitigated, extra), "True", "Mutation")
+		end
+	end
 	if source and source.side ~= target.side and source.hp > 0 then
 		local vamp = Mods.Get(source.mods, "omnivamp")
 		if vamp > 0 then

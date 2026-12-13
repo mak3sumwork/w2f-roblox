@@ -31,6 +31,8 @@ export type TargetKind =
 	| "RandomEnemy" -- one targetable enemy picked from the fight's random stream
 	| "StrongestEnemies" -- the `count` enemies with the highest cost x star (ties: more Health, then lowest id)
 	| "Previous" -- the units the previous effect of this cast picked (the living ones)
+	| "BestLine" -- the straight line from the caster through an enemy that crosses the most enemies (farthest first)
+	| "DensestEnemyAreas" -- the `count` enemies with the most enemies within `radius`, and all of those enemies
 	| "RowAllies" -- every living ally in the caster's row (not the caster)
 	| "ZoneEnemies" -- inside a Delayed effect: every targetable enemy within the zone's radius of its centre
 	| "ZoneAllies" -- inside a Delayed effect: every living ally within the zone's radius of its centre
@@ -80,6 +82,7 @@ export type StatusKind =
 	| "CcImmune" -- enemy stuns, roots, taunts and displacements do nothing while the source lives
 	| "Marked" -- every ally of the source except the source deals amount percent more damage to the holder
 	| "Undying" -- the holder cannot drop below 1 Health
+	| "AbilityPower" -- flat Ability Power
 
 -- Fields by effect type:
 --   Damage: damageType, amount          Shield: amount, duration (ticks)     Heal: amount
@@ -175,6 +178,7 @@ export type Effect = {
 	fallback: { Effect }?,
 	strength: number?,
 	range: number?,
+	knockUp: boolean?, -- Status Stun: a knock-up (also a displacement: blocked by Mods unmovable)
 }
 
 -- One phase of a cycling ability.
@@ -230,18 +234,39 @@ export type ChampionDef = {
 	ability: Ability?,
 	passive: { [string]: Value }?, -- Engine/Mods keys, a value per star allowed (the champion's passive)
 	pilot: PilotDef?,
+	special: SpecialKind?, -- a unit that is never in the shop pool (plants, Vyolith, the Phaisa Queen)
+	slots: number?, -- board slots it takes (default 1)
 }
 
--- What one breakpoint does: mods for the trait's members, for every ally, and for the allies WITHOUT the trait.
-export type TraitTier = { members: { [string]: any }?, team: { [string]: any }?, others: { [string]: any }? }
+export type SpecialKind = "Plant" | "Reward"
 
+-- What one breakpoint does: mods for the trait's members, for every ally, and for the allies WITHOUT the trait.
+-- What one breakpoint does: mods for the trait's members, for every ally, and for the allies WITHOUT the trait; `roles`
+-- adds mods to members by their role (Phaisa's mutations).
+export type TraitTier = {
+	members: { [string]: any }?,
+	team: { [string]: any }?,
+	others: { [string]: any }?,
+	roles: { [string]: { [string]: any } }?,
+}
+
+-- unique: a trait only its own champion(s) can have (no emblem). modules: what the trait's Invention can fire (Hexagon).
 export type TraitDef = {
 	name: string,
 	kind: "Origin" | "Class",
 	breakpoints: { number },
 	members: { string },
 	tiers: { TraitTier }, -- one per breakpoint
+	unique: boolean?,
+	modules: { ModuleDef }?,
 }
+
+-- A Hexagon module: `id` says what it does (CombatSimulator.MODULES), the numbers how much.
+export type ModuleDef = { id: string, name: string, amount: number, count: number?, duration: number? }
+
+-- What the match knows about a side that the fight needs: the player's level, Selini path and the gold that path has
+-- made, and the Hexagon modules installed. Monsters and test boards have none.
+export type SideContext = { level: number, seliniPath: string?, seliniGold: number, modules: { string } }
 
 -- What an item adds to its holder. Every field is present (0 when the item gives none of it).
 export type ItemStats = {
@@ -308,6 +333,7 @@ export type Setup = {
 	champions: { [number]: ChampionDef },
 	traits: { [string]: TraitDef }?,
 	items: { [number]: ItemDef }?,
+	sides: { A: SideContext?, B: SideContext? }?,
 }
 
 -- attacks: the status also ends after the holder's next this-many attacks.
@@ -416,6 +442,8 @@ export type Unit = {
 	charges: number, -- charged attacks left after a cast (Mods chargedAttacks)
 	spellBonus: number, -- percent more damage on its next cast (Mods killSpellBonus)
 	surfaceAt: number?, -- diving (Mods diveBelow) until this tick
+	plant: boolean, -- a Nature plant: no survivor, no trait count, not in the team's starting Health
+	totalDealt: number, -- damage dealt this fight (Hexagon's Nets pick the top dealers)
 }
 
 -- Coming back into the fight: a banish's damage and execute, or a pilot ejecting (wreck).
@@ -470,6 +498,7 @@ export type Sim = {
 	traps: { Trap }, -- traps on the board, in the order they were laid
 	sanctuaries: { Sanctuary }, -- protected hexes (Mods sanctuaryTicks), in the order they were made
 	recasts: { Recast }, -- casts that repeat later (Mods echoCastTicks), in the order they were scheduled
+	inventions: { [string]: Invention }?, -- per side: the Hexagon modules its Invention fires
 	echoes: { Echo }, -- units listening for an enemy cast, in the order they started
 }
 
@@ -500,6 +529,8 @@ export type Pending = {
 }
 
 export type Zone = { x: number, y: number, radius: number }
+
+export type Invention = { fires: number, modules: { ModuleDef } }
 
 -- Allies on (x, y) or next to it take `reduction` percent less damage and heal `heal` percent of max Health a second.
 export type Sanctuary = {

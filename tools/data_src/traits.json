@@ -301,6 +301,381 @@
           }
         }
       ]
+    },
+    {
+      "name": "Selini",
+      "kind": "Origin",
+      "breakpoints": [
+        2,
+        3,
+        5
+      ],
+      "members": [
+        "Nyx",
+        "Lunis",
+        "Baira",
+        "Myna",
+        "Sola"
+      ],
+      "tiers": [
+        {
+          "members": {
+            "seliniBase": 8,
+            "seliniPerLevel": 1,
+            "seliniPerGoldTenths": 10,
+            "seliniXp": 1,
+            "seliniTakedowns": 4
+          }
+        },
+        {
+          "members": {
+            "seliniBase": 12,
+            "seliniPerLevel": 2,
+            "seliniPerGoldTenths": 15,
+            "seliniXp": 1,
+            "seliniTakedowns": 3
+          }
+        },
+        {
+          "members": {
+            "seliniBase": 20,
+            "seliniPerLevel": 3,
+            "seliniPerGoldTenths": 20,
+            "seliniXp": 2,
+            "seliniTakedowns": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "Phaisa",
+      "kind": "Origin",
+      "breakpoints": [
+        2,
+        4,
+        5
+      ],
+      "members": [
+        "Null",
+        "Xul",
+        "Ravik",
+        "Kryx",
+        "Nihila"
+      ],
+      "tiers": [
+        {
+          "members": {
+            "attackSpeed": 10
+          },
+          "roles": {
+            "Tank": {
+              "health": 200,
+              "armor": 20,
+              "magicResist": 20
+            },
+            "Fighter": {
+              "omnivamp": 12
+            },
+            "Assassin": {
+              "critChance": 15,
+              "trueDamagePercent": 10
+            },
+            "Caster": {
+              "abilityPower": 20,
+              "spellMrShred": 15,
+              "spellMrShredSeconds": 3
+            }
+          }
+        },
+        {
+          "members": {
+            "attackSpeed": 20,
+            "phaisaReward": 1
+          },
+          "roles": {
+            "Tank": {
+              "health": 300,
+              "armor": 30,
+              "magicResist": 30
+            },
+            "Fighter": {
+              "omnivamp": 18
+            },
+            "Assassin": {
+              "critChance": 23,
+              "trueDamagePercent": 15
+            },
+            "Caster": {
+              "abilityPower": 30,
+              "spellMrShred": 23,
+              "spellMrShredSeconds": 3
+            }
+          }
+        },
+        {
+          "members": {
+            "attackSpeed": 35,
+            "phaisaReward": 2
+          },
+          "roles": {
+            "Tank": {
+              "health": 400,
+              "armor": 40,
+              "magicResist": 40
+            },
+            "Fighter": {
+              "omnivamp": 24
+            },
+            "Assassin": {
+              "critChance": 30,
+              "trueDamagePercent": 20
+            },
+            "Caster": {
+              "abilityPower": 40,
+              "spellMrShred": 30,
+              "spellMrShredSeconds": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Coregons",
+      "kind": "Origin",
+      "breakpoints": [
+        3,
+        5
+      ],
+      "members": [
+        "Bone",
+        "Rot",
+        "Grave",
+        "Soul",
+        "Lich"
+      ],
+      "tiers": [
+        {
+          "members": {
+            "omnivamp": 15
+          },
+          "team": {
+            "soulEcho": 10
+          }
+        },
+        {
+          "members": {
+            "omnivamp": 25
+          },
+          "team": {
+            "soulEcho": 24,
+            "manaRegen": 2,
+            "executeBelow": 8,
+            "enemyManaTax": 15
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hexagon",
+      "kind": "Origin",
+      "breakpoints": [
+        2,
+        4,
+        5
+      ],
+      "members": [
+        "Bit",
+        "Cyla",
+        "Faire",
+        "Vector",
+        "Hexa"
+      ],
+      "tiers": [
+        {
+          "team": {
+            "moduleSlots": 1,
+            "inventionFires": 1
+          }
+        },
+        {
+          "team": {
+            "moduleSlots": 2,
+            "inventionFires": 1
+          }
+        },
+        {
+          "team": {
+            "moduleSlots": 2,
+            "inventionFires": 2
+          }
+        }
+      ],
+      "modules": [
+        {
+          "id": "Overload",
+          "name": "Overload",
+          "amount": 8
+        },
+        {
+          "id": "BlastShield",
+          "name": "Blast Shield",
+          "amount": 20,
+          "duration": 5
+        },
+        {
+          "id": "Nets",
+          "name": "Nets",
+          "amount": 0,
+          "count": 3,
+          "duration": 2
+        },
+        {
+          "id": "EMP",
+          "name": "E.M.P.",
+          "amount": 40
+        },
+        {
+          "id": "Overclock",
+          "name": "Overclock",
+          "amount": 35,
+          "duration": 6
+        },
+        {
+          "id": "Oscillator",
+          "name": "Oscillator",
+          "amount": 25
+        }
+      ]
+    },
+    {
+      "name": "Najmi",
+      "kind": "Origin",
+      "breakpoints": [
+        2,
+        4
+      ],
+      "members": [
+        "Mira",
+        "Orion",
+        "Myna",
+        "Vega"
+      ],
+      "tiers": [
+        {
+          "team": {
+            "starDustPercent": 100
+          }
+        },
+        {
+          "team": {
+            "starDustPercent": 150
+          },
+          "members": {
+            "damageAmp": 15
+          }
+        }
+      ]
+    },
+    {
+      "name": "Nature",
+      "kind": "Origin",
+      "breakpoints": [
+        2,
+        4,
+        6
+      ],
+      "members": [
+        "Moss",
+        "Thorn",
+        "Fern",
+        "Gorse",
+        "Oakheart",
+        "Sylva"
+      ],
+      "tiers": [
+        {
+          "team": {
+            "plantKinds": 1
+          }
+        },
+        {
+          "team": {
+            "plantKinds": 2
+          }
+        },
+        {
+          "team": {
+            "plantKinds": 3,
+            "plantHealthPercent": 100
+          },
+          "members": {
+            "regenPercent": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "Omnilium",
+      "kind": "Origin",
+      "unique": true,
+      "breakpoints": [
+        1
+      ],
+      "members": [
+        "Les"
+      ],
+      "tiers": [
+        {
+          "team": {
+            "damageAmp": 10,
+            "armorPercent": 10,
+            "magicResistPercent": 10
+          },
+          "members": {
+            "damageAmp": 10,
+            "armorPercent": 10,
+            "magicResistPercent": 10
+          }
+        }
+      ]
+    },
+    {
+      "name": "Blade Brothers",
+      "kind": "Origin",
+      "unique": true,
+      "breakpoints": [
+        2
+      ],
+      "members": [
+        "Lunis",
+        "Sola"
+      ],
+      "tiers": [
+        {
+          "members": {
+            "allyTakedownMana": 20,
+            "allyTakedownFrom": 202
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hexa",
+      "kind": "Origin",
+      "unique": true,
+      "breakpoints": [
+        1
+      ],
+      "members": [
+        "Hexa"
+      ],
+      "tiers": [
+        {
+          "members": {
+            "pilotSeat": true
+          }
+        }
+      ]
     }
   ]
 }

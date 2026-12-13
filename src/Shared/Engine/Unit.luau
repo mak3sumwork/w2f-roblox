@@ -86,6 +86,8 @@ function Unit.new(id: number, side: Types.Side, def: Types.ChampionDef, star: nu
 		charges = 0,
 		spellBonus = 0,
 		surfaceAt = nil,
+		plant = def.special == "Plant",
+		totalDealt = 0,
 	}
 end
 
@@ -109,6 +111,11 @@ function Unit.MagicResist(unit: Types.Unit): number
 	return math.max(0, Fixed.PercentOf(flat, 100 + Statuses.Sum(unit, "MagicResistPercent")))
 end
 
+-- Ability Power with its statuses (Blossom).
+function Unit.AbilityPower(unit: Types.Unit): number
+	return math.max(0, unit.ap + Statuses.Sum(unit, "AbilityPower"))
+end
+
 function Unit.AttackDamage(unit: Types.Unit): number
 	return math.max(0, Fixed.PercentOf(unit.ad, 100 + Statuses.Sum(unit, "AttackDamage")))
 end
@@ -120,8 +127,8 @@ function Unit.Bake(unit: Types.Unit)
 	unit.maxHp = Fixed.PercentOf(unit.maxHp + get(m, "health"), 100 + get(m, "healthPercent"))
 	unit.hp = unit.maxHp
 	unit.ad = Fixed.PercentOf(unit.ad + get(m, "attackDamage"), 100 + get(m, "attackDamagePercent"))
-	unit.armor += get(m, "armor")
-	unit.mr += get(m, "magicResist")
+	unit.armor = Fixed.PercentOf(unit.armor + get(m, "armor"), 100 + get(m, "armorPercent"))
+	unit.mr = Fixed.PercentOf(unit.mr + get(m, "magicResist"), 100 + get(m, "magicResistPercent"))
 	unit.ap += get(m, "abilityPower")
 	unit.attackSpeedBonus += get(m, "attackSpeed")
 	unit.critChance += get(m, "critChance")

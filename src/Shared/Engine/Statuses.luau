@@ -29,6 +29,7 @@ Statuses.KINDS = {
 	CcImmune = true,
 	Marked = true,
 	Undying = true,
+	AbilityPower = true,
 }
 
 -- Kinds whose `amount` means something (Armor / MagicResist flat, Tether and the rest percent).
@@ -48,6 +49,7 @@ Statuses.TAKES_AMOUNT = {
 	HealthPercent = true,
 	DamageHeal = true,
 	Marked = true,
+	AbilityPower = true,
 }
 
 function Statuses.Apply(

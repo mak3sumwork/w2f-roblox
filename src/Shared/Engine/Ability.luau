@@ -42,7 +42,7 @@ end
 -- traits, buffs, steals). Then the caster's ability damage bonus (Mods abilityDamage).
 local function scaled(caster: Types.Unit, damageType: Types.DamageType, amount: number): number
 	if damageType == "Magic" then
-		amount = Fixed.PercentOf(amount, caster.ap)
+		amount = Fixed.PercentOf(amount, Unit.AbilityPower(caster))
 	elseif damageType == "Physical" and caster.baseAd > 0 then
 		amount = Fixed.MulDiv(amount, Unit.AttackDamage(caster), caster.baseAd)
 	end
@@ -282,7 +282,7 @@ handlers.Status = function(sim, caster, ability, effect, targets, cast)
 		if t.hp <= 0 then
 			continue
 		elseif Statuses.CROWD_CONTROL[kind] then
-			Control.Apply(sim, caster, t, kind, expires - sim.tick, statusKey)
+			Control.Apply(sim, caster, t, kind, expires - sim.tick, statusKey, effect.knockUp)
 		else
 			if kind == "HealthPercent" then
 				Ability.GrowMaxHealth(sim, t, amount, expires, caster.id, statusKey)

@@ -84,6 +84,26 @@ return {
 				},
 			},
 		},
+		["Blade Brothers"] = {
+			breakpoints = {
+				2,
+			},
+			kind = "Origin",
+			members = {
+				"Lunis",
+				"Sola",
+			},
+			name = "Blade Brothers",
+			tiers = {
+				{
+					members = {
+						allyTakedownFrom = 202,
+						allyTakedownMana = 20,
+					},
+				},
+			},
+			unique = true,
+		},
 		Bruiser = {
 			breakpoints = {
 				2,
@@ -112,6 +132,42 @@ return {
 					},
 					team = {
 						health = 200,
+					},
+				},
+			},
+		},
+		Coregons = {
+			breakpoints = {
+				3,
+				5,
+			},
+			kind = "Origin",
+			members = {
+				"Bone",
+				"Rot",
+				"Grave",
+				"Soul",
+				"Lich",
+			},
+			name = "Coregons",
+			tiers = {
+				{
+					members = {
+						omnivamp = 15,
+					},
+					team = {
+						soulEcho = 10,
+					},
+				},
+				{
+					members = {
+						omnivamp = 25,
+					},
+					team = {
+						enemyManaTax = 15,
+						executeBelow = 8,
+						manaRegen = 2,
+						soulEcho = 24,
 					},
 				},
 			},
@@ -195,6 +251,96 @@ return {
 				},
 			},
 		},
+		Hexa = {
+			breakpoints = {
+				1,
+			},
+			kind = "Origin",
+			members = {
+				"Hexa",
+			},
+			name = "Hexa",
+			tiers = {
+				{
+					members = {
+						pilotSeat = true,
+					},
+				},
+			},
+			unique = true,
+		},
+		Hexagon = {
+			breakpoints = {
+				2,
+				4,
+				5,
+			},
+			kind = "Origin",
+			members = {
+				"Bit",
+				"Cyla",
+				"Faire",
+				"Vector",
+				"Hexa",
+			},
+			modules = {
+				{
+					amount = 8,
+					id = "Overload",
+					name = "Overload",
+				},
+				{
+					amount = 20,
+					duration = 150,
+					id = "BlastShield",
+					name = "Blast Shield",
+				},
+				{
+					amount = 0,
+					count = 3,
+					duration = 60,
+					id = "Nets",
+					name = "Nets",
+				},
+				{
+					amount = 40,
+					id = "EMP",
+					name = "E.M.P.",
+				},
+				{
+					amount = 35,
+					duration = 180,
+					id = "Overclock",
+					name = "Overclock",
+				},
+				{
+					amount = 25,
+					id = "Oscillator",
+					name = "Oscillator",
+				},
+			},
+			name = "Hexagon",
+			tiers = {
+				{
+					team = {
+						inventionFires = 1,
+						moduleSlots = 1,
+					},
+				},
+				{
+					team = {
+						inventionFires = 1,
+						moduleSlots = 2,
+					},
+				},
+				{
+					team = {
+						inventionFires = 2,
+						moduleSlots = 2,
+					},
+				},
+			},
+		},
 		Marksman = {
 			breakpoints = {
 				2,
@@ -264,6 +410,235 @@ return {
 				},
 			},
 		},
+		Najmi = {
+			breakpoints = {
+				2,
+				4,
+			},
+			kind = "Origin",
+			members = {
+				"Mira",
+				"Orion",
+				"Myna",
+				"Vega",
+			},
+			name = "Najmi",
+			tiers = {
+				{
+					team = {
+						starDustPercent = 100,
+					},
+				},
+				{
+					members = {
+						damageAmp = 15,
+					},
+					team = {
+						starDustPercent = 150,
+					},
+				},
+			},
+		},
+		Nature = {
+			breakpoints = {
+				2,
+				4,
+				6,
+			},
+			kind = "Origin",
+			members = {
+				"Moss",
+				"Thorn",
+				"Fern",
+				"Gorse",
+				"Oakheart",
+				"Sylva",
+			},
+			name = "Nature",
+			tiers = {
+				{
+					team = {
+						plantKinds = 1,
+					},
+				},
+				{
+					team = {
+						plantKinds = 2,
+					},
+				},
+				{
+					members = {
+						regenPercent = 2,
+					},
+					team = {
+						plantHealthPercent = 100,
+						plantKinds = 3,
+					},
+				},
+			},
+		},
+		Omnilium = {
+			breakpoints = {
+				1,
+			},
+			kind = "Origin",
+			members = {
+				"Les",
+			},
+			name = "Omnilium",
+			tiers = {
+				{
+					members = {
+						armorPercent = 10,
+						damageAmp = 10,
+						magicResistPercent = 10,
+					},
+					team = {
+						armorPercent = 10,
+						damageAmp = 10,
+						magicResistPercent = 10,
+					},
+				},
+			},
+			unique = true,
+		},
+		Phaisa = {
+			breakpoints = {
+				2,
+				4,
+				5,
+			},
+			kind = "Origin",
+			members = {
+				"Null",
+				"Xul",
+				"Ravik",
+				"Kryx",
+				"Nihila",
+			},
+			name = "Phaisa",
+			tiers = {
+				{
+					members = {
+						attackSpeed = 10,
+					},
+					roles = {
+						Assassin = {
+							critChance = 15,
+							trueDamagePercent = 10,
+						},
+						Caster = {
+							abilityPower = 20,
+							spellMrShred = 15,
+							spellMrShredTicks = 90,
+						},
+						Fighter = {
+							omnivamp = 12,
+						},
+						Tank = {
+							armor = 20,
+							health = 200,
+							magicResist = 20,
+						},
+					},
+				},
+				{
+					members = {
+						attackSpeed = 20,
+						phaisaReward = 1,
+					},
+					roles = {
+						Assassin = {
+							critChance = 23,
+							trueDamagePercent = 15,
+						},
+						Caster = {
+							abilityPower = 30,
+							spellMrShred = 23,
+							spellMrShredTicks = 90,
+						},
+						Fighter = {
+							omnivamp = 18,
+						},
+						Tank = {
+							armor = 30,
+							health = 300,
+							magicResist = 30,
+						},
+					},
+				},
+				{
+					members = {
+						attackSpeed = 35,
+						phaisaReward = 2,
+					},
+					roles = {
+						Assassin = {
+							critChance = 30,
+							trueDamagePercent = 20,
+						},
+						Caster = {
+							abilityPower = 40,
+							spellMrShred = 30,
+							spellMrShredTicks = 90,
+						},
+						Fighter = {
+							omnivamp = 24,
+						},
+						Tank = {
+							armor = 40,
+							health = 400,
+							magicResist = 40,
+						},
+					},
+				},
+			},
+		},
+		Selini = {
+			breakpoints = {
+				2,
+				3,
+				5,
+			},
+			kind = "Origin",
+			members = {
+				"Nyx",
+				"Lunis",
+				"Baira",
+				"Myna",
+				"Sola",
+			},
+			name = "Selini",
+			tiers = {
+				{
+					members = {
+						seliniBase = 8,
+						seliniPerGoldTenths = 10,
+						seliniPerLevel = 1,
+						seliniTakedowns = 4,
+						seliniXp = 1,
+					},
+				},
+				{
+					members = {
+						seliniBase = 12,
+						seliniPerGoldTenths = 15,
+						seliniPerLevel = 2,
+						seliniTakedowns = 3,
+						seliniXp = 1,
+					},
+				},
+				{
+					members = {
+						seliniBase = 20,
+						seliniPerGoldTenths = 20,
+						seliniPerLevel = 3,
+						seliniTakedowns = 2,
+						seliniXp = 2,
+					},
+				},
+			},
+		},
 		Sorcerer = {
 			breakpoints = {
 				2,
@@ -310,6 +685,15 @@ return {
 	},
 	names = {
 		"Helios",
+		"Selini",
+		"Phaisa",
+		"Coregons",
+		"Hexagon",
+		"Najmi",
+		"Nature",
+		"Omnilium",
+		"Blade Brothers",
+		"Hexa",
 		"Bastion",
 		"Bruiser",
 		"Duelist",

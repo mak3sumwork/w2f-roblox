@@ -38,6 +38,7 @@ export type MatchData = {
 	traits: { [string]: Types.TraitDef },
 	items: { [number]: Types.ItemDef },
 	monsters: { [number]: Types.ChampionDef },
+	specials: { [number]: Types.ChampionDef }?,
 	encounters: { [number]: Types.Encounter },
 	encounterIds: { number },
 	defaultDrops: { Types.DropLine },
@@ -48,7 +49,7 @@ export type Options = { config: Config.MatchConfig, data: MatchData, seed: numbe
 type Fields = {
 	config: Config.MatchConfig,
 	data: MatchData,
-	library: { [number]: Types.ChampionDef }, -- champions + monsters, for the simulator
+	library: { [number]: Types.ChampionDef }, -- champions + monsters + specials, for the simulator
 	seed: number,
 	rng: Rng.Rng, -- pairings
 	pool: SharedPool.SharedPool,
@@ -72,6 +73,11 @@ function MatchManager.new(o: Options): MatchManager
 	local library: { [number]: Types.ChampionDef } = table.clone(o.data.champions)
 	for id, def in o.data.monsters do
 		assert(library[id] == nil, `MatchManager: monster id {id} is also a champion`)
+		library[id] = def
+	end
+	local specials: { [number]: Types.ChampionDef } = o.data.specials or {}
+	for id, def in specials do
+		assert(library[id] == nil, `MatchManager: special id {id} is also a champion`)
 		library[id] = def
 	end
 	local root = Rng.new(o.seed)

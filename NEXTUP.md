@@ -1,6 +1,6 @@
 # NEXTUP — read this first, then continue
 
-Rewritten at the end of every R-session. Last updated: **R6 part 1 (2026-12-13)**. Next session: **R6 part 2 — art, sounds, playtest**.
+Rewritten at the end of every R-session. Last updated: **R6 part 2a (2026-12-13)**. Next session: **R6 part 2 continued — playtest fixes, then art/sounds when the user has them**.
 Order (user, 2026-12-12): R4 board & replay -> R5 abilities (14) -> **R6 look, sound, feel** -> R7 all champions (full W2F) -> R8 gods/augments ->
 R9 mobile + faster (6 players) -> R10 multiplayer -> R11 story mode -> R12 launch (phase table at the top of `docs/ROADMAP.md`).
 
@@ -36,6 +36,17 @@ All game state on the server; the client only sends requests and shows what it r
 * HUD (seen in screenshots, works): shop cards, hover/tap info with ability + passive texts, trait rows (tap = trait text), coach line, red Board
   count, banners, end screen (standings), item combine preview (not seen: no items in the test).
 
+## State after R6 part 2a (2026-12-13, commit after 7c67300; NOTHING pushed yet: 7 commits waiting)
+* User answers: playtest **later** (still open); **no Alesk art yet; no uploads** (sounds wait); the 3-star numbers question was not
+  understood — it is re-explained to the user in plain words, still open.
+* Rig path PROVED with a stand-in R15 rig (ART_PIPELINE "Rig pilot findings"): scale, feet, idle loop, attack at windup, cast moment on the
+  cast tick. Fixed: new R15 rigs use AnimationConstraint joints (no Motor6Ds), UnitModel now handles them; scripts stripped from art.
+* Phone pass (Device Simulator, iPhone 17 Pro = 750x381 points, LandscapeSensor): shop cards / top bar / players read fine (16-22 pt).
+  Fixed: scaled text never below `Ui.MIN_TEXT` 11 (traits header was 9); touch has no hover -> **press and hold a shop card (0.35 s) to read
+  it**, a tap still buys; the idle info hint names hold vs hover by `PreferredInput`. **Hold-to-read is untested** (the MCP mouse tool hung
+  under the simulator and the viewport stopped rendering): the user must try it. Left for R9 (mobile): the side panels are only ~135 pt
+  wide on a phone, so long ability texts scroll at 11 pt.
+
 ## Playtest checklist for the user (Play in Studio, one match)
 1. Units: name, stars, HP (green yours / red theirs) and mana bars above each unit; item letters under them.
 2. Hover a shop card: the right panel shows the ability text. A card glows gold and says "2-star!" when you own 2 copies.
@@ -44,21 +55,23 @@ All game state on the server; the client only sends requests and shows what it r
    smoke when a unit dies. Damage numbers pop up. Overtime / Victory banners.
 5. Get an item (PvE loot), tap it: it shows its stats and what it makes with your other bag items. Tap a unit to give it.
 6. End of match: the end screen lists the placements.
+7. Phone: in Studio, Test tab -> Device -> iPhone 17 Pro, Play. Press and HOLD a shop card: its text shows on the right and nothing is bought.
+   A quick tap buys. All text readable.
 
 ## Open questions for the user
 * ROSTER_V2 text vs engine data (3-star values): Bone Skull Bash 385 vs 380, Fern Verdant Bloom 385 vs 380, Nyx Nightfall shield 565 vs 560.
   Nothing in DECISIONS explains it. The doc text is what players read now. Which number is right?
 
 ## R6 part 2 plan
-1. Fix the playtest findings; R4 DONE.
+1. Fix the playtest findings (incl. hold-to-read on a phone); R4 DONE.
 2. **Alesk pilot** when the art exists: source `.glb` in `assets/units/alesk/` (Blender MCP clean-up if needed), import, save
    `src/Assets/Units/Alesk.rbxm` (see CLAUDE.md "MCP safety": the .rbxm must land in the repo; Lune's `@lune/roblox` can pull a model out of a
    saved .rbxl into an .rbxm), fill `Look.UNITS.Alesk`, test idle / walk / attack / cast timing. Write every problem into ART_PIPELINE.
-   (Optional before the art: prove the path with a Rig Builder R15 rig + Roblox's own public animations.)
+   (Path already proved with a stand-in rig, 2026-12-13.)
 3. **Sounds:** only after the user says yes to uploading: `../w2f/server/docs/sfx/*.wav` (CC0) -> upload under the user's account -> ids in
    `Look` -> play in the replayer (cast / impact / attack hit, PlaybackSpeed 0.9-1.1; one SoundGroup, a cap on sounds at once). Check
    get_best_practices: the Audio API (AudioPlayer / AudioEmitter) replaces `Sound`.
-4. Phone-size check with the Device Simulator skill (rbx-device-simulator-lua): the info panel text and shop cards at phone size.
+4. ~~Phone-size check~~ done 2026-12-13 (see State after R6 part 2a).
 5. Roll out to the other 13 as art arrives. **R6 exit:** a stranger can learn to play from the screen alone in one match.
 
 ## Pitfalls we already hit (do not repeat)
@@ -75,6 +88,9 @@ All game state on the server; the client only sends requests and shows what it r
 * Studio MCP mouse input uses coordinates WITHOUT the 58 px top inset: compute targets with `Camera:WorldToScreenPoint`, not `WorldToViewportPoint`.
 * Studio MCP screenshots skip BillboardGuis: ask the user to look at anything drawn on a billboard.
 * Never change a list while a callback can reach it: a shield burst can break (and burst) another unit's shields, so expiry collects first, then bursts.
+* An MCP `execute_luau` script cannot keep a `RenderStepped` connection: to drive a test replay call `Replayer:Step()` in its own loop.
+* A table that mixes array and string keys loses its string keys when `execute_luau` returns it: return a plain list or a plain map.
+* `user_mouse_input` can hang under the Device Simulator; stop the task and do not count on it for touch tests.
 * `tools/balance` takes ~2 minutes for 200 matches: run it in the foreground (a background `&` in a subshell died silently).
 * A `ScreenGui` made with `Instance.new` uses GLOBAL ZIndex: labels inside a ZIndex-30 frame need ZIndex 31+, else they draw under it.
 * In a test table literal, `{ field = nil }` does not override a default: set the field to nil after building the table.

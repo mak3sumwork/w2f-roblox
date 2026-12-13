@@ -66,6 +66,7 @@ export type Replayer = typeof(setmetatable(
 		index: number,
 		start: number,
 		fighters: { [number]: Fighter },
+		traps: { { part: Part, x: number, y: number, expires: number } },
 		active: boolean,
 	},
 	Replayer
@@ -102,6 +103,7 @@ function Replayer.new(world: Instance, hud: GuiObject): Replayer
 		index = 1,
 		start = 0,
 		fighters = {},
+		traps = {},
 		active = false,
 	}, Replayer)
 end
@@ -127,6 +129,7 @@ function Replayer.Stop(self: Replayer)
 	self.active = false
 	self.log = nil
 	self.fighters = {}
+	self.traps = {}
 	self.folder:ClearAllChildren()
 	self.banner.TextTransparency = 1
 	self.banner.TextStrokeTransparency = 1
@@ -438,6 +441,41 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 				f.model:MoveTo(f.feet, math.max(1, e.duration) / TICKS_PER_SECOND)
 			end
 		end
+	elseif kind == "Swap" then
+		-- Both jump to the other's hex at once.
+		local function jumpTo(f: Fighter?, x: number, y: number)
+			if f == nil then
+				return
+			end
+			local to = Arena.HexPosition(x, y)
+			f.feet = CFrame.new(to) * f.feet.Rotation
+			if late then
+				f.model:SetCFrame(f.feet)
+			else
+				f.model:MoveTo(f.feet, 0.2)
+				Vfx.Burst(self.folder, to + CHEST, PASSIVE, 0.6)
+			end
+		end
+		jumpTo(self.fighters[e.unit], e.otherX, e.otherY)
+		jumpTo(self.fighters[e.other], e.x, e.y)
+	elseif kind == "Trap" then
+		local source = self.fighters[e.unit]
+		local color = if source then source.color else Look.NEUTRAL
+		local where = Arena.HexPosition(e.x, e.y)
+		local marker = fxPart(
+			self,
+			Enum.PartType.Cylinder,
+			Vector3.new(0.2, 2.6, 2.6),
+			CFrame.new(where + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			color
+		)
+		marker.Transparency = 0.45
+		table.insert(self.traps, { part = marker, x = e.x, y = e.y, expires = e.expires })
+	elseif kind == "Grow" then
+		local f = self.fighters[e.unit]
+		if f and not late then
+			popup(f, `+{e.amount} max {e.stat} for good`, PASSIVE, true)
+		end
 	elseif kind == "Revive" then
 		local f = self.fighters[e.unit]
 		if f then
@@ -450,6 +488,15 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 			end
 		end
 	elseif kind == "Area" then
+		if e.name == "Trap" then
+			for i, trap in self.traps do
+				if trap.x == e.x and trap.y == e.y then
+					trap.part:Destroy()
+					table.remove(self.traps, i)
+					break
+				end
+			end
+		end
 		if not late then
 			local radius = (e.radius + 0.5) * HexLayout.COLUMN
 			local source = self.fighters[e.unit]
@@ -515,6 +562,12 @@ function Replayer.Step(self: Replayer)
 	while self.index <= #self.cues and self.cues[self.index].at <= now do
 		apply(self, self.cues[self.index], now)
 		self.index += 1
+	end
+	for i = #self.traps, 1, -1 do
+		if now >= self.traps[i].expires then
+			self.traps[i].part:Destroy()
+			table.remove(self.traps, i)
+		end
 	end
 	for _, f in self.fighters do
 		if not f.dead and f.dotColor and now >= f.dotUntil then

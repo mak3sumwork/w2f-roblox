@@ -98,13 +98,15 @@ Don't fork the rules.
 | Module | Job |
 |---|---|
 | `Main.client.luau` | boot, connect remotes, build UI |
-| `App.luau` | holds the last server state, renders the HUD panels, wires the board, drag-drop and replayer together |
+| `App.luau` | holds the last server state, renders the HUD (players, trait rows, shop cards, bag, coach hint, round banners, end screen), wires the board, drag-drop and replayer together |
+| `Info.luau` | the info panel: champion / item / trait details in the design docs' words (`Data.texts`), item combine preview, Sell / take-off buttons |
+| `Look.luau` | presentation data only: trait colours (a spell takes its caster's first trait colour) and each unit's art slots (`Look.UNITS`, from `docs/units/<unit>.md`) |
 | `Board/Arena.luau` | builds the 3D hex arena (7×8) + bench slots per side, tints spots, picks the spot under a ray (ground plane + `HexLayout`) |
-| `Board/UnitModel.luau` | placeholder unit: team disc, cost-coloured body, head, pixel-sized billboard (name, stars, items, HP/mana) |
+| `Board/UnitModel.luau` | a unit: its art from `Assets/Units` (scaled, feet on the ground, AnimationController) or the placeholder (cost-coloured body + head); team disc, pixel-sized billboard, one Highlight (hit flash > cast glow > tint), `Animate(idle/walk/attack/cast)` |
 | `Board/BoardView.luau` | your board + bench as unit models, kept per unit id; always where the last state put them |
 | `Board/DragDrop.luau` | mouse/touch drag and tap: green/red hex highlight, sell on the shop bar, sends `move` / `sell`; shows a *preview*, not a result |
-| `Combat/Replayer.luau` | plays a `CombatLog` on a clock (`Shared/Protocol/ReplayTiming` cues): lunges, projectiles, spell rings, DoT tints, shields, death fades, banners |
-| `UI/Shop.luau`, `UI/Traits.luau`, `UI/Players.luau`, `UI/Items.luau`, `UI/Hud.luau` | screens |
+| `Combat/Replayer.luau` | plays a `CombatLog` on a clock (`Shared/Protocol/ReplayTiming` cues): lunges + attack animation, bolts, channel glow + cast animation timed to the cast tick, bursts / beams / rings, DoT tints, shields, heals, smoke on death, banners |
+| `Combat/Vfx.luau` | the shared VFX set built from Roblox's own particle textures (nothing uploaded): Projectile, Burst, Ring, Beam, Sparkle, Channel, Puff |
 | `UI/Dialogue.luau` | story text boxes with portraits, skip / next (R11) |
 | `Camera.luau` | fixed angled camera over the viewer's side (A from +z, B from -z: away fights turn the view 180°) |
 

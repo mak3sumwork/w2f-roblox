@@ -123,7 +123,9 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **R4 — real board & replay: BUILT (2026-12-13), waiting for the user's playtest.** 3D arena + camera + placeholder units + drag-and-drop + 3D replay
   played in Studio with no errors. The MCP screenshot does NOT render BillboardGuis, so names / bars / damage numbers are unverified by Claude. Old `.glb` art not imported yet.
 * **R5 — abilities for the first 14: DONE (2026-12-13).** All 14 champions have their spells and passives; 200 bot matches clean, mean fight 22.5 s.
-* **Next:** R6 look/sound/feel, R7 all champions (full W2F), R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
+* **R6 — look, sound, feel: IN PROGRESS (2026-12-13).** Built without art: VFX set, art slot + animation hooks, UI pass (texts from the design
+  docs, coach hint, banners, end screen). Waiting for: the user's Alesk art, sound uploads (asset owner = the user's personal account), playtest.
+* **Next:** finish R6, then R7 all champions (full W2F), R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
   Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force the whole time.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).
@@ -223,6 +225,13 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   duration / durationPercent; DoT jumps; `onKill`; ability `recastOnKill`. New statuses Tether / Untargetable / Taunt. New targets EnemiesWithin, AroundTarget,
   DensestEnemyArea, PierceLine, Cone, TopDamageAlly (anchored kinds need the current target in range to cast). New events Dash, Revive, Area, Passive, Steal.
   A downed unit (reviveAt) counts as alive; deaths loop until no death cast kills more; expired shields are all removed before any burst.
+* **R6 look (client only):** `Client/Look` = trait colours (spell colour = caster's first trait) + `UNITS[name]` art slots (model in
+  `ReplicatedStorage.Assets.Units`, yaw, idle/walk/attack/cast ids, castMoment, sounds). UnitModel without art = placeholder. Cast animation starts at
+  Channel, skipped ahead by `castMoment - windup` so the moment lands on the cast tick. One Highlight per unit (flash > glow > tint): Roblox draws at most ~31.
+  Shared VFX = `Client/Combat/Vfx` (rbxasset particle textures, `Emit` one-shots, self-cleaning). `ScreenGui` from `Instance.new` uses Global ZIndex:
+  children of a high-ZIndex frame need their own ZIndex.
+* **Texts:** `Data.texts` (`Generated/Texts`, from ROSTER_V2 "**Name** —" blocks / "### Trait —" blocks and ITEMS.md "### Item" + 2nd line).
+  `Protocol/Coach.Hint(situation)` = the one-line HUD hint, priority: out > combat > drag to board > buy first > items > room > copies > Ready.
 * **Session (`Shared/Protocol/Session.luau`) = the server loop**, pure and tested: `Advance(dt)` -> 30 ticks/s (max 1 s backlog), bots play right after the tick that
   opens Planning (seats ascending); `Handle(seat, raw)` = rate limit (20 burst, 20/s, extras dropped silently) -> `Validate` -> `Apply`, refusals answered with `refused`;
   `ready` from every living human ends Planning (after the bots played); no living human = one `SkipPhase` per Advance to the end; `Leave` hands the seat to a bot.

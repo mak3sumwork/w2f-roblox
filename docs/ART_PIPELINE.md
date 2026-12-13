@@ -83,7 +83,8 @@ VFX sells the ability more than the animation does. A simple swing plus good par
 
 1. Every spell gets 3 parts: cast effect on the caster, travel effect (if it flies), impact effect on the target.
 2. Give each trait or element one color set (e.g. ice = white and light blue) so spells read instantly.
-3. Store each spell's VFX as a model in `src/Assets/Vfx/<Spell>.rbxm` (Rojo puts it in ReplicatedStorage). Clone it, play it, destroy it after.
+3. The shared set is code: `src/Client/Combat/Vfx.luau` (built 2026-12-13, Roblox's own particle textures, nothing uploaded). A spell that needs its
+   own effect gets a model in `src/Assets/Vfx/<Spell>.rbxm` (Rojo puts it in ReplicatedStorage). Clone it, play it, destroy it after.
 4. Use `ParticleEmitter:Emit(n)` for one-shot bursts instead of leaving emitters on.
 5. VFX run on the client only. They come from the combat log (see below); they never decide anything.
 6. Keep particle counts low: about 20 units on screen, several casting at once, on a phone.
@@ -130,6 +131,8 @@ rules are data in the engine (`tools/data_src/champions.json`, ROSTER_V2), and i
 
 - [x] R4: real 3D board and a readable replay, with grey placeholder units (built 2026-12-13, user playtest open)
 - [x] R5: every first-batch ability works in the engine (still placeholders) (2026-12-13)
+- [x] R6: code side ready for art (2026-12-13): art slot per unit (`Client/Look.luau` `UNITS` -> `Assets/Units/<Model>`, placeholder fallback),
+      idle / walk / attack / cast hooks, cast moment lands on the cast tick, shared VFX set in trait colours. Untested with a real rig yet.
 - [ ] R6: Alesk end to end: design sheet, Meshy model, rig, presets, cast animation, VFX and sound, all wired through the replayer
 - [ ] R6: write down every problem from Alesk and fix this process
 - [ ] R6: roll out to the first 14 units, then splash art for them
@@ -187,6 +190,8 @@ Rules: see docs/design/ROSTER_V2.md (<Unit name>). Lore: 2-3 lines (you).
 ```
 
 Prompt for Claude Code: "Read docs/units/alesk.md and do everything under Code status that isn't checked. Don't change fields marked (you)."
+Claude Code copies the IDs into `src/Client/Look.luau` (`UNITS.<Name>`: model, yaw, idle, walk, attack, cast, castMoment, sounds); that table is
+what the game reads, the unit file is where you write.
 
 ## Later
 

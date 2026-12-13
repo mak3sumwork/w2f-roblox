@@ -113,6 +113,10 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * VFX per ability type (ParticleEmitters, Beams, Trails) driven by the log; SFX (the existing CC0 set in `../w2f/server/docs/sfx/` is reusable).
 * UI pass: TFT-readable shop cards, trait panel with breakpoints, item combine preview, round/stage banner, end screen with placement.
 * **Exit:** a stranger can learn to play from the screen alone in one match.
+* **Progress (2026-12-13):** DONE without art: shared VFX set (`Client/Combat/Vfx`) in trait colours, art slot + animation hooks per unit
+  (placeholder fallback), UI pass (shop cards, trait rows with breakpoints, info panel with the design docs' texts, item combine preview,
+  coach hint, round banners, end screen). OPEN: Alesk pilot (needs the user's art), sounds (upload under the user's account), phone-size check,
+  the user's playtest (R4 billboards too), roll-out to the other 13.
 
 ## R7 — All champions, abilities and items (the full W2F game)
 * Add champions in batches of ~8 (each batch: convert, port any missing primitive, test, balance sim). Cost 4–5 units, more traits.

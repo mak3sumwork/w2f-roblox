@@ -104,3 +104,10 @@ session would otherwise have to re-think.
 * 2026-12-13 — Cyla's rockets replace the bullet from attack 19 (16 at 3 stars) on; each rocket picks a random targetable enemy and rolls its own crit.
 * 2026-12-13 — Asset owner (user): every uploaded asset (animations, sounds, meshes, images) goes under the user's PERSONAL Roblox account, not a group.
   Known cost: moving the game to a group later means re-uploading every animation (an animation only plays in a game with the same owner).
+* 2026-12-13 — R6: the shared VFX set is Luau code (`Client/Combat/Vfx.luau`) using Roblox's built-in `rbxasset://textures/particles/*` textures,
+  not .rbxm files: it is text (diffable, reviewable), needs no upload and no owner. A unit gets its own `src/Assets/Vfx/<Spell>.rbxm` only when
+  the shared set cannot sell its spell (ART_PIPELINE rule 7).
+* 2026-12-13 — R6: spell effects take the caster's FIRST trait colour (`Look.TRAIT_COLOR`), so a cast reads by who threw it. Monsters are neutral.
+* 2026-12-13 — R6: player-facing rules texts come word for word from ROSTER_V2.md / ITEMS.md (`convert_data` -> `Generated/Texts`), never written
+  again in code; a built entry without its text stops the converter. Numbers that differ between a text and the data are reported to the user, not fixed silently.
+* 2026-12-13 — R6: the HUD coach hint (`Shared/Protocol/Coach`) is pure and tested, and reads only the client's own state view (same for every player).

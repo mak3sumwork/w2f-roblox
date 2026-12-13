@@ -1,15 +1,17 @@
 # NEXTUP — read this first, then continue
 
-Rewritten at the end of every R-session. Last updated: **end of R5 (2026-12-13)**. Next session: **R6 — look, sound, feel**.
+Rewritten at the end of every R-session. Last updated: **R6 part 1 (2026-12-13)**. Next session: **R6 part 2 — art, sounds, playtest**.
 Order (user, 2026-12-12): R4 board & replay -> R5 abilities (14) -> **R6 look, sound, feel** -> R7 all champions (full W2F) -> R8 gods/augments ->
 R9 mobile + faster (6 players) -> R10 multiplayer -> R11 story mode -> R12 launch (phase table at the top of `docs/ROADMAP.md`).
 
 ## Start of session (do this in order)
-1. Read `CLAUDE.md` (rules, **MCP safety**, Locked Mechanics), this file, `docs/ROADMAP.md` (R6), `docs/ART_PIPELINE.md` (the user's pipeline, all of it),
-   `docs/ARCHITECTURE.md` ("Combat log -> visuals").
+1. Read `CLAUDE.md` (rules, **MCP safety**, Locked Mechanics: "R6 look" and "Texts"), this file, `docs/ROADMAP.md` (R6 progress),
+   `docs/ART_PIPELINE.md`, `docs/units/alesk.md`.
 2. `export PATH="$HOME/.rokit/bin:$PATH"` and run `./check.sh`. It must say `ALL CLEAN` before you touch anything.
-3. **R4 is still open:** ask the user how their playtest went (unit billboards, drag-and-drop, a fight; see "R4 open items"). Fix what they report, then mark
-   R4 DONE in `docs/ROADMAP.md` and `CLAUDE.md` Status.
+3. **Ask the user** (all three were open at the end of R6 part 1):
+   * the playtest (checklist below): R4 billboards + the R6 HUD + the new effects. Fix what they report; then mark R4 DONE (ROADMAP + CLAUDE.md Status).
+   * what art is ready for Alesk (`docs/units/alesk.md`), and whether Claude may upload sounds to their account (step 4).
+   * the 3 number mismatches below (doc text vs engine data).
 4. Studio: Roblox Studio MCP on `W2F.rbxl`; `rojo serve` in the background, then Connect in the Rojo widget (`PluginGuiService["Rojo 7.7.1"]`,
    Enabled = true; plugin_gui_id `edit_user_RojoManagedPlugin.rbxm_Rojo 7.7.1`, the Connect button is at about (121, 114)). Blender MCP: the user opens
    Blender and clicks "Connect to MCP server" (check with get_addon_status).
@@ -18,30 +20,46 @@ R9 mobile + faster (6 players) -> R10 multiplayer -> R11 story mode -> R12 launc
 ## Multiplayer rules stay in force until R10 (user)
 All game state on the server; the client only sends requests and shows what it receives; every command validated; no shortcut that only works for 1 player.
 
-## R4 open items (the user's playtest)
-* MCP screenshots do NOT draw BillboardGuis: unit name / stars / items / HP + mana bars and every popup (damage, spell names, "DOWN...", "ROCKETS!",
-  steals) are unverified by Claude. The user checks them in Play.
-* While the Mac's screen is locked, Studio renders the 3D view black in MCP screenshots (seen 2026-12-13): test logic with execute_luau instead.
+## Decided this session
+* **Asset owner = the user's PERSONAL Roblox account** (DECISIONS 2026-12-13). The game must stay owned by that account too.
+* Shared VFX is Luau code (`Client/Combat/Vfx`), built-in textures, no uploads. Spell colour = caster's first trait (`Client/Look`).
+* Player-facing texts are the design docs' own words (`Data.texts` via `convert_data`); never retype them in code.
 
-## State after R5
-* All 14 champions have their spells and passives (docs/PORTING.md "R5 primitives"). 200 bot matches: 0 errors, mean PvP fight 22.5 s, 18.9% overtime,
-  top champion Ravik 61.5% top 4. Weak in bot games: Rot 17.5%, Bit 18.4%, Mira 24.5% top 4 (few boards; recheck in R7).
-* The replayer (`Client/Combat/Replayer`) plays every event type; tested by forcing 6 full logs through it, live and late, from both sides.
+## State after R6 part 1 (commits 01d3780..HEAD)
+* R5 committed (it was uncommitted at the start of the session).
+* VFX: bolts + trails, impact bursts, cast channel (glow + swirl + light), spell bursts + beams + rings, heal sparkles, shield pops, death smoke.
+  A forced 14-champion, 663-event log played through it in Studio with no errors. **Not seen by Claude**: the 3D view was black in every MCP
+  screenshot this session (Mac screen locked), so how the effects LOOK is unverified.
+* Art slot: `Look.UNITS.<Name> = { model = "Alesk", yaw, idle, walk, attack, cast, castMoment, castSound, impactSound, attackSound }`, model from
+  `ReplicatedStorage.Assets.Units` (= `src/Assets/Units/*.rbxm`). `UnitModel` strips any Humanoid, anchors the root (loose parts only with Motor6Ds),
+  scales to the placeholder's height, puts the feet on the ground. **Untested with a real rig.** Sound fields exist but nothing plays them yet.
+* HUD (seen in screenshots, works): shop cards, hover/tap info with ability + passive texts, trait rows (tap = trait text), coach line, red Board
+  count, banners, end screen (standings), item combine preview (not seen: no items in the test).
 
-## R6 plan (ROADMAP R6 + ART_PIPELINE "Order of work")
-The user makes the art (Midjourney, Meshy, Animation Editor, ElevenLabs); Claude wires it in. Ask the user what they have ready before starting.
-1. **Before the first unit (user decisions, ART_PIPELINE "Before the first unit"):** the ONE asset owner (a Roblox group), licences checked. Do not upload
-   anything until the owner is decided.
-2. **Alesk pilot end to end:** source `.glb` in `assets/units/alesk/`, cleaned in Blender if needed (Blender MCP), imported into Studio, Humanoid removed,
-   AnimationController + Animator, anchored, saved as `src/Assets/Units/Alesk.rbxm`. Unit spec file `docs/units/alesk.md` (look only). The replayer picks the
-   model by champion (fall back to the placeholder), plays idle / walk / attack / cast with `Animator:LoadAnimation`, the cast moment on the SpellCast tick.
-3. **Shared VFX set** (`src/Assets/Vfx/*.rbxm`): projectile + trail, area ring + burst, beam, shield bubble, heal sparkle, hit flash, death fade; recoloured per
-   trait / element. Replace the Neon placeholder parts in the Replayer one by one.
-4. **SFX:** generic hits / casts from `../w2f/server/docs/sfx/*.wav` (CC0, upload under the one owner) or the Creator Store; PlaybackSpeed 0.9-1.1.
-5. **UI pass:** TFT-readable shop cards, trait panel with breakpoints, item combine preview, round / stage banner, end screen with placement. Keep
-   tap-to-select + drag; test on a phone-sized viewport with the Device Simulator skill.
-6. Write down every problem from the Alesk pilot in ART_PIPELINE, then roll out to the other 13.
-* **R6 exit:** a stranger can learn to play from the screen alone in one match.
+## Playtest checklist for the user (Play in Studio, one match)
+1. Units: name, stars, HP (green yours / red theirs) and mana bars above each unit; item letters under them.
+2. Hover a shop card: the right panel shows the ability text. A card glows gold and says "2-star!" when you own 2 copies.
+3. Drag a unit to the board: hex lights green; Board count turns from red to white. Tap a trait on the right: its text shows.
+4. In a fight: coloured bolts with trails, sparks on hits, a glow + swirl before a spell, then a burst + beam on the targets, green motes on heals,
+   smoke when a unit dies. Damage numbers pop up. Overtime / Victory banners.
+5. Get an item (PvE loot), tap it: it shows its stats and what it makes with your other bag items. Tap a unit to give it.
+6. End of match: the end screen lists the placements.
+
+## Open questions for the user
+* ROSTER_V2 text vs engine data (3-star values): Bone Skull Bash 385 vs 380, Fern Verdant Bloom 385 vs 380, Nyx Nightfall shield 565 vs 560.
+  Nothing in DECISIONS explains it. The doc text is what players read now. Which number is right?
+
+## R6 part 2 plan
+1. Fix the playtest findings; R4 DONE.
+2. **Alesk pilot** when the art exists: source `.glb` in `assets/units/alesk/` (Blender MCP clean-up if needed), import, save
+   `src/Assets/Units/Alesk.rbxm` (see CLAUDE.md "MCP safety": the .rbxm must land in the repo; Lune's `@lune/roblox` can pull a model out of a
+   saved .rbxl into an .rbxm), fill `Look.UNITS.Alesk`, test idle / walk / attack / cast timing. Write every problem into ART_PIPELINE.
+   (Optional before the art: prove the path with a Rig Builder R15 rig + Roblox's own public animations.)
+3. **Sounds:** only after the user says yes to uploading: `../w2f/server/docs/sfx/*.wav` (CC0) -> upload under the user's account -> ids in
+   `Look` -> play in the replayer (cast / impact / attack hit, PlaybackSpeed 0.9-1.1; one SoundGroup, a cap on sounds at once). Check
+   get_best_practices: the Audio API (AudioPlayer / AudioEmitter) replaces `Sound`.
+4. Phone-size check with the Device Simulator skill (rbx-device-simulator-lua): the info panel text and shop cards at phone size.
+5. Roll out to the other 13 as art arrives. **R6 exit:** a stranger can learn to play from the screen alone in one match.
 
 ## Pitfalls we already hit (do not repeat)
 * A callback that uses a local defined by the same statement (`local arena = Arena.new(..., function() arena:X() end)`) sees `nil`: declare first.
@@ -58,6 +76,9 @@ The user makes the art (Midjourney, Meshy, Animation Editor, ElevenLabs); Claude
 * Studio MCP screenshots skip BillboardGuis: ask the user to look at anything drawn on a billboard.
 * Never change a list while a callback can reach it: a shield burst can break (and burst) another unit's shields, so expiry collects first, then bursts.
 * `tools/balance` takes ~2 minutes for 200 matches: run it in the foreground (a background `&` in a subshell died silently).
+* A `ScreenGui` made with `Instance.new` uses GLOBAL ZIndex: labels inside a ZIndex-30 frame need ZIndex 31+, else they draw under it.
+* In a test table literal, `{ field = nil }` does not override a default: set the field to nil after building the table.
+* Strict mode also rejects `for k, v in props or {}` and `for _ in if x then a else {}`: give the list a typed local first.
 
 ## End of the R6 session (do this last)
 * Update `CLAUDE.md` Status + Locked Mechanics, mark R6 DONE in `docs/ROADMAP.md`, add decisions to `docs/DECISIONS.md`, tick ART_PIPELINE's order of work,

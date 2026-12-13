@@ -2,6 +2,7 @@
 -- R7 primitives (the other 21 champions), one small hand-made fight each (never the production roster).
 local Ability = require("../src/Shared/Engine/Ability")
 local Check = require("./check")
+local Control = require("../src/Shared/Engine/Control")
 local CombatLog = require("../src/Shared/Engine/CombatLog")
 local CombatSimulator = require("../src/Shared/Engine/CombatSimulator")
 local Damage = require("../src/Shared/Engine/Damage")
@@ -517,16 +518,16 @@ local function batch2()
 	Check.equal(`{w.maxHp}/{w.hp}`, "1500/1500", "+50% max Health, Health too")
 	Damage.Deal(sim, sim.units[4], w, 100, "True", "Spell")
 	Check.equal(w.hp, 1420, "took 100, healed 20% of it")
-	Check.equal(Ability.Shrugs(sim, sim.units[4], sim.units[2], "Stun"), true, "an ally in the row shrugs off a stun")
-	Check.equal(Ability.Shrugs(sim, sim.units[4], sim.units[3], "Stun"), false, "...an ally in another row does not")
-	Check.equal(Ability.Shrugs(sim, sim.units[4], sim.units[2], "AttackSpeed"), false, "...buffs are no crowd control")
+	Check.equal(Control.Shrugs(sim, sim.units[4], sim.units[2], "Stun"), true, "an ally in the row shrugs off a stun")
+	Check.equal(Control.Shrugs(sim, sim.units[4], sim.units[3], "Stun"), false, "...an ally in another row does not")
+	Check.equal(Control.Shrugs(sim, sim.units[4], sim.units[2], "AttackSpeed"), false, "...buffs are no crowd control")
 	for _ = 1, 30 do
 		CombatSimulator.Step(sim)
 	end
 	Check.equal(w.maxHp, 1000, "the bonus ran out")
 	Check.equal(w.hp <= 1000, true, "...and Health fits again")
 	w.hp = 0
-	Check.equal(Ability.Shrugs(sim, sim.units[4], sim.units[2], "Stun"), false, "immunity ends with its source")
+	Check.equal(Control.Shrugs(sim, sim.units[4], sim.units[2], "Stun"), false, "immunity ends with its source")
 	log = run({ wall, sitter }, { at(25, 3, 0), at(90, 5, 0) }, { at(90, 3, 7) })
 	Check.truthy(Fixtures.find(log, "MaxHp"), "max Health changes are logged")
 
@@ -588,7 +589,7 @@ local function batch2()
 	sim = prepare({ channeler, sitter }, { at(28, 3, 0) }, { at(90, 3, 7) })
 	CombatSimulator.Step(sim)
 	Statuses.Apply(sim.units[1], "Stun", 0, 100, 2, "test")
-	Ability.Interrupt(sim, sim.units[1])
+	Control.Interrupt(sim, sim.units[1])
 	for _ = 1, 60 do
 		CombatSimulator.Step(sim)
 	end
@@ -893,7 +894,7 @@ local function batch3()
 	sim = prepare({ nova, sitter }, { at(46, 3, 0) }, { at(90, 3, 7) })
 	CombatSimulator.Step(sim)
 	Statuses.Apply(sim.units[1], "Stun", 0, 40, 2, "test")
-	Ability.Interrupt(sim, sim.units[1])
+	Control.Interrupt(sim, sim.units[1])
 	for _ = 1, 65 do
 		CombatSimulator.Step(sim)
 	end

@@ -15,6 +15,7 @@
 local Ability = require("./Ability")
 local CombatLog = require("./CombatLog")
 local Config = require("./CombatConfig")
+local Control = require("./Control")
 local Damage = require("./Damage")
 local Fixed = require("./Fixed")
 local Hex = require("./Hex")
@@ -410,10 +411,7 @@ local function resolveTraps(sim: Types.Sim)
 		if caught then
 			local source = sim.units[trap.source]
 			emit(sim, CombatLog.Area(sim.tick, trap.source, trap.x, trap.y, 0, "Trap"))
-			if not Ability.Shrugs(sim, source, caught, "Root") then
-				Statuses.Apply(caught, "Root", 0, sim.tick + trap.root, trap.source, `{trap.source}:trap`)
-				emitStatus(sim, source, caught, "Root", 0, trap.root)
-			end
+			Control.Apply(sim, source, caught, "Root", trap.root, `{trap.source}:trap`)
 			Damage.Deal(sim, if source.hp > 0 then source else nil, caught, trap.damage, trap.damageType, "Trap")
 		elseif sim.tick < trap.expires then
 			table.insert(kept, trap)
@@ -789,18 +787,15 @@ local function eject(sim: Types.Sim, u: Types.Unit)
 	emit(sim, CombatLog.Passive(sim.tick, u.id, "Wreck"))
 	for _, e in ipairs(sim.units) do
 		if e.side ~= u.side and Unit.InFight(e) and Hex.Distance(u.x, u.y, e.x, e.y) == 1 then
-			if not Ability.Shrugs(sim, u, e, nil) then
-				local away = Hex.Behind(u.x, u.y, e.x, e.y)
-				if Hex.InBounds(away.x, away.y) and sim.grid[key(away.x, away.y)] == nil then
-					sim.grid[key(e.x, e.y)] = nil
-					emit(sim, CombatLog.Dash(sim.tick, e.id, e.x, e.y, away.x, away.y, Config.DASH_TICKS))
-					e.x, e.y = away.x, away.y
-					sim.grid[key(e.x, e.y)] = e.id
-				end
-				Statuses.Apply(e, "Stun", 0, sim.tick + def.wreckStun, u.id, `{u.id}:wreck`)
-				emitStatus(sim, u, e, "Stun", 0, def.wreckStun)
-				Ability.Interrupt(sim, e)
+			local away = Hex.Behind(u.x, u.y, e.x, e.y)
+			local free = Hex.InBounds(away.x, away.y) and sim.grid[key(away.x, away.y)] == nil
+			if free and Control.Displace(sim, u, e) then
+				sim.grid[key(e.x, e.y)] = nil
+				emit(sim, CombatLog.Dash(sim.tick, e.id, e.x, e.y, away.x, away.y, Config.DASH_TICKS))
+				e.x, e.y = away.x, away.y
+				sim.grid[key(e.x, e.y)] = e.id
 			end
+			Control.Apply(sim, u, e, "Stun", def.wreckStun, `{u.id}:wreck`)
 		end
 	end
 end

@@ -405,6 +405,15 @@ export type Unit = {
 	outUntil: number?, -- out of the fight (banished, piloting) until this tick: no acting, no being hit, off the grid
 	back: Return?, -- what happens when it comes back
 	pilot: number?, -- the ally piloting it (out of the fight until it falls)
+	flags: { [string]: boolean }, -- once-per-fight things that already happened (ccBreak, dive, heartbreak, lastBeat)
+	stacks: { [string]: number }, -- stacking gains (unmovable, adjacentDeaths)
+	attacksTaken: number, -- basic attacks that targeted it (Mods parryEvery)
+	dodged: { [number]: boolean }, -- attackers whose first attack it already dodged (Mods dodgeFirst)
+	rescued: { [number]: boolean }, -- allies it already rescued (Mods rescueBelow)
+	marks: { [number]: number }, -- Void Marks on it, per wearer id (Mods markDetonate)
+	charges: number, -- charged attacks left after a cast (Mods chargedAttacks)
+	spellBonus: number, -- percent more damage on its next cast (Mods killSpellBonus)
+	surfaceAt: number?, -- diving (Mods diveBelow) until this tick
 }
 
 -- Coming back into the fight: a banish's damage and execute, or a pilot ejecting (wreck).

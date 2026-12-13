@@ -77,6 +77,15 @@ function Unit.new(id: number, side: Types.Side, def: Types.ChampionDef, star: nu
 		outUntil = nil,
 		back = nil,
 		pilot = nil,
+		flags = {},
+		stacks = {},
+		attacksTaken = 0,
+		dodged = {},
+		rescued = {},
+		marks = {},
+		charges = 0,
+		spellBonus = 0,
+		surfaceAt = nil,
 	}
 end
 

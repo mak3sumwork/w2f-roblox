@@ -5,6 +5,7 @@
 
 local CombatLog = require("./CombatLog")
 local Config = require("./CombatConfig")
+local Control = require("./Control")
 local Damage = require("./Damage")
 local Fixed = require("./Fixed")
 local Hex = require("./Hex")
@@ -277,40 +278,20 @@ handlers.Status = function(sim, caster, ability, effect, targets, cast)
 	local expires = if effect.attacks and duration == 0 then Config.HARD_LIMIT_TICK + 1 else sim.tick + duration
 	local amount = if effect.amount then amountOf(caster, effect.amount, cast) else 0
 	for _, t in targets do
-		if t.hp > 0 and not Ability.Shrugs(sim, caster, t, kind) then
-			local statusKey = `{caster.id}:{ability.name}:{kind}`
+		local statusKey = `{caster.id}:{ability.name}:{kind}`
+		if t.hp <= 0 then
+			continue
+		elseif Statuses.CROWD_CONTROL[kind] then
+			Control.Apply(sim, caster, t, kind, expires - sim.tick, statusKey)
+		else
 			if kind == "HealthPercent" then
 				Ability.GrowMaxHealth(sim, t, amount, expires, caster.id, statusKey)
 			else
 				Statuses.Apply(t, kind, amount, expires, caster.id, statusKey, effect.attacks)
 			end
 			table.insert(sim.events, CombatLog.Status(sim.tick, caster.id, t.id, kind, expires - sim.tick, amount))
-			if kind == "Stun" and t.side ~= caster.side then
-				Ability.Interrupt(sim, t)
-			end
 		end
 	end
-end
-
--- True while a CcImmune status on `u` comes from a source that still lives.
-function Ability.Immune(sim: Types.Sim, u: Types.Unit): boolean
-	for _, st in u.statuses do
-		if st.kind == "CcImmune" then
-			local source = sim.units[st.source]
-			if source and source.hp > 0 then
-				return true
-			end
-		end
-	end
-	return false
-end
-
--- An enemy's crowd control (`kind` nil = a displacement) does nothing to an immune unit.
-function Ability.Shrugs(sim: Types.Sim, source: Types.Unit, target: Types.Unit, kind: Types.StatusKind?): boolean
-	if source.side == target.side or (kind ~= nil and not Statuses.CROWD_CONTROL[kind]) then
-		return false
-	end
-	return Ability.Immune(sim, target)
 end
 
 -- +percent max Health (and Health) until `expires`; re-applying the same key replaces the old bonus. The expire phase
@@ -466,11 +447,10 @@ end
 -- The caster and its (first) target trade hexes.
 handlers.Swap = function(sim, caster, _ability, _effect, targets, _cast)
 	local t = targets[1]
-	if t == nil or caster.hp <= 0 or Ability.Shrugs(sim, caster, t, nil) then
+	if t == nil or caster.hp <= 0 or not Control.Displace(sim, caster, t) then
 		return
 	end
 	table.insert(sim.events, CombatLog.Swap(sim.tick, caster.id, caster.x, caster.y, t.id, t.x, t.y))
-	Ability.Interrupt(sim, t)
 	caster.x, caster.y, t.x, t.y = t.x, t.y, caster.x, caster.y
 	sim.grid[key(caster.x, caster.y)] = caster.id
 	sim.grid[key(t.x, t.y)] = t.id
@@ -629,7 +609,7 @@ handlers.Banish = function(sim, caster, _ability, effect, targets, cast)
 	local damage = scaled(caster, damageType, amountOf(caster, effect.amount, cast))
 	local below = if effect.executeBelow then Unit.Value(effect.executeBelow, caster.star) else 0
 	for _, t in targets do
-		if Unit.InFight(t) and not Ability.Shrugs(sim, caster, t, nil) then
+		if Unit.InFight(t) and not Control.Shrugs(sim, caster, t, nil) then
 			Ability.TakeOut(sim, t, sim.tick + durationOf(caster, effect), "Banish")
 			t.back = { source = caster.id, damage = damage, damageType = damageType, executeBelow = below }
 		end
@@ -700,23 +680,9 @@ handlers.Throw = function(sim, caster, ability, effect, targets, cast)
 			and Hex.Distance(centre.x, centre.y, e.x, e.y) <= radius
 		then
 			Damage.Deal(sim, caster, e, damage, damageType, "Spell")
-			if e.hp > 0 and not Ability.Shrugs(sim, caster, e, "Stun") then
-				Statuses.Apply(e, "Stun", 0, sim.tick + duration, caster.id, `{caster.id}:{ability.name}:Stun`)
-				table.insert(sim.events, CombatLog.Status(sim.tick, caster.id, e.id, "Stun", duration, 0))
-				Ability.Interrupt(sim, e)
-			end
+			Control.Apply(sim, caster, e, "Stun", duration, `{caster.id}:{ability.name}:Stun`, true)
 		end
 	end
-end
-
--- A stun or a displacement broke `u`'s channel: the cast ends now and its waves are dropped.
-function Ability.Interrupt(sim: Types.Sim, u: Types.Unit)
-	local ability = u.ability
-	if ability == nil or not ability.channel or not ability.interruptible or sim.tick > u.castUntil then
-		return
-	end
-	u.castUntil = sim.tick - 1
-	table.insert(sim.events, CombatLog.Passive(sim.tick, u.id, "Interrupted"))
 end
 
 -- The caster listens for the next enemy cast (Ability.Cast hears it); `fallback` runs if none comes in time.
@@ -744,7 +710,6 @@ handlers.Delayed = function(sim, caster, ability, effect, targets, cast)
 		else targets[1]
 	local zone: Types.Zone = { x = centre.x, y = centre.y, radius = radius }
 	local at = sim.tick + (effect.delay or 0)
-	local channel: boolean = ability.channel == true and not cast.copy
 	table.insert(sim.events, CombatLog.Zone(sim.tick, caster.id, zone.x, zone.y, radius, at))
 	table.insert(sim.pending, {
 		at = at,
@@ -755,7 +720,7 @@ handlers.Delayed = function(sim, caster, ability, effect, targets, cast)
 		wave = 1,
 		bonus = {},
 		cast = caster.casts,
-		channel = channel,
+		channel = ability.channel == true and not cast.copy,
 		zone = zone,
 	})
 end

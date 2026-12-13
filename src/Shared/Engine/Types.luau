@@ -32,6 +32,8 @@ export type TargetKind =
 	| "StrongestEnemies" -- the `count` enemies with the highest cost x star (ties: more Health, then lowest id)
 	| "Previous" -- the units the previous effect of this cast picked (the living ones)
 	| "RowAllies" -- every living ally in the caster's row (not the caster)
+	| "ZoneEnemies" -- inside a Delayed effect: every targetable enemy within the zone's radius of its centre
+	| "ZoneAllies" -- inside a Delayed effect: every living ally within the zone's radius of its centre
 
 export type TargetSpec = { kind: TargetKind, count: number?, radius: number? }
 
@@ -52,6 +54,8 @@ export type EffectType =
 	| "Summon"
 	| "Banish"
 	| "Throw"
+	| "Echo"
+	| "Delayed"
 
 export type StatusKind =
 	"Stun"
@@ -112,6 +116,14 @@ export type StatusKind =
 --         nearest the caster, at the caster's star
 --   Banish: each target leaves the fight for `duration`; when it comes back it takes `amount` damageType damage from the
 --         caster and dies if that leaves it below executeBelow percent
+--   Damage: canCrit (each hit can crit at the caster's crit chance, Mods abilityCrit or not), allyStrike +
+--         allyStrikePercent (on every hit the caster's ally of that champion id, if it fights, blinks next to the target
+--         and strikes it for that percent of its AD)
+--   DoT: healthPercent (per second, of each target's max Health, instead of amount; not scaled by AP)
+--   Echo: for `duration` the caster listens: the next ability an enemy within `range` hexes casts is cast again by the
+--         caster at `strength` percent, for its side; if none comes, `fallback` (a list of effects) runs when it ends
+--   Delayed: a zone on the target area's centre (target radius); `delay` later its `effects` land, on ZoneEnemies /
+--         ZoneAllies of that zone (a channel's Delayed is dropped if the channel broke)
 --   Throw: the nearest ally with one of `traits` (else the caster) is hurled onto the target area's centre (landing on
 --         the free hex nearest it); enemies within the radius of the centre take `amount` damageType damage and are
 --         knocked up (stunned) for `duration`
@@ -154,7 +166,17 @@ export type Effect = {
 	summon: SummonDef?,
 	executeBelow: Value?,
 	traits: { string }?,
+	canCrit: boolean?,
+	allyStrike: number?,
+	allyStrikePercent: number?,
+	effects: { Effect }?,
+	fallback: { Effect }?,
+	strength: number?,
+	range: number?,
 }
+
+-- One phase of a cycling ability.
+export type Phase = { name: string, effects: { Effect } }
 
 -- A unit an ability raises (it fights for the fight only, no mana, no ability).
 export type SummonDef = {
@@ -178,6 +200,7 @@ export type Ability = {
 	recastOnKill: number?,
 	channel: boolean?,
 	interruptible: boolean?,
+	cycle: { Phase }?, -- each cast runs the next phase (then it loops); `effects` is unused then
 }
 
 -- A pilot (Hexa): at the start of the fight the ally behind climbs in (leaves the fight); the champion gains
@@ -434,6 +457,7 @@ export type Sim = {
 	pending: { Pending }, -- effects that land on a later tick (waves), in the order they were scheduled
 	defs: { [number]: ChampionDef }, -- every champion the fight may need (costs for StrongestEnemies)
 	traps: { Trap }, -- traps on the board, in the order they were laid
+	echoes: { Echo }, -- units listening for an enemy cast, in the order they started
 }
 
 export type Trap = {
@@ -458,6 +482,20 @@ export type Pending = {
 	wave: number,
 	bonus: { [number]: number },
 	cast: number, -- the caster's cast count when it was scheduled (a channel's waves stop if that cast was broken)
+	channel: boolean, -- part of a channel (a copied cast is not)
+	zone: Zone?, -- a Delayed effect: where it lands
+}
+
+export type Zone = { x: number, y: number, radius: number }
+
+-- A unit listening for an enemy cast (Echo).
+export type Echo = {
+	unit: Unit,
+	expires: number,
+	strength: number,
+	range: number,
+	fallback: { Effect },
+	ability: Ability,
 }
 
 return {}

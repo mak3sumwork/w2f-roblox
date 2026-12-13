@@ -710,7 +710,261 @@ local function batch2()
 	)
 end
 
+local function batch3()
+	-- A cycle: each cast runs the next phase, then it loops.
+	local seasons = caster(
+		40,
+		{
+			name = "Seasons",
+			trigger = "Mana",
+			castTicks = 15,
+			effects = {},
+			cycle = {
+				{
+					name = "One",
+					effects = { { type = "Shield", target = { kind = "Self" }, amount = 10, duration = 30 } },
+				},
+				{
+					name = "Two",
+					effects = {
+						{ type = "Damage", target = { kind = "LowestHpEnemy" }, damageType = "True", amount = 10 },
+					},
+				},
+			},
+		} :: any,
+		{ range = 9 }
+	)
+	local sim = prepare({ seasons, sitter }, { at(40, 3, 0) }, { at(90, 3, 7) })
+	local u = sim.units[1]
+	for _ = 1, 3 do
+		Ability.Cast(sim, u, u.ability :: Types.Ability, 0)
+	end
+	local names: { string } = {}
+	for _, e in eventsOf(sim.events, "SpellCast") do
+		table.insert(names, e.ability)
+	end
+	Check.equal(table.concat(names, ","), "Seasons: One,Seasons: Two,Seasons: One", "phases in order, then the loop")
+	Check.equal(sim.units[2].hp, 990, "the damage phase ran once")
+	Check.equal(Ability.CanCast(sim, u, u.ability :: Types.Ability), true, "the next phase (Two) has a target")
+
+	-- Echo: the next enemy cast in range is cast again by the listener, for its side, weaker.
+	local listener = caster(
+		41,
+		ability("Echo", {
+			{
+				type = "Echo",
+				target = { kind = "Self" },
+				duration = 60,
+				range = 4,
+				strength = 50,
+				fallback = { { type = "Heal", target = { kind = "Self" }, amount = 100 } },
+			},
+		}),
+		{ range = 9, attackSpeed = 10 }
+	)
+	local bolt = caster(
+		42,
+		ability("Bolt", {
+			{ type = "Damage", target = { kind = "CurrentTarget" }, damageType = "True", amount = 100 },
+		}),
+		{ range = 9, attackSpeed = 10 }
+	)
+	local log = run({ listener, bolt }, { at(41, 3, 2) }, { at(42, 3, 5) })
+	local echoed = Fixtures.find(log, "Passive", function(e)
+		return e.name == "Echo"
+	end)
+	Check.truthy(echoed, "the listener heard the enemy cast")
+	local copies = eventsOf(log.events, "Damage", function(e)
+		return e.cause == "Spell" and e.source == 1 and e.tick == 1
+	end)
+	Check.equal(#copies, 1, "...and cast it back")
+	if copies[1] then
+		Check.equal(copies[1].amount, 50, "...at 50%")
+		Check.equal(copies[1].target, 2, "...on its own target")
+	end
+	sim = prepare({ listener, sitter }, { at(41, 3, 0) }, { at(90, 3, 7) })
+	sim.units[1].hp = 500
+	for _ = 1, 61 do
+		CombatSimulator.Step(sim)
+	end
+	Check.equal(#sim.echoes, 0, "nobody cast: the echo ran out")
+	Check.truthy(
+		Fixtures.find({ events = sim.events } :: any, "Heal", function(e)
+			return e.target == 1 and e.amount == 100
+		end),
+		"...and the fallback healed"
+	)
+	sim = prepare({ listener, bolt }, { at(41, 0, 0) }, { at(42, 6, 7) })
+	CombatSimulator.Step(sim)
+	Check.equal(#sim.echoes, 1, "an enemy cast out of range is not heard")
+
+	-- An ability hit that can crit on its own; a partner that strikes along.
+	local critter = caster(
+		43,
+		ability("Slash", {
+			{
+				type = "Damage",
+				target = { kind = "CurrentTarget" },
+				damageType = "True",
+				amount = 100,
+				canCrit = true,
+				allyStrike = 44,
+				allyStrikePercent = 120,
+			},
+		})
+	)
+	local partner = Fixtures.champion(44, { ad = { 50, 50, 50 }, attackSpeed = 10, range = 9 })
+	sim = prepare({ critter, partner, sitter }, { at(43, 3, 3), at(44, 0, 0) }, { at(90, 3, 4) })
+	sim.units[1].critChance = 100
+	CombatSimulator.Step(sim)
+	local slash = eventsOf(sim.events, "Damage", function(e)
+		return e.cause == "Spell"
+	end)[1]
+	Check.equal(slash and slash.amount, 140, "the hit crit (140%) without abilityCrit")
+	local strike = eventsOf(sim.events, "Damage", function(e)
+		return e.cause == "AllyStrike"
+	end)[1]
+	Check.equal(strike and strike.amount, 60, "the partner struck for 120% of its 50 AD")
+	Check.equal(Hex.Distance(sim.units[2].x, sim.units[2].y, 3, 4), 1, "...after blinking next to the target")
+
+	-- Delayed: a zone that lands later; burn by % of max Health; shields for allies inside.
+	local sun = caster(
+		45,
+		ability("Sun", {
+			{
+				type = "Delayed",
+				target = { kind = "DensestEnemyArea", radius = 1 },
+				delay = 30,
+				effects = {
+					{ type = "Damage", target = { kind = "ZoneEnemies" }, damageType = "True", amount = 100 },
+					{
+						type = "DoT",
+						target = { kind = "ZoneEnemies" },
+						damageType = "True",
+						healthPercent = 10,
+						duration = 60,
+					},
+					{ type = "Shield", target = { kind = "ZoneAllies" }, amount = 50, duration = 30 },
+				},
+			},
+		}),
+		{ range = 9, attackSpeed = 10 }
+	)
+	sim = prepare({ sun, sitter }, { at(45, 3, 0), at(90, 3, 5) }, { at(90, 3, 6), at(90, 4, 6), at(90, 0, 7) })
+	CombatSimulator.Step(sim)
+	Check.truthy(Fixtures.find({ events = sim.events } :: any, "Zone"), "the zone is marked")
+	Check.equal(sim.units[3].hp >= 990, true, "nothing lands yet (only a sitter's 1-damage attack)")
+	for _ = 1, 30 do
+		CombatSimulator.Step(sim)
+	end
+	Check.equal(sim.units[3].hp <= 900 and sim.units[4].hp <= 900, true, "it landed on the enemies in the zone")
+	Check.equal(sim.units[5].hp >= 990, true, "...not on the one outside")
+	Check.equal(#sim.units[2].shields, 1, "the ally inside got the shield")
+	local burn = eventsOf(sim.events, "Dot")[1]
+	Check.equal(burn and burn.total, 200, "the burn is 10% of max Health per second for 2 s")
+
+	-- A channel's Delayed effect is dropped when the channel breaks.
+	local nova = caster(
+		46,
+		{
+			name = "Nova",
+			trigger = "Mana",
+			castTicks = 60,
+			channel = true,
+			interruptible = true,
+			effects = {
+				{
+					type = "Delayed",
+					target = { kind = "Self" },
+					delay = 60,
+					effects = {
+						{ type = "Damage", target = { kind = "AllEnemies" }, damageType = "True", amount = 500 },
+					},
+				},
+			},
+		} :: any,
+		{ range = 9, attackSpeed = 10 }
+	)
+	sim = prepare({ nova, sitter }, { at(46, 3, 0) }, { at(90, 3, 7) })
+	for _ = 1, 65 do
+		CombatSimulator.Step(sim)
+	end
+	Check.equal(sim.units[2].hp <= 500, true, "the channel finished: the nova landed")
+	sim = prepare({ nova, sitter }, { at(46, 3, 0) }, { at(90, 3, 7) })
+	CombatSimulator.Step(sim)
+	Statuses.Apply(sim.units[1], "Stun", 0, 40, 2, "test")
+	Ability.Interrupt(sim, sim.units[1])
+	for _ = 1, 65 do
+		CombatSimulator.Step(sim)
+	end
+	Check.equal(sim.units[2].hp > 900, true, "interrupted: no nova")
+
+	-- Rally mana bonus.
+	sim = prepare({ sitter }, { at(90, 0, 0), at(90, 1, 0) }, { at(90, 6, 7) })
+	local r = sim.units[1]
+	r.manaMax = 100
+	r.mana = 0
+	for _, unit in { sim.units[1], sim.units[2] } do
+		unit.mods.rallyStep = 25
+		unit.mods.rallyMax = 3
+		unit.mods.rallyMana = 20
+	end
+	r.mods.rallyManaBonus = 30
+	Damage.Deal(sim, sim.units[3], sim.units[2], 600, "True", "Spell")
+	CombatSimulator.Step(sim)
+	Check.equal(r.mana >= 50, true, "a rally gives the bonus mana on top")
+
+	-- Validation.
+	local function invalid(def: Types.ChampionDef): boolean
+		return #Validate.Champions(Fixtures.library({ def }), {}) > 0
+	end
+	Check.equal(
+		invalid(caster(
+			47,
+			ability("Bad", {
+				{ type = "Damage", target = { kind = "ZoneEnemies" }, damageType = "True", amount = 1 },
+			})
+		)),
+		true,
+		"zone kinds only inside a Delayed effect"
+	)
+	Check.equal(
+		invalid(caster(
+			48,
+			ability("Bad", {
+				{
+					type = "Echo",
+					target = { kind = "Self" },
+					duration = 30,
+					fallback = { { type = "Heal", target = { kind = "Self" }, amount = 1 } },
+				},
+			})
+		)),
+		true,
+		"an Echo needs a range and a strength"
+	)
+	Check.equal(
+		invalid(caster(
+			49,
+			ability("Bad", {
+				{
+					type = "DoT",
+					target = { kind = "CurrentTarget" },
+					damageType = "True",
+					amount = 1,
+					healthPercent = 1,
+					duration = 30,
+				},
+			})
+		)),
+		true,
+		"a DoT takes amount OR healthPercent"
+	)
+	Check.equal(invalid(seasons), false, "a cycle validates")
+end
+
 return function()
 	batch1()
 	batch2()
+	batch3()
 end

@@ -241,6 +241,11 @@ function CombatLog.MaxHp(tick: number, unit: number, maxHp: number, hp: number):
 	return { t = "MaxHp", tick = tick, unit = unit, maxHp = maxHp, hp = hp }
 end
 
+-- Presentation only: `unit` marked a zone around (x, y) that lands at tick `lands` (a Delayed effect).
+function CombatLog.Zone(tick: number, unit: number, x: number, y: number, radius: number, lands: number): Types.Event
+	return { t = "Zone", tick = tick, unit = unit, x = x, y = y, radius = radius, lands = lands }
+end
+
 function CombatLog.Overtime(tick: number): Types.Event
 	return { t = "Overtime", tick = tick }
 end

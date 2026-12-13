@@ -35,6 +35,12 @@ return {
 		"Hexa",
 		"Les",
 		"Nihila",
+		-- R7 batch 3
+		"Myna",
+		"Sola",
+		"Sylva",
+		"Aureon",
+		"Vega",
 	},
 	traits = { "Helios", "Bastion", "Bruiser", "Duelist", "Assassin", "Marksman", "Sorcerer", "Mystic" },
 }

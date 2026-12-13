@@ -78,6 +78,7 @@ Mods.KEYS = {
 	splashDamage = "max", -- ...for this percent of its Attack Damage (physical)
 	omnivamp = "sum", -- heals this percent of all damage it deals (after mitigation)
 	damageAmp = "sum", -- percent more damage dealt
+	rallyManaBonus = "sum", -- its team rallies: this much more mana (on top of rallyMana)
 }
 
 function Mods.new(): Mods

@@ -30,7 +30,8 @@ local CHAMPION_FIELDS = {
 	"passive",
 	"pilot",
 }
-local ABILITY_FIELDS = { "name", "trigger", "castTicks", "effects", "recastOnKill", "channel", "interruptible" }
+local ABILITY_FIELDS =
+	{ "name", "trigger", "castTicks", "effects", "recastOnKill", "channel", "interruptible", "cycle" }
 local EFFECT_FIELDS = {
 	"type",
 	"target",
@@ -70,6 +71,13 @@ local EFFECT_FIELDS = {
 	"summon",
 	"executeBelow",
 	"traits",
+	"canCrit",
+	"allyStrike",
+	"allyStrikePercent",
+	"effects",
+	"fallback",
+	"strength",
+	"range",
 }
 local TARGET_FIELDS = { "kind", "count", "radius" }
 
@@ -79,7 +87,7 @@ local ONLY_FOR: { [string]: { [string]: boolean } } = {
 	waves = { Damage = true },
 	waveInterval = { Damage = true },
 	waveBonus = { Damage = true },
-	healthPercent = { Shield = true, Heal = true },
+	healthPercent = { Shield = true, Heal = true, DoT = true },
 	burstDamage = { Shield = true },
 	burstRadius = { Shield = true },
 	burstType = { Shield = true },
@@ -95,11 +103,18 @@ local ONLY_FOR: { [string]: { [string]: boolean } } = {
 	penalty = { Duel = true },
 	winHealPercent = { Duel = true },
 	winAttackDamage = { Duel = true },
-	delay = { Trap = true },
+	delay = { Trap = true, Delayed = true },
 	linger = { Trap = true },
 	growHealth = { Execute = true },
 	falloff = { Damage = true },
 	healPercent = { DoT = true },
+	canCrit = { Damage = true },
+	allyStrike = { Damage = true },
+	allyStrikePercent = { Damage = true },
+	effects = { Delayed = true },
+	fallback = { Echo = true },
+	strength = { Echo = true },
+	range = { Echo = true },
 	convertPercent = { DoT = true },
 	counts = { Summon = true },
 	summon = { Summon = true },
@@ -125,6 +140,10 @@ local POSITIVE = {
 	"growHealth",
 	"falloff",
 	"healPercent",
+	"allyStrike",
+	"allyStrikePercent",
+	"strength",
+	"range",
 }
 local TRAIT_FIELDS = { "name", "kind", "breakpoints", "members", "tiers" }
 local SUMMON_FIELDS = { "name", "hp", "ad", "armor", "mr", "attackSpeed", "range" }
@@ -204,7 +223,10 @@ local function checkStarList(v: any, path: string, errors: { string })
 	end
 end
 
-local function checkEffect(e: any, path: string, errors: { string })
+local checkEffects: (list: any, path: string, errors: { string }, inDelayed: boolean) -> ()
+
+-- `inDelayed`: inside a Delayed effect (the only place the zone kinds mean something).
+local function checkEffect(e: any, path: string, errors: { string }, inDelayed: boolean)
 	if type(e) ~= "table" then
 		table.insert(errors, `{path}: must be a table`)
 		return
@@ -222,6 +244,9 @@ local function checkEffect(e: any, path: string, errors: { string })
 	else
 		checkFields(target, TARGET_FIELDS, `{path}.target`, errors)
 		local kind = target.kind
+		if Targeting.ZONE[kind] and not inDelayed then
+			table.insert(errors, `{path}.target.kind: '{kind}' only works inside a Delayed effect`)
+		end
 		local needsCount = Targeting.KINDS[kind]
 		if needsCount == nil then
 			table.insert(errors, `{path}.target.kind: unknown target kind '{tostring(kind)}'`)
@@ -251,7 +276,21 @@ local function checkEffect(e: any, path: string, errors: { string })
 			table.insert(errors, `{path}.{field}: must be a positive integer`)
 		end
 	end
-	for _, field in { "onKill", "jumps" } do
+	if t == "Delayed" then
+		if e.delay == nil then
+			table.insert(errors, `{path}.delay: a Delayed effect needs a delay`)
+		end
+		checkEffects(e.effects, `{path}.effects`, errors, true)
+	elseif t == "Echo" then
+		checkEffects(e.fallback, `{path}.fallback`, errors, false)
+		if e.range == nil or e.strength == nil then
+			table.insert(errors, `{path}: an Echo needs a range and a strength`)
+		end
+	end
+	if e.allyStrike ~= nil and e.allyStrikePercent == nil then
+		table.insert(errors, `{path}.allyStrikePercent: an ally strike needs its percent`)
+	end
+	for _, field in { "onKill", "jumps", "canCrit" } do
 		if e[field] ~= nil and e[field] ~= true then
 			table.insert(errors, `{path}.{field}: must be true when present`)
 		end
@@ -309,7 +348,14 @@ local function checkEffect(e: any, path: string, errors: { string })
 		if DAMAGE_TYPES[e.damageType] == nil then
 			table.insert(errors, `{path}.damageType: must be Physical, Magic or True`)
 		end
-		checkValue(e.amount, `{path}.amount`, true, errors)
+		if t == "DoT" and e.healthPercent ~= nil then
+			if e.amount ~= nil then
+				table.insert(errors, `{path}: a DoT takes amount OR healthPercent`)
+			end
+			checkValue(e.healthPercent, `{path}.healthPercent`, true, errors)
+		else
+			checkValue(e.amount, `{path}.amount`, true, errors)
+		end
 		if e.waves ~= nil then
 			if not isInt(e.waves) or e.waves < 2 then
 				table.insert(errors, `{path}.waves: must be an integer of 2 or more`)
@@ -387,6 +433,7 @@ local function checkEffect(e: any, path: string, errors: { string })
 		or t == "Trap"
 		or t == "Banish"
 		or t == "Throw"
+		or t == "Echo"
 		or (t == "Status" and (e.attacks == nil or e.duration ~= nil))
 	then
 		checkValue(e.duration, `{path}.duration`, true, errors)
@@ -427,16 +474,39 @@ local function checkAbility(a: any, path: string, errors: { string })
 	if a.recastOnKill ~= nil and (not isInt(a.recastOnKill) or a.recastOnKill < 1) then
 		table.insert(errors, `{path}.recastOnKill: must be an integer of 1 or more`)
 	end
-	if type(a.effects) ~= "table" or #a.effects == 0 then
-		table.insert(errors, `{path}.effects: needs at least one effect`)
+	if a.cycle ~= nil then
+		if type(a.cycle) ~= "table" or #a.cycle < 2 then
+			table.insert(errors, `{path}.cycle: a cycle needs at least two phases`)
+			return
+		end
+		if type(a.effects) == "table" and #a.effects > 0 then
+			table.insert(errors, `{path}.effects: a cycling ability keeps its effects in its phases`)
+		end
+		for i, phase in ipairs(a.cycle) do
+			local at = `{path}.cycle[{i}]`
+			checkFields(phase, { "name", "effects" }, at, errors)
+			if type(phase.name) ~= "string" or phase.name == "" then
+				table.insert(errors, `{at}.name: missing`)
+			end
+			checkEffects(phase.effects, `{at}.effects`, errors, false)
+		end
 		return
 	end
-	for i, e in ipairs(a.effects) do
-		checkEffect(e, `{path}.effects[{i}]`, errors)
+	checkEffects(a.effects, `{path}.effects`, errors, false)
+end
+
+-- A list of effects: at least one, each valid, and the first cannot use Previous.
+checkEffects = function(list: any, path: string, errors: { string }, inDelayed: boolean)
+	if type(list) ~= "table" or #list == 0 then
+		table.insert(errors, `{path}: needs at least one effect`)
+		return
 	end
-	local first = a.effects[1]
+	for i, e in ipairs(list) do
+		checkEffect(e, `{path}[{i}]`, errors, inDelayed)
+	end
+	local first = list[1]
 	if type(first) == "table" and type(first.target) == "table" and first.target.kind == "Previous" then
-		table.insert(errors, `{path}.effects[1].target.kind: the first effect has no previous effect`)
+		table.insert(errors, `{path}[1].target.kind: the first effect has no previous effect`)
 	end
 end
 

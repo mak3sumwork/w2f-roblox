@@ -89,9 +89,22 @@ return {
 		[403] = {
 			ability = "Drains his target for 480/720/1440 magic damage over 2 s, healing himself for 100% of it. If the target dies during the drain, it rises on YOUR side as a Thrall with 40/50/70% of its max Health for the rest of the fight (basic attacks only, no ability).",
 		},
+		[404] = {
+			ability = "Listens for 5 s: the next ability cast by an enemy within 4 hexes is copied, and Myna casts it at 80% power from her own position, for her team. If no enemy casts, she heals the 2 allies with the lowest Health for 250/375/750 when the 5 s end.",
+		},
+		[405] = {
+			ability = "Dashes to the enemy with the lowest Health and slashes 4 times over 1 s for 110/165/330 physical damage each (can crit). Blade Brothers: if Lunis is fighting, he blinks in on every slash and strikes the same enemy for 120% of his Attack Damage.",
+		},
+		[406] = {
+			ability = "Each cast is the next season, in order, then it loops. SPRING: heals every ally for 12/15/20% of their max Health. SUMMER: 5 arrows at random enemies for 120/180/360 physical damage each (can crit). AUTUMN: every enemy loses 30% Armor and Magic Resist for 5 s. WINTER: freezes (stuns) the 3 nearest enemies for 1.5/1.75/2.5 s and deals 150/225/450 magic damage to them.",
+		},
 		[407] = {
 			ability = "Fires 12 shots over 1.5 s. Each shot picks the enemy with the lowest Health AT THAT MOMENT and deals 45/68/135 physical damage, ignoring 40% Armor.",
 			passive = "Every 3rd attack also hits the enemy nearest his target for 60% of his Attack Damage.",
+		},
+		[501] = {
+			ability = "Raises a sun above the largest group of enemies; 1.5 s later it falls: 380/570/2280 magic damage to enemies within 2 hexes, a burn of 3% of their max Health per second for 5 s, and a 280/420/1680 shield for 4 s on every ally standing inside.",
+			passive = "Each Helios Rally gives Aureon 30 Mana.",
 		},
 		[502] = {
 			ability = "Gains a 400/600/2400 shield (+10% of his max Health) for 4 s and channels for 4 s: every second a laser hits his target for 250/375/1500 physical damage and the enemies up to 3 hexes behind it for 30% of that, while 4 missiles a second hit random enemies for 15/23/90 each.",
@@ -102,6 +115,9 @@ return {
 		},
 		[504] = {
 			ability = "Banishes the 2 strongest enemies (highest cost x star) for 3/4/8 s: they leave the fight completely (cannot act, cannot be hit). When they come back they take 450/675/2700 magic damage, and any left below 20/25/100% Health is executed.",
+		},
+		[505] = {
+			ability = "Channels for 4 s: every 0.5 s a star hits a random enemy for 120/180/720 magic damage (8 stars). If the channel finishes, a supernova hits EVERY enemy for 400/600/2400 magic damage. A stun, knock-up, root-pull or displacement on Vega breaks the channel (no supernova).",
 		},
 	},
 	items = {

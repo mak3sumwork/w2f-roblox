@@ -143,3 +143,10 @@ The other 21 champions, in three batches. Each primitive once in the engine, tes
 | Channels: waves stop when the caster dies / leaves; interruptible ones also on an enemy stun or swap | `Ability.Channelling`, `Ability.Interrupt` | ability `channel`, `interruptible` |
 | Damage falloff after the first target; PierceLine reach | `Ability.hit`, `Targeting` | Damage `falloff`, PierceLine `radius` |
 | Damage amp, omnivamp | `Damage.Deal` | mods `damageAmp`, `omnivamp` |
+| Ability cycle (each cast the next phase, then it loops; SpellCast name "Ability: Phase") | `Ability.Phase` | ability `cycle` (list of `name` + `effects`) |
+| Copy an enemy cast (Echo), with a fallback if none comes | `sim.echoes`, heard at the end of `Ability.Cast`, run out in `ResolvePending` | effect `Echo`: `duration`, `range`, `strength`, `fallback` |
+| Ability hit that crits on its own | `Ability.hit` | Damage `canCrit` |
+| Partner strike (Blade Brothers) | `Ability.hit` -> `allyStrike` | Damage `allyStrike` (champion id), `allyStrikePercent` |
+| Delayed zone (lands later on the zone fixed at cast; a channel's is dropped if the channel broke) | `sim.pending` with `zone` (logs `Zone`) | effect `Delayed`: `delay`, `effects`; targets `ZoneEnemies` / `ZoneAllies` |
+| Burn by % of max Health per second | `Ability` DoT | DoT `healthPercent` |
+| Extra mana on a team rally | `rally` | passive `rallyManaBonus` |

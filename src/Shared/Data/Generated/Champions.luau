@@ -1553,6 +1553,245 @@ return {
 				"Sorcerer",
 			},
 		},
+		[404] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						duration = 150,
+						fallback = {
+							{
+								amount = {
+									250,
+									375,
+									750,
+								},
+								target = {
+									count = 2,
+									kind = "LowestHpAllies",
+								},
+								type = "Heal",
+							},
+						},
+						range = 4,
+						strength = 80,
+						target = {
+							kind = "Self",
+						},
+						type = "Echo",
+					},
+				},
+				name = "Lunar Echo",
+				trigger = "Mana",
+			},
+			ad = {
+				47,
+				71,
+				106,
+			},
+			armor = 40,
+			attackSpeed = 70,
+			cost = 4,
+			hp = {
+				830,
+				1490,
+				2690,
+			},
+			id = 404,
+			mana = {
+				max = 80,
+				start = 30,
+			},
+			mr = 40,
+			name = "Myna",
+			range = 4,
+			role = "Support",
+			traits = {
+				"Mystic",
+			},
+		},
+		[405] = {
+			ability = {
+				castTicks = 30,
+				effects = {
+					{
+						target = {
+							kind = "LowestHpEnemy",
+						},
+						type = "Blink",
+					},
+					{
+						allyStrike = 202,
+						allyStrikePercent = 120,
+						amount = {
+							110,
+							165,
+							330,
+						},
+						canCrit = true,
+						damageType = "Physical",
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "Damage",
+						waveInterval = 8,
+						waves = 4,
+					},
+				},
+				name = "Waning Moon Waltz",
+				trigger = "Mana",
+			},
+			ad = {
+				81,
+				122,
+				182,
+			},
+			armor = 45,
+			attackSpeed = 90,
+			cost = 4,
+			hp = {
+				830,
+				1490,
+				2690,
+			},
+			id = 405,
+			mana = {
+				max = 50,
+				start = 0,
+			},
+			mr = 45,
+			name = "Sola",
+			range = 1,
+			role = "Assassin",
+			traits = {
+				"Assassin",
+				"Duelist",
+			},
+		},
+		[406] = {
+			ability = {
+				castTicks = 15,
+				cycle = {
+					{
+						effects = {
+							{
+								healthPercent = {
+									12,
+									15,
+									20,
+								},
+								target = {
+									kind = "AllAllies",
+								},
+								type = "Heal",
+							},
+						},
+						name = "Spring",
+					},
+					{
+						effects = {
+							{
+								amount = {
+									120,
+									180,
+									360,
+								},
+								canCrit = true,
+								damageType = "Physical",
+								target = {
+									kind = "RandomEnemy",
+								},
+								type = "Damage",
+								waveInterval = 3,
+								waves = 5,
+							},
+						},
+						name = "Summer",
+					},
+					{
+						effects = {
+							{
+								amount = -30,
+								duration = 150,
+								status = "ArmorPercent",
+								target = {
+									kind = "AllEnemies",
+								},
+								type = "Status",
+							},
+							{
+								amount = -30,
+								duration = 150,
+								status = "MagicResistPercent",
+								target = {
+									kind = "Previous",
+								},
+								type = "Status",
+							},
+						},
+						name = "Autumn",
+					},
+					{
+						effects = {
+							{
+								duration = {
+									45,
+									53,
+									75,
+								},
+								status = "Stun",
+								target = {
+									count = 3,
+									kind = "NearestEnemies",
+								},
+								type = "Status",
+							},
+							{
+								amount = {
+									150,
+									225,
+									450,
+								},
+								damageType = "Magic",
+								target = {
+									kind = "Previous",
+								},
+								type = "Damage",
+							},
+						},
+						name = "Winter",
+					},
+				},
+				effects = {},
+				name = "Turn of Seasons",
+				trigger = "Mana",
+			},
+			ad = {
+				74,
+				111,
+				167,
+			},
+			armor = 35,
+			attackSpeed = 80,
+			cost = 4,
+			hp = {
+				750,
+				1350,
+				2430,
+			},
+			id = 406,
+			mana = {
+				max = 60,
+				start = 0,
+			},
+			mr = 35,
+			name = "Sylva",
+			range = 4,
+			role = "Marksman",
+			traits = {
+				"Marksman",
+			},
+		},
 		[407] = {
 			ability = {
 				castTicks = 45,
@@ -1604,6 +1843,88 @@ return {
 			role = "Marksman",
 			traits = {
 				"Marksman",
+			},
+		},
+		[501] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						delay = 45,
+						effects = {
+							{
+								amount = {
+									380,
+									570,
+									2280,
+								},
+								damageType = "Magic",
+								target = {
+									kind = "ZoneEnemies",
+								},
+								type = "Damage",
+							},
+							{
+								damageType = "Magic",
+								duration = 150,
+								healthPercent = 3,
+								target = {
+									kind = "ZoneEnemies",
+								},
+								type = "DoT",
+								visual = "Burn",
+							},
+							{
+								amount = {
+									280,
+									420,
+									1680,
+								},
+								duration = 120,
+								target = {
+									kind = "ZoneAllies",
+								},
+								type = "Shield",
+							},
+						},
+						target = {
+							kind = "DensestEnemyArea",
+							radius = 2,
+						},
+						type = "Delayed",
+					},
+				},
+				name = "Solar Judgment",
+				trigger = "Mana",
+			},
+			ad = {
+				60,
+				90,
+				135,
+			},
+			armor = 40,
+			attackSpeed = 75,
+			cost = 5,
+			hp = {
+				880,
+				1580,
+				2850,
+			},
+			id = 501,
+			mana = {
+				max = 100,
+				start = 20,
+			},
+			mr = 40,
+			name = "Aureon",
+			passive = {
+				rallyManaBonus = 30,
+			},
+			range = 4,
+			role = "Caster",
+			traits = {
+				"Helios",
+				"Sorcerer",
 			},
 		},
 		[502] = {
@@ -1931,6 +2252,77 @@ return {
 				"Assassin",
 			},
 		},
+		[505] = {
+			ability = {
+				castTicks = 120,
+				channel = true,
+				effects = {
+					{
+						amount = {
+							120,
+							180,
+							720,
+						},
+						damageType = "Magic",
+						target = {
+							kind = "RandomEnemy",
+						},
+						type = "Damage",
+						waveInterval = 15,
+						waves = 8,
+					},
+					{
+						delay = 120,
+						effects = {
+							{
+								amount = {
+									400,
+									600,
+									2400,
+								},
+								damageType = "Magic",
+								target = {
+									kind = "AllEnemies",
+								},
+								type = "Damage",
+							},
+						},
+						target = {
+							kind = "Self",
+						},
+						type = "Delayed",
+					},
+				},
+				interruptible = true,
+				name = "Starfall Channel",
+				trigger = "Mana",
+			},
+			ad = {
+				60,
+				90,
+				135,
+			},
+			armor = 40,
+			attackSpeed = 75,
+			cost = 5,
+			hp = {
+				880,
+				1580,
+				2850,
+			},
+			id = 505,
+			mana = {
+				max = 100,
+				start = 20,
+			},
+			mr = 40,
+			name = "Vega",
+			range = 4,
+			role = "Caster",
+			traits = {
+				"Sorcerer",
+			},
+		},
 	},
 	ids = {
 		101,
@@ -1959,9 +2351,14 @@ return {
 		401,
 		402,
 		403,
+		404,
+		405,
+		406,
 		407,
+		501,
 		502,
 		503,
 		504,
+		505,
 	},
 }

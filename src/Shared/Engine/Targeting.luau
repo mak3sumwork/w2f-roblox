@@ -31,7 +31,12 @@ Targeting.KINDS = {
 	StrongestEnemies = true,
 	Previous = false,
 	RowAllies = false,
+	ZoneEnemies = false,
+	ZoneAllies = false,
 }
+
+-- Kinds that only mean something inside a Delayed effect (Ability.Targets resolves them against its zone).
+Targeting.ZONE = { ZoneEnemies = true, ZoneAllies = true }
 
 -- Kinds built around the caster's current target: casting them needs that target in attack range.
 Targeting.ANCHORED =
@@ -340,8 +345,8 @@ function Targeting.Select(sim: Types.Sim, caster: Types.Unit, spec: Types.Target
 			end
 		end
 		return out
-	elseif kind == "Previous" then
-		error("Targeting.Select: 'Previous' is resolved by the cast, not here")
+	elseif kind == "Previous" or Targeting.ZONE[kind] then
+		error(`Targeting.Select: '{kind}' is resolved by the cast, not here`)
 	end
 	error(`Targeting.Select: unknown target kind '{kind}'`)
 end

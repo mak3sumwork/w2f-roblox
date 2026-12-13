@@ -1586,6 +1586,250 @@
       "unsupported": []
     },
     {
+      "id": 404,
+      "name": "Myna",
+      "cost": 4,
+      "role": "Support",
+      "traits": [
+        "Najmi",
+        "Selini",
+        "Mystic"
+      ],
+      "hp": [
+        830,
+        1490,
+        2690
+      ],
+      "ad": [
+        47,
+        71,
+        106
+      ],
+      "armor": 40,
+      "mr": 40,
+      "attackSpeed": 70,
+      "range": 4,
+      "mana": {
+        "start": 30,
+        "max": 80
+      },
+      "ability": {
+        "name": "Lunar Echo",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Echo",
+            "target": {
+              "kind": "Self"
+            },
+            "duration": 5,
+            "range": 4,
+            "strength": 80,
+            "fallback": [
+              {
+                "type": "Heal",
+                "target": {
+                  "kind": "LowestHpAllies",
+                  "count": 2
+                },
+                "amount": [
+                  250,
+                  375,
+                  750
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
+      "id": 405,
+      "name": "Sola",
+      "cost": 4,
+      "role": "Assassin",
+      "traits": [
+        "Selini",
+        "Assassin",
+        "Duelist",
+        "Blade Brothers"
+      ],
+      "hp": [
+        830,
+        1490,
+        2690
+      ],
+      "ad": [
+        81,
+        122,
+        182
+      ],
+      "armor": 45,
+      "mr": 45,
+      "attackSpeed": 90,
+      "range": 1,
+      "mana": {
+        "start": 0,
+        "max": 50
+      },
+      "ability": {
+        "name": "Waning Moon Waltz",
+        "trigger": "Mana",
+        "cast": 1,
+        "effects": [
+          {
+            "type": "Blink",
+            "target": {
+              "kind": "LowestHpEnemy"
+            }
+          },
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "damageType": "Physical",
+            "amount": [
+              110,
+              165,
+              330
+            ],
+            "waves": 4,
+            "waveInterval": 0.25,
+            "canCrit": true,
+            "allyStrike": 202,
+            "allyStrikePercent": 120
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
+      "id": 406,
+      "name": "Sylva",
+      "cost": 4,
+      "role": "Marksman",
+      "traits": [
+        "Nature",
+        "Marksman"
+      ],
+      "hp": [
+        750,
+        1350,
+        2430
+      ],
+      "ad": [
+        74,
+        111,
+        167
+      ],
+      "armor": 35,
+      "mr": 35,
+      "attackSpeed": 80,
+      "range": 4,
+      "mana": {
+        "start": 0,
+        "max": 60
+      },
+      "ability": {
+        "name": "Turn of Seasons",
+        "trigger": "Mana",
+        "cycle": [
+          {
+            "name": "Spring",
+            "effects": [
+              {
+                "type": "Heal",
+                "target": {
+                  "kind": "AllAllies"
+                },
+                "healthPercent": [
+                  12,
+                  15,
+                  20
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Summer",
+            "effects": [
+              {
+                "type": "Damage",
+                "target": {
+                  "kind": "RandomEnemy"
+                },
+                "damageType": "Physical",
+                "amount": [
+                  120,
+                  180,
+                  360
+                ],
+                "waves": 5,
+                "waveInterval": 0.1,
+                "canCrit": true
+              }
+            ]
+          },
+          {
+            "name": "Autumn",
+            "effects": [
+              {
+                "type": "Status",
+                "target": {
+                  "kind": "AllEnemies"
+                },
+                "status": "ArmorPercent",
+                "amount": -30,
+                "duration": 5
+              },
+              {
+                "type": "Status",
+                "target": {
+                  "kind": "Previous"
+                },
+                "status": "MagicResistPercent",
+                "amount": -30,
+                "duration": 5
+              }
+            ]
+          },
+          {
+            "name": "Winter",
+            "effects": [
+              {
+                "type": "Status",
+                "target": {
+                  "kind": "NearestEnemies",
+                  "count": 3
+                },
+                "status": "Stun",
+                "duration": [
+                  1.5,
+                  1.75,
+                  2.5
+                ]
+              },
+              {
+                "type": "Damage",
+                "target": {
+                  "kind": "Previous"
+                },
+                "damageType": "Magic",
+                "amount": [
+                  150,
+                  225,
+                  450
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
       "id": 407,
       "name": "Vector",
       "cost": 4,
@@ -1637,6 +1881,88 @@
       "passive": {
         "splashEvery": 3,
         "splashDamage": 60
+      },
+      "unsupported": []
+    },
+    {
+      "id": 501,
+      "name": "Aureon",
+      "cost": 5,
+      "role": "Caster",
+      "traits": [
+        "Helios",
+        "Sorcerer"
+      ],
+      "hp": [
+        880,
+        1580,
+        2850
+      ],
+      "ad": [
+        60,
+        90,
+        135
+      ],
+      "armor": 40,
+      "mr": 40,
+      "attackSpeed": 75,
+      "range": 4,
+      "mana": {
+        "start": 20,
+        "max": 100
+      },
+      "ability": {
+        "name": "Solar Judgment",
+        "trigger": "Mana",
+        "effects": [
+          {
+            "type": "Delayed",
+            "target": {
+              "kind": "DensestEnemyArea",
+              "radius": 2
+            },
+            "delay": 1.5,
+            "effects": [
+              {
+                "type": "Damage",
+                "target": {
+                  "kind": "ZoneEnemies"
+                },
+                "damageType": "Magic",
+                "amount": [
+                  380,
+                  570,
+                  2280
+                ]
+              },
+              {
+                "type": "DoT",
+                "target": {
+                  "kind": "ZoneEnemies"
+                },
+                "damageType": "Magic",
+                "healthPercent": 3,
+                "duration": 5,
+                "visual": "Burn"
+              },
+              {
+                "type": "Shield",
+                "target": {
+                  "kind": "ZoneAllies"
+                },
+                "amount": [
+                  280,
+                  420,
+                  1680
+                ],
+                "duration": 4
+              }
+            ]
+          }
+        ]
+      },
+      "passive": {
+        "rallyManaBonus": 30
       },
       "unsupported": []
     },
@@ -1964,6 +2290,79 @@
               20,
               25,
               100
+            ]
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
+      "id": 505,
+      "name": "Vega",
+      "cost": 5,
+      "role": "Caster",
+      "traits": [
+        "Najmi",
+        "Sorcerer"
+      ],
+      "hp": [
+        880,
+        1580,
+        2850
+      ],
+      "ad": [
+        60,
+        90,
+        135
+      ],
+      "armor": 40,
+      "mr": 40,
+      "attackSpeed": 75,
+      "range": 4,
+      "mana": {
+        "start": 20,
+        "max": 100
+      },
+      "ability": {
+        "name": "Starfall Channel",
+        "trigger": "Mana",
+        "cast": 4,
+        "channel": true,
+        "interruptible": true,
+        "effects": [
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "RandomEnemy"
+            },
+            "damageType": "Magic",
+            "amount": [
+              120,
+              180,
+              720
+            ],
+            "waves": 8,
+            "waveInterval": 0.5
+          },
+          {
+            "type": "Delayed",
+            "target": {
+              "kind": "Self"
+            },
+            "delay": 4,
+            "effects": [
+              {
+                "type": "Damage",
+                "target": {
+                  "kind": "AllEnemies"
+                },
+                "damageType": "Magic",
+                "amount": [
+                  400,
+                  600,
+                  2400
+                ]
+              }
             ]
           }
         ]

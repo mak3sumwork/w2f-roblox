@@ -671,7 +671,7 @@ local function rally(sim: Types.Sim, side: Types.Side)
 			if heal > 0 then
 				Damage.Heal(sim, u, u, Fixed.PercentOf(u.maxHp, heal))
 			end
-			Damage.GainMana(sim, u, Mods.Get(u.mods, "rallyMana"))
+			Damage.GainMana(sim, u, Mods.Get(u.mods, "rallyMana") + Mods.Get(u.mods, "rallyManaBonus"))
 			local recast = Mods.Get(u.mods, "rallyRecast")
 			local ability = u.ability
 			if recast > 0 and ability and Ability.CanCast(sim, u, ability) then
@@ -1011,6 +1011,7 @@ function CombatSimulator.Prepare(setup: Types.Setup): Prepared
 		pending = {},
 		defs = setup.champions,
 		traps = {},
+		echoes = {},
 	}
 	local refs, items = buildUnits(setup, sim)
 	local traits = prepare(setup, sim, items)

@@ -16,8 +16,9 @@ local Unit = require("./Unit")
 
 local Ability = {}
 
--- One cast in progress: what it may scale by, whether it has killed an enemy yet, and who the last effect picked.
-type Cast = { strength: number, killed: boolean, previous: { Types.Unit } }
+-- One cast in progress: what it may scale by, whether it has killed an enemy yet, who the last effect picked, and
+-- (inside a Delayed effect) the zone it landed on.
+type Cast = { strength: number, killed: boolean, previous: { Types.Unit }, zone: Types.Zone?, copy: boolean }
 
 type Handler = (
 	sim: Types.Sim,
@@ -80,6 +81,49 @@ end
 
 local handlers: { [string]: Handler } = {}
 
+-- The free neighbour of `t` nearest `u` (ties: neighbour order), or nil; `u`'s own hex counts as free.
+local function besideTarget(sim: Types.Sim, u: Types.Unit, t: Types.Unit): Hex.Pos?
+	local best: Hex.Pos? = nil
+	local bestDist = math.huge
+	for _, n in Hex.Neighbors(t.x, t.y) do
+		local at = sim.grid[key(n.x, n.y)]
+		if at == nil or at == u.id then
+			local d = Hex.Distance(u.x, u.y, n.x, n.y)
+			if d < bestDist then
+				best = n
+				bestDist = d
+			end
+		end
+	end
+	return best
+end
+
+-- The caster's partner (the ally of champion `allyStrike`, lowest id, in the fight) blinks next to the target and
+-- strikes it for allyStrikePercent of its AD (physical).
+local function allyStrike(sim: Types.Sim, caster: Types.Unit, effect: Types.Effect, t: Types.Unit)
+	if t.hp <= 0 then
+		return
+	end
+	for _, ally in ipairs(sim.units) do
+		if
+			ally ~= caster
+			and ally.side == caster.side
+			and ally.champion == effect.allyStrike
+			and Unit.InFight(ally)
+		then
+			if Hex.Distance(ally.x, ally.y, t.x, t.y) > 1 then
+				local spot = besideTarget(sim, ally, t)
+				if spot then
+					jump(sim, ally, spot.x, spot.y)
+				end
+			end
+			local amount = Fixed.PercentOf(Unit.AttackDamage(ally), effect.allyStrikePercent or 100)
+			Damage.Deal(sim, ally, t, amount, "Physical", "AllyStrike")
+			return
+		end
+	end
+end
+
 -- Ability hits crit only for casters with Mods abilityCrit (rolled per target from the "combat" stream). `growth` makes
 -- each target after the first take that percent more than the one before. `waves` repeats the effect on later ticks.
 local function hit(
@@ -94,12 +138,15 @@ local function hit(
 )
 	local damageType: Types.DamageType = effect.damageType or "Physical"
 	local amount = scaled(caster, damageType, amountOf(caster, effect.amount, cast))
-	local canCrit = Mods.Has(caster.mods, "abilityCrit")
+	local canCrit = effect.canCrit == true or Mods.Has(caster.mods, "abilityCrit")
 	for i, t in targets do
 		local this = Fixed.PercentOf(amount, 100 + (bonus[t.id] or 0))
 		local crit = canCrit and t.hp > 0 and sim.rng:Chance(caster.critChance)
 		local dealt = if crit then Unit.CritAmount(caster, this) else this
 		Damage.Deal(sim, caster, t, dealt, damageType, "Spell", crit, effect.armorPen)
+		if effect.allyStrike then
+			allyStrike(sim, caster, effect, t)
+		end
 		if effect.growth then
 			amount = Fixed.PercentOf(amount, 100 + effect.growth)
 		end
@@ -118,7 +165,7 @@ end
 
 local function wave(sim: Types.Sim, p: Types.Pending)
 	local caster, effect = p.caster, p.effect
-	if p.ability.channel and not Ability.Channelling(sim, caster, p.cast) then
+	if p.channel and not Ability.Channelling(sim, caster, p.cast) then
 		return
 	end
 	local targets = Targeting.Select(sim, caster, effect.target)
@@ -133,14 +180,21 @@ local function wave(sim: Types.Sim, p: Types.Pending)
 				CombatLog.Area(sim.tick, caster.id, at.x, at.y, effect.target.radius or 0, p.ability.name)
 			)
 		end
-		hit(sim, caster, effect, targets, { strength = p.strength, killed = false, previous = {} }, p.bonus)
+		hit(
+			sim,
+			caster,
+			effect,
+			targets,
+			{ strength = p.strength, killed = false, previous = {}, copy = false },
+			p.bonus
+		)
 	end
 	if p.wave < (effect.waves or 1) then
 		local nextBonus: { [number]: number } = {}
 		for _, t in targets do
 			nextBonus[t.id] = (p.bonus[t.id] or 0) + (effect.waveBonus or 0)
 		end
-		table.insert(sim.pending, {
+		local following: Types.Pending = {
 			at = sim.tick + (effect.waveInterval or 1),
 			caster = caster,
 			ability = p.ability,
@@ -149,12 +203,15 @@ local function wave(sim: Types.Sim, p: Types.Pending)
 			wave = p.wave + 1,
 			bonus = nextBonus,
 			cast = p.cast,
-		})
+			channel = p.channel,
+		}
+		table.insert(sim.pending, following)
 	end
 end
 
 handlers.Damage = function(sim, caster, ability, effect, targets, cast)
 	if (effect.waves or 1) > 1 then
+		local channel: boolean = ability.channel == true and not cast.copy
 		wave(sim, {
 			at = sim.tick,
 			caster = caster,
@@ -164,6 +221,7 @@ handlers.Damage = function(sim, caster, ability, effect, targets, cast)
 			wave = 1,
 			bonus = {},
 			cast = caster.casts,
+			channel = channel,
 		})
 	else
 		hit(sim, caster, effect, targets, cast, {})
@@ -334,8 +392,12 @@ end
 
 handlers.DoT = function(sim, caster, ability, effect, targets, cast)
 	local damageType: Types.DamageType = effect.damageType or "Magic"
-	local total = scaled(caster, damageType, amountOf(caster, effect.amount, cast))
+	local total = if effect.amount then scaled(caster, damageType, amountOf(caster, effect.amount, cast)) else 0
+	local seconds = durationOf(caster, effect) // Config.DOT_INTERVAL
 	for _, t in targets do
+		if effect.healthPercent then
+			total = Fixed.PercentOf(t.maxHp, amountOf(caster, effect.healthPercent, cast) * seconds)
+		end
 		if t.hp > 0 then
 			Ability.StartDot(
 				sim,
@@ -372,17 +434,7 @@ handlers.Blink = function(sim, caster, _ability, _effect, targets, _cast)
 	if Hex.Distance(caster.x, caster.y, t.x, t.y) == 1 then
 		return
 	end
-	local best: Hex.Pos? = nil
-	local bestDist = math.huge
-	for _, n in Hex.Neighbors(t.x, t.y) do
-		if sim.grid[key(n.x, n.y)] == nil then
-			local d = Hex.Distance(caster.x, caster.y, n.x, n.y)
-			if d < bestDist then
-				best = n
-				bestDist = d
-			end
-		end
-	end
+	local best = besideTarget(sim, caster, t)
 	if best then
 		jump(sim, caster, best.x, best.y)
 	end
@@ -667,6 +719,47 @@ function Ability.Interrupt(sim: Types.Sim, u: Types.Unit)
 	table.insert(sim.events, CombatLog.Passive(sim.tick, u.id, "Interrupted"))
 end
 
+-- The caster listens for the next enemy cast (Ability.Cast hears it); `fallback` runs if none comes in time.
+handlers.Echo = function(sim, caster, ability, effect, _targets, _cast)
+	local duration = durationOf(caster, effect)
+	table.insert(sim.echoes, {
+		unit = caster,
+		expires = sim.tick + duration,
+		strength = effect.strength or 100,
+		range = effect.range or 1,
+		fallback = effect.fallback or {},
+		ability = ability,
+	})
+	table.insert(sim.events, CombatLog.Passive(sim.tick, caster.id, "Listening"))
+end
+
+-- A zone on the target area's centre; its effects land `delay` later (Ability.ResolvePending).
+handlers.Delayed = function(sim, caster, ability, effect, targets, cast)
+	if #targets == 0 then
+		return
+	end
+	local radius = effect.target.radius or 0
+	local centre = if effect.target.kind == "DensestEnemyArea"
+		then Targeting.DensestCentre(sim, caster, radius) or targets[1]
+		else targets[1]
+	local zone: Types.Zone = { x = centre.x, y = centre.y, radius = radius }
+	local at = sim.tick + (effect.delay or 0)
+	local channel: boolean = ability.channel == true and not cast.copy
+	table.insert(sim.events, CombatLog.Zone(sim.tick, caster.id, zone.x, zone.y, radius, at))
+	table.insert(sim.pending, {
+		at = at,
+		caster = caster,
+		ability = ability,
+		effect = effect,
+		strength = cast.strength,
+		wave = 1,
+		bonus = {},
+		cast = caster.casts,
+		channel = channel,
+		zone = zone,
+	})
+end
+
 Ability.EFFECT_TYPES = {
 	Damage = true,
 	Shield = true,
@@ -684,6 +777,8 @@ Ability.EFFECT_TYPES = {
 	Summon = true,
 	Banish = true,
 	Throw = true,
+	Echo = true,
+	Delayed = true,
 }
 
 Ability.STEAL_STATS = STEAL_FIELDS
@@ -693,9 +788,25 @@ function Ability.Targets(
 	sim: Types.Sim,
 	caster: Types.Unit,
 	spec: Types.TargetSpec,
-	previous: { Types.Unit }
+	previous: { Types.Unit },
+	zone: Types.Zone?
 ): { Types.Unit }
-	if spec.kind ~= "Previous" then
+	if spec.kind == "ZoneEnemies" or spec.kind == "ZoneAllies" then
+		local out: { Types.Unit } = {}
+		if zone == nil then
+			return out
+		end
+		local enemies = spec.kind == "ZoneEnemies"
+		for _, u in ipairs(sim.units) do
+			local fits = if enemies
+				then u.side ~= caster.side and Targeting.CanBeTargeted(u)
+				else u.side == caster.side and Unit.InFight(u)
+			if fits and Hex.Distance(zone.x, zone.y, u.x, u.y) <= zone.radius then
+				table.insert(out, u)
+			end
+		end
+		return out
+	elseif spec.kind ~= "Previous" then
 		return Targeting.Select(sim, caster, spec)
 	end
 	local out: { Types.Unit } = {}
@@ -707,10 +818,20 @@ function Ability.Targets(
 	return out
 end
 
--- Can the caster cast right now? Needs a living target for the first effect; kinds built on the current target
--- (Targeting.ANCHORED) need it within attack range.
-function Ability.CanCast(sim: Types.Sim, caster: Types.Unit, ability: Types.Ability): boolean
-	local first = ability.effects[1]
+-- The name and effects of cast number `castNumber`: a cycling ability runs its phases in order (then loops).
+function Ability.Phase(ability: Types.Ability, castNumber: number): (string, { Types.Effect })
+	local cycle = ability.cycle
+	if cycle and #cycle > 0 then
+		local phase = cycle[(castNumber - 1) % #cycle + 1]
+		return `{ability.name}: {phase.name}`, phase.effects
+	end
+	return ability.name, ability.effects
+end
+
+-- Can the caster cast its next cast right now? Needs a living target for the first effect; kinds built on the current
+-- target (Targeting.ANCHORED) need it within attack range.
+local function canRun(sim: Types.Sim, caster: Types.Unit, effects: { Types.Effect }): boolean
+	local first = effects[1]
 	local targets = Targeting.Select(sim, caster, first.target)
 	if #targets == 0 then
 		return false
@@ -720,6 +841,11 @@ function Ability.CanCast(sim: Types.Sim, caster: Types.Unit, ability: Types.Abil
 		return t ~= nil and Hex.Distance(caster.x, caster.y, t.x, t.y) <= caster.range
 	end
 	return true
+end
+
+function Ability.CanCast(sim: Types.Sim, caster: Types.Unit, ability: Types.Ability): boolean
+	local _, effects = Ability.Phase(ability, caster.casts + 1)
+	return canRun(sim, caster, effects)
 end
 
 local function livingEnemies(sim: Types.Sim, caster: Types.Unit): { Types.Unit }
@@ -732,38 +858,93 @@ local function livingEnemies(sim: Types.Sim, caster: Types.Unit): { Types.Unit }
 	return out
 end
 
--- Runs the ability: logs a SpellCast, then every effect in order (an `onKill` effect only after an earlier effect of
--- this cast killed an enemy). With recastOnKill a cast that kills casts again at once (windup 0), up to that many times.
--- `windup` is presentation only: the ticks of wind-up a viewer animates before the spell lands.
-function Ability.Cast(sim: Types.Sim, caster: Types.Unit, ability: Types.Ability, windup: number, strength: number?)
+-- Runs effects in order (an `onKill` effect only after an earlier one killed an enemy). Returns whether one killed.
+local function runEffects(
+	sim: Types.Sim,
+	caster: Types.Unit,
+	ability: Types.Ability,
+	effects: { Types.Effect },
+	cast: Cast
+): boolean
+	local before = livingEnemies(sim, caster)
+	for _, effect in effects do
+		if not effect.onKill or cast.killed then
+			local targets = Ability.Targets(sim, caster, effect.target, cast.previous, cast.zone)
+			cast.previous = targets
+			handlers[effect.type](sim, caster, ability, effect, targets, cast)
+			for _, e in before do
+				if e.hp <= 0 then
+					cast.killed = true
+				end
+			end
+		end
+	end
+	return cast.killed
+end
+
+export type Copy = { name: string, effects: { Types.Effect } }
+
+-- Listening enemies (Echo) within range of the caster hear the cast and cast it again, for their own side, at their
+-- strength (each echo once, in the order they started). A copy is never heard again.
+local function echo(sim: Types.Sim, caster: Types.Unit, ability: Types.Ability, heard: Copy)
+	if #sim.echoes == 0 then
+		return
+	end
+	local kept: { Types.Echo } = {}
+	local fired: { Types.Echo } = {}
+	for _, e in sim.echoes do
+		local u = e.unit
+		if
+			u.side ~= caster.side
+			and Unit.InFight(u)
+			and sim.tick < e.expires
+			and Hex.Distance(u.x, u.y, caster.x, caster.y) <= e.range
+		then
+			table.insert(fired, e)
+		else
+			table.insert(kept, e)
+		end
+	end
+	sim.echoes = kept
+	for _, e in fired do
+		table.insert(sim.events, CombatLog.Passive(sim.tick, e.unit.id, "Echo"))
+		if canRun(sim, e.unit, heard.effects) then
+			Ability.Cast(sim, e.unit, ability, 0, e.strength, heard)
+		end
+	end
+end
+
+-- Runs the ability: logs a SpellCast, then every effect of this cast's phase in order. With recastOnKill a cast that
+-- kills casts again at once (windup 0), up to that many times. `windup` is presentation only: the ticks of wind-up a
+-- viewer animates before the spell lands. `copy` (an Echo) casts those effects instead and is never heard again.
+function Ability.Cast(
+	sim: Types.Sim,
+	caster: Types.Unit,
+	ability: Types.Ability,
+	windup: number,
+	strength: number?,
+	copy: Copy?
+)
 	local recasts = 0
 	local thisWindup = windup
 	while true do
-		local firstTargets = Targeting.Select(sim, caster, ability.effects[1].target)
+		caster.casts += 1
+		local name, effects = Ability.Phase(ability, caster.casts)
+		if copy then
+			name, effects = copy.name, copy.effects
+		end
+		local firstTargets = Targeting.Select(sim, caster, effects[1].target)
 		local ids: { number } = {}
 		for _, t in firstTargets do
 			table.insert(ids, t.id)
 		end
-		table.insert(
-			sim.events,
-			CombatLog.SpellCast(sim.tick, caster.id, ability.name, ids, ability.castTicks, thisWindup)
-		)
-		caster.casts += 1
-		local cast: Cast = { strength = strength or 100, killed = false, previous = {} }
-		local before = livingEnemies(sim, caster)
-		for _, effect in ability.effects do
-			if not effect.onKill or cast.killed then
-				local targets = Ability.Targets(sim, caster, effect.target, cast.previous)
-				cast.previous = targets
-				handlers[effect.type](sim, caster, ability, effect, targets, cast)
-				for _, e in before do
-					if e.hp <= 0 then
-						cast.killed = true
-					end
-				end
-			end
+		table.insert(sim.events, CombatLog.SpellCast(sim.tick, caster.id, name, ids, ability.castTicks, thisWindup))
+		local cast: Cast = { strength = strength or 100, killed = false, previous = {}, copy = copy ~= nil }
+		local killed = runEffects(sim, caster, ability, effects, cast)
+		if copy == nil then
+			echo(sim, caster, ability, { name = name, effects = effects })
 		end
-		if not cast.killed or recasts >= (ability.recastOnKill or 0) or not Ability.CanCast(sim, caster, ability) then
+		if not killed or recasts >= (ability.recastOnKill or 0) or not canRun(sim, caster, effects) then
 			return
 		end
 		recasts += 1
@@ -771,20 +952,60 @@ function Ability.Cast(sim: Types.Sim, caster: Types.Unit, ability: Types.Ability
 	end
 end
 
--- Waves whose tick has come, in the order they were scheduled.
-function Ability.ResolvePending(sim: Types.Sim)
-	if #sim.pending == 0 then
+-- A Delayed effect lands: its effects on its zone (dropped if it belonged to a channel that broke).
+local function land(sim: Types.Sim, p: Types.Pending)
+	if p.channel and not Ability.Channelling(sim, p.caster, p.cast) then
 		return
 	end
-	local due: { Types.Pending } = {}
-	local later: { Types.Pending } = {}
-	for _, p in sim.pending do
-		table.insert(if p.at <= sim.tick then due else later, p)
+	local zone = p.zone :: Types.Zone
+	table.insert(sim.events, CombatLog.Area(sim.tick, p.caster.id, zone.x, zone.y, zone.radius, p.ability.name))
+	local cast: Cast = { strength = p.strength, killed = false, previous = {}, zone = zone, copy = not p.channel }
+	runEffects(sim, p.caster, p.ability, p.effect.effects or {}, cast)
+end
+
+-- Echoes that ran out without hearing a cast: their fallback runs (if the listener still fights).
+local function echoesRunOut(sim: Types.Sim)
+	if #sim.echoes == 0 then
+		return
 	end
-	sim.pending = later
-	for _, p in due do
-		wave(sim, p)
+	local kept: { Types.Echo } = {}
+	local done: { Types.Echo } = {}
+	for _, e in sim.echoes do
+		table.insert(if sim.tick >= e.expires then done else kept, e)
 	end
+	sim.echoes = kept
+	for _, e in done do
+		if Unit.InFight(e.unit) and #e.fallback > 0 then
+			table.insert(sim.events, CombatLog.Passive(sim.tick, e.unit.id, "Echo faded"))
+			runEffects(
+				sim,
+				e.unit,
+				e.ability,
+				e.fallback,
+				{ strength = 100, killed = false, previous = {}, copy = false }
+			)
+		end
+	end
+end
+
+-- Waves and Delayed effects whose tick has come, in the order they were scheduled; then echoes that ran out.
+function Ability.ResolvePending(sim: Types.Sim)
+	if #sim.pending > 0 then
+		local due: { Types.Pending } = {}
+		local later: { Types.Pending } = {}
+		for _, p in sim.pending do
+			table.insert(if p.at <= sim.tick then due else later, p)
+		end
+		sim.pending = later
+		for _, p in due do
+			if p.zone then
+				land(sim, p)
+			else
+				wave(sim, p)
+			end
+		end
+	end
+	echoesRunOut(sim)
 end
 
 return Ability

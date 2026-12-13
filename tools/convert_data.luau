@@ -65,13 +65,35 @@ local function convertEffect(e: any): any
 			out[field] = ticks(e[field])
 		end
 	end
+	-- Nested lists (a Delayed effect's effects, an Echo's fallback) convert the same way.
+	for _, field in { "effects", "fallback" } do
+		if e[field] ~= nil then
+			local list = {}
+			for i, inner in ipairs(e[field]) do
+				list[i] = convertEffect(inner)
+			end
+			out[field] = list
+		end
+	end
+	return out
+end
+
+local function convertEffects(list: { any }?): { any }
+	local out = {}
+	for i, e in ipairs(list or {}) do
+		out[i] = convertEffect(e)
+	end
 	return out
 end
 
 local function convertAbility(a: any): any
-	local effects = {}
-	for i, e in ipairs(a.effects) do
-		effects[i] = convertEffect(e)
+	local effects = convertEffects(a.effects)
+	local cycle = nil
+	if a.cycle then
+		cycle = {}
+		for i, phase in ipairs(a.cycle) do
+			cycle[i] = { name = phase.name, effects = convertEffects(phase.effects) }
+		end
 	end
 	return {
 		name = a.name,
@@ -81,6 +103,7 @@ local function convertAbility(a: any): any
 		recastOnKill = a.recastOnKill,
 		channel = a.channel,
 		interruptible = a.interruptible,
+		cycle = cycle,
 	}
 end
 

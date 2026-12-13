@@ -14,7 +14,7 @@ HexLayout.COLUMN = HexLayout.SIZE * math.sqrt(3) -- centre to centre along a row
 HexLayout.ROW = HexLayout.SIZE * 1.5 -- centre to centre between rows
 HexLayout.BENCH_SLOTS = 9
 HexLayout.BENCH_SPACING = 6
-HexLayout.BENCH_GAP = 10 -- from the centre of row 0 to the bench line
+HexLayout.BENCH_GAP = 9 -- from the centre of row 0 to the bench line
 
 local CENTRE_X = (HexLayout.WIDTH - 1) / 2 + 0.25
 local CENTRE_Y = (HexLayout.HEIGHT - 1) / 2

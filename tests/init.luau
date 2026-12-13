@@ -36,6 +36,7 @@ local suites: { [string]: () -> () } = {
 	session = require("@self/session"),
 	replay_timing = require("@self/replay_timing"),
 	coach = require("@self/coach"),
+	unit_stats = require("@self/unit_stats"),
 }
 local order = {
 	"isolation",
@@ -70,6 +71,7 @@ local order = {
 	"session",
 	"replay_timing",
 	"coach",
+	"unit_stats",
 }
 
 local filter = process.args[1]

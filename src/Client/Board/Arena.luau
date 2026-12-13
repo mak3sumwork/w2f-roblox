@@ -1,28 +1,39 @@
 --!strict
--- The 3D arena, built in code: 7 x 8 hex tiles in the engine's odd-r coordinates (HexLayout does the math), a bench row behind
--- each side and a base slab. Everything is anchored with physics off. Picking does not raycast parts: the pointer ray meets the
--- ground plane and HexLayout says which hex or bench slot is there, so gaps between tiles never miss and no part needs CanQuery.
+-- The 3D arena, built in code: 7 x 8 hex tiles in the engine's odd-r coordinates (HexLayout does the math), a bench row of
+-- round pads behind each side and a plinth that follows the hex outline. Each tile is a dark rim with a lighter face
+-- raised on it; the plinth is a larger dark hex under every tile, so the base hugs the board with no empty slab around it.
+-- Everything is anchored with physics off. Picking does not raycast parts: the pointer ray meets the ground plane and
+-- HexLayout says which hex or bench slot is there, so gaps between tiles never miss and no part needs CanQuery.
 -- The arena never changes with the viewer: a viewer on side B looks at it from the other end (Camera), and `SetViewer` only
 -- recolours the halves and shows that side's bench.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local HexLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"):WaitForChild("HexLayout"))
 
-local TILE_HEIGHT = 1
-local TILE_SCALE = 0.93 -- leaves a thin gap between tiles
-local SLOT_SIZE = 5
-local GROUND_Y = 0 -- top of the tiles: units stand here
+local GROUND_Y = 0 -- top of the tile faces: units stand here
+local FACE_HEIGHT = 0.3
+local FACE_SCALE = 0.84 -- face radius / hex radius
+local RIM_HEIGHT = 0.9
+local RIM_SCALE = 0.965
+local PLINTH_HEIGHT = 3
+local PLINTH_SCALE = 1.13 -- neighbours overlap: one continuous base with a scalloped hex edge
+local PAD_RADIUS = 2.45 -- bench pad face
+local PAD_RIM = 2.85
 
-local MINE = Color3.fromRGB(70, 92, 120)
-local MINE_ALT = Color3.fromRGB(62, 82, 108)
-local THEIRS = Color3.fromRGB(112, 72, 78)
-local THEIRS_ALT = Color3.fromRGB(100, 64, 70)
-local SLOT = Color3.fromRGB(84, 90, 104)
-local BASE = Color3.fromRGB(34, 38, 48)
+-- Our own arena palette: cool slate for your half, muted rose for theirs, alternating like a board.
+local MINE = Color3.fromRGB(104, 122, 150)
+local MINE_ALT = Color3.fromRGB(96, 113, 140)
+local THEIRS = Color3.fromRGB(138, 108, 122)
+local THEIRS_ALT = Color3.fromRGB(127, 99, 113)
+local RIM = Color3.fromRGB(30, 34, 48)
+local PLINTH = Color3.fromRGB(21, 24, 34)
+local PAD = Color3.fromRGB(88, 100, 124)
+local TRIM = Color3.fromRGB(214, 176, 98) -- the thin gold line around the plinth
 
 export type Spot = { kind: "Board", x: number, y: number } | { kind: "Bench", slot: number }
 
-type Tile = { parts: { BasePart }, color: Color3 }
+type Tile = { faces: { BasePart }, color: Color3, lift: number }
 
 local Arena = {}
 Arena.__index = Arena
@@ -32,6 +43,7 @@ export type Arena = typeof(setmetatable(
 		folder: Folder,
 		tiles: { [number]: Tile }, -- key y * WIDTH + x
 		benches: { [string]: { Tile } }, -- side -> slot + 1
+		benchParts: { [string]: { BasePart } }, -- side -> every part of that bench (shown for the viewer only)
 		viewer: string,
 		lit: { Tile },
 	},
@@ -42,7 +54,15 @@ local function key(x: number, y: number): number
 	return y * HexLayout.WIDTH + x
 end
 
-local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3): Part
+local function part(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material?,
+	shape: Enum.PartType?
+): Part
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Anchored = true
@@ -50,7 +70,8 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	p.CanQuery = false
 	p.CanTouch = false
 	p.CastShadow = false
-	p.Material = Enum.Material.SmoothPlastic
+	p.Shape = shape or Enum.PartType.Block
+	p.Material = material or Enum.Material.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Size = size
@@ -60,28 +81,48 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	return p
 end
 
--- A pointy-top hexagon = three bars across opposite edges, turned 0 / 60 / 120 degrees.
-local function hexTile(parent: Instance, name: string, centre: Vector3, color: Color3): Tile
-	local model = Instance.new("Model")
-	model.Name = name
-	local r = HexLayout.SIZE * TILE_SCALE
-	local across = r * math.sqrt(3)
+-- A pointy-top hexagonal prism = three bars across opposite edges, turned 0 / 60 / 120 degrees. `top` = y of its top face.
+local function hexPrism(
+	parent: Instance,
+	name: string,
+	centre: Vector3,
+	radius: number,
+	height: number,
+	top: number,
+	color: Color3,
+	material: Enum.Material?
+): { BasePart }
+	local across = radius * math.sqrt(3)
 	local parts: { BasePart } = {}
 	for i = 0, 2 do
-		local cf = CFrame.new(centre) * CFrame.Angles(0, math.rad(60 * i), 0)
-		table.insert(parts, part(model, `Bar{i}`, Vector3.new(across, TILE_HEIGHT, r), cf, color))
+		local cf = CFrame.new(centre.X, top - height / 2, centre.Z) * CFrame.Angles(0, math.rad(60 * i), 0)
+		table.insert(parts, part(parent, `{name}{i}`, Vector3.new(across, height, radius), cf, color, material))
 	end
-	model.Parent = parent
-	return { parts = parts, color = color }
+	return parts
+end
+
+-- A flat disc lying on the ground, top face at `top`.
+local function disc(
+	parent: Instance,
+	name: string,
+	centre: Vector3,
+	radius: number,
+	height: number,
+	top: number,
+	color: Color3,
+	material: Enum.Material?
+): Part
+	local cf = CFrame.new(centre.X, top - height / 2, centre.Z) * CFrame.Angles(0, 0, math.rad(90))
+	return part(parent, name, Vector3.new(height, radius * 2, radius * 2), cf, color, material, Enum.PartType.Cylinder)
 end
 
 local function paint(tile: Tile, color: Color3)
-	for _, p in tile.parts do
+	for _, p in tile.faces do
 		p.Color = color
 	end
 end
 
--- World position of a point on the ground plane (y = top of the tiles).
+-- World position of a point on the ground plane (y = top of the tile faces).
 local function ground(wx: number, wz: number): Vector3
 	return Vector3.new(wx, GROUND_Y, wz)
 end
@@ -94,30 +135,105 @@ function Arena.BenchPosition(slot: number, side: string): Vector3
 	return ground(HexLayout.BenchToWorld(slot, side))
 end
 
+-- The board's outline on the ground (for the camera): x half-width, and z of the near / far edges of side A's view,
+-- bench included.
+function Arena.Extents(): { halfWidth: number, benchEdge: number, farEdge: number, frontRow: number }
+	local _, benchZ = HexLayout.BenchToWorld(0, "A")
+	local _, farZ = HexLayout.ToWorld(0, HexLayout.HEIGHT - 1)
+	local _, frontZ = HexLayout.ToWorld(0, 3)
+	local rightX = HexLayout.ToWorld(HexLayout.WIDTH - 1, 1)
+	return {
+		halfWidth = rightX + HexLayout.COLUMN / 2,
+		benchEdge = benchZ + PAD_RIM,
+		farEdge = farZ - HexLayout.SIZE,
+		frontRow = frontZ,
+	}
+end
+
 function Arena.new(parent: Instance): Arena
 	local folder = Instance.new("Folder")
 	folder.Name = "Arena"
-	local self = setmetatable({ folder = folder, tiles = {}, benches = {}, viewer = "A", lit = {} }, Arena)
+	local self = setmetatable({
+		folder = folder,
+		tiles = {},
+		benches = {},
+		benchParts = {},
+		viewer = "A",
+		lit = {},
+	}, Arena)
 
-	local half = Vector3.new(0, -TILE_HEIGHT / 2, 0)
+	local r = HexLayout.SIZE
+	local plinthTop = GROUND_Y - FACE_HEIGHT - RIM_HEIGHT + 0.35
+	local rimTop = GROUND_Y - FACE_HEIGHT + 0.05
+	local board = Instance.new("Model")
+	board.Name = "Board"
 	for y = 0, HexLayout.HEIGHT - 1 do
 		for x = 0, HexLayout.WIDTH - 1 do
-			self.tiles[key(x, y)] = hexTile(folder, `Hex{x}_{y}`, Arena.HexPosition(x, y) + half, MINE)
+			local centre = Arena.HexPosition(x, y)
+			local tile = Instance.new("Model")
+			tile.Name = `Hex{x}_{y}`
+			hexPrism(board, `Plinth{x}_{y}_`, centre, r * PLINTH_SCALE, PLINTH_HEIGHT, plinthTop, PLINTH)
+			hexPrism(tile, "Rim", centre, r * RIM_SCALE, RIM_HEIGHT, rimTop, RIM)
+			local faces = hexPrism(tile, "Face", centre, r * FACE_SCALE, FACE_HEIGHT, GROUND_Y, MINE)
+			tile.Parent = board
+			self.tiles[key(x, y)] = { faces = faces, color = MINE, lift = 0 }
 		end
 	end
+	-- A thin gold trim just under the plinth's top edge, following the same scalloped outline.
+	for y = 0, HexLayout.HEIGHT - 1 do
+		for x = 0, HexLayout.WIDTH - 1 do
+			local edge = x == 0 or y == 0 or x == HexLayout.WIDTH - 1 or y == HexLayout.HEIGHT - 1
+			if edge then
+				hexPrism(
+					board,
+					`Trim{x}_{y}_`,
+					Arena.HexPosition(x, y),
+					r * PLINTH_SCALE + 0.18,
+					0.25,
+					plinthTop - 0.35,
+					TRIM,
+					Enum.Material.Neon
+				)
+			end
+		end
+	end
+	board.Parent = folder
+
+	-- Benches: a rounded strip with a pad per slot, behind each side's back row.
 	for _, side in { "A", "B" } do
+		local bench = Instance.new("Model")
+		bench.Name = `Bench{side}`
 		local slots: { Tile } = {}
-		for slot = 0, HexLayout.BENCH_SLOTS - 1 do
-			local cf = CFrame.new(Arena.BenchPosition(slot, side) + half)
-			local p = part(folder, `Bench{side}{slot}`, Vector3.new(SLOT_SIZE, TILE_HEIGHT, SLOT_SIZE), cf, SLOT)
-			slots[slot + 1] = { parts = { p }, color = SLOT }
+		local parts: { BasePart } = {}
+		local first = Arena.BenchPosition(0, side)
+		local last = Arena.BenchPosition(HexLayout.BENCH_SLOTS - 1, side)
+		local mid = (first + last) / 2
+		local length = (last - first).Magnitude
+		local stripTop = GROUND_Y - FACE_HEIGHT - 0.25
+		table.insert(
+			parts,
+			part(
+				bench,
+				"Strip",
+				Vector3.new(length, PLINTH_HEIGHT, PAD_RIM * 2 + 0.8),
+				CFrame.new(mid.X, stripTop - PLINTH_HEIGHT / 2, mid.Z),
+				PLINTH
+			)
+		)
+		for _, endPoint in { first, last } do
+			table.insert(parts, disc(bench, "Cap", endPoint, PAD_RIM + 0.4, PLINTH_HEIGHT, stripTop, PLINTH))
 		end
+		for slot = 0, HexLayout.BENCH_SLOTS - 1 do
+			local at = Arena.BenchPosition(slot, side)
+			table.insert(parts, disc(bench, `Rim{slot}`, at, PAD_RIM, RIM_HEIGHT, rimTop, RIM))
+			local face = disc(bench, `Pad{slot}`, at, PAD_RADIUS, FACE_HEIGHT, GROUND_Y, PAD)
+			table.insert(parts, face)
+			slots[slot + 1] = { faces = { face }, color = PAD, lift = 0 }
+		end
+		bench.Parent = folder
 		self.benches[side] = slots
+		self.benchParts[side] = parts
 	end
-	local _, benchZ = HexLayout.BenchToWorld(0, "A")
-	local width = HexLayout.COLUMN * (HexLayout.WIDTH + 1.5)
-	local depth = 2 * (benchZ + SLOT_SIZE)
-	part(folder, "Base", Vector3.new(width, 2, depth), CFrame.new(0, GROUND_Y - TILE_HEIGHT - 1, 0), BASE)
 
 	self:SetViewer("A")
 	folder.Parent = parent
@@ -137,9 +253,9 @@ function Arena.SetViewer(self: Arena, side: string)
 			paint(tile, color)
 		end
 	end
-	for benchSide, slots in self.benches do
-		for _, tile in slots do
-			tile.parts[1].Transparency = if benchSide == side then 0 else 1
+	for benchSide, parts in self.benchParts do
+		for _, p in parts do
+			p.Transparency = if benchSide == side then 0 else 1
 		end
 	end
 	self.lit = {}
@@ -152,18 +268,26 @@ local function tileAt(self: Arena, spot: Spot): Tile?
 	return self.benches[self.viewer][spot.slot + 1]
 end
 
--- Tints one spot (nil = clear every tint).
+local FADE = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+local function fadeTo(tile: Tile, color: Color3)
+	for _, p in tile.faces do
+		TweenService:Create(p, FADE, { Color = color }):Play()
+	end
+end
+
+-- Tints one spot (nil = clear every tint). The face eases to the colour, so a drag across the board feels smooth.
 function Arena.Highlight(self: Arena, spot: Spot?, color: Color3?)
 	if spot == nil or color == nil then
 		for _, tile in self.lit do
-			paint(tile, tile.color)
+			fadeTo(tile, tile.color)
 		end
 		self.lit = {}
 		return
 	end
 	local tile = tileAt(self, spot)
 	if tile then
-		paint(tile, color)
+		fadeTo(tile, tile.color:Lerp(color, 0.75))
 		table.insert(self.lit, tile)
 	end
 end
@@ -192,7 +316,7 @@ function Arena.Pick(self: Arena, origin: Vector3, direction: Vector3): Spot?
 	end
 	for slot = 0, HexLayout.BENCH_SLOTS - 1 do
 		local p = Arena.BenchPosition(slot, self.viewer)
-		if math.abs(hit.X - p.X) <= SLOT_SIZE / 2 + 0.4 and math.abs(hit.Z - p.Z) <= SLOT_SIZE / 2 + 0.4 then
+		if (Vector2.new(hit.X, hit.Z) - Vector2.new(p.X, p.Z)).Magnitude <= PAD_RIM + 0.3 then
 			return { kind = "Bench", slot = slot }
 		end
 	end

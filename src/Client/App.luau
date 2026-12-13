@@ -19,6 +19,7 @@ local Look = require(script.Parent:WaitForChild("Look"))
 local Net = require(script.Parent:WaitForChild("Net"))
 local PlayerState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Match"):WaitForChild("PlayerState"))
 local Replayer = require(script.Parent:WaitForChild("Combat"):WaitForChild("Replayer"))
+local Scene = require(script.Parent:WaitForChild("Board"):WaitForChild("Scene"))
 local Types = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Engine"):WaitForChild("Types"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
@@ -256,6 +257,7 @@ function App.Start(gui: ScreenGui)
 		end
 	end
 
+	Scene.Apply(workspace)
 	local world = Arena.new(workspace)
 	local view = BoardView.new(workspace)
 	local replayer = Replayer.new(workspace, root)

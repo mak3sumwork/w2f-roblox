@@ -3,7 +3,7 @@
 -- the name, star pips, item badges and the HP / mana bars (a fixed size in pixels, so it stays readable at the camera's
 -- distance). The body is the unit's art (`Look.Unit(...).model` in ReplicatedStorage.Assets.Units, scaled to the
 -- placeholder's height, feet on the ground, animated through an AnimationController) or, without art, the placeholder:
--- a block coloured by cost (bigger per star) and a head. Anchored root, no Humanoid, physics off; it only shows what it is
+-- a game piece (pedestal ringed in the cost colour, body, trait band, head; bigger per star). Anchored root, no Humanoid, physics off; it only shows what it is
 -- told. One Highlight per unit shows (strongest first) a hit flash, a cast glow, then a tint. The pivot is at the feet.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -14,10 +14,16 @@ local Ui = require(script.Parent.Parent:WaitForChild("Ui"))
 
 local BODY = Vector3.new(3.2, 4, 3.2)
 local HEAD = 2.3
+local PEDESTAL = Color3.fromRGB(30, 34, 48)
+local TEAM_MINE = Color3.fromRGB(96, 214, 150)
+local TEAM_THEIRS = Color3.fromRGB(236, 92, 104)
 local STAR_SCALE = { 1, 1.18, 1.36 }
 local STAR_COLOR = { Color3.fromRGB(205, 140, 90), Color3.fromRGB(200, 210, 225), Color3.fromRGB(255, 215, 80) }
 
 export type Info = { champion: number, star: number, items: { number }?, name: string? }
+
+-- One part of the placeholder: where it sits from the body's centre; `tint` = recoloured by Tint (DoTs, death).
+type Piece = { part: BasePart, offset: CFrame, tint: boolean }
 
 local UnitModel = {}
 UnitModel.__index = UnitModel
@@ -26,7 +32,8 @@ export type UnitModel = typeof(setmetatable(
 	{} :: {
 		model: Model,
 		body: Part,
-		head: Part?,
+		pieces: { Piece },
+		pieceColor: { [BasePart]: Color3 },
 		disc: Part,
 		parts: { BasePart },
 		baseFade: { [BasePart]: number },
@@ -133,11 +140,11 @@ function UnitModel.new(parent: Instance, info: Info, mine: boolean): UnitModel
 	local art: Model? = if source and source:IsA("Model") then source:Clone() else nil
 
 	local body = part(model, "Body", Enum.PartType.Block, BODY * scale, color)
-	local head: Part? = nil
+	body.Transparency = 1 -- the pivot and the bounds; the look is the pieces (placeholder) or the art
+	local pieces: { Piece } = {}
 	local parts: { BasePart } = {}
 	local artOffset = CFrame.identity
 	if art then
-		body.Transparency = 1
 		art.Name = "Art"
 		artOffset = fitArt(art, height, look and look.yaw or 0)
 		art.Parent = model
@@ -147,20 +154,87 @@ function UnitModel.new(parent: Instance, info: Info, mine: boolean): UnitModel
 			end
 		end
 	else
-		local h =
-			part(model, "Head", Enum.PartType.Ball, Vector3.one * HEAD * scale, color:Lerp(Color3.new(1, 1, 1), 0.25))
-		head = h
-		table.insert(parts, body)
-		table.insert(parts, h)
+		-- The placeholder game piece: a dark pedestal ringed in the cost colour, a rounded body in the cost colour with a band
+		-- in its first trait's colour, and a lighter head. Offsets are from the body's centre.
+		local half = BODY.Y * scale / 2
+		local trait = Look.Color(info.champion)
+		local function piece(
+			name: string,
+			shape: Enum.PartType,
+			size: Vector3,
+			offset: CFrame,
+			c: Color3,
+			tint: boolean,
+			material: Enum.Material?
+		)
+			local p: BasePart = part(model, name, shape, size, c)
+			if material then
+				p.Material = material
+			end
+			table.insert(pieces, { part = p, offset = offset, tint = tint })
+			table.insert(parts, p)
+		end
+		local upright = CFrame.Angles(0, 0, math.rad(90)) -- a cylinder's axis is X: stand it up
+		local pedestal = 0.5 * scale
+		piece(
+			"Pedestal",
+			Enum.PartType.Cylinder,
+			Vector3.new(pedestal, 3.6 * scale, 3.6 * scale),
+			CFrame.new(0, -half + pedestal / 2, 0) * upright,
+			PEDESTAL,
+			false
+		)
+		piece(
+			"CostRing",
+			Enum.PartType.Cylinder,
+			Vector3.new(0.3 * scale, 4 * scale, 4 * scale),
+			CFrame.new(0, -half + 0.15 * scale, 0) * upright,
+			color,
+			false
+		)
+		local torso = BODY.Y * scale - pedestal - 0.2 * scale
+		piece(
+			"Torso",
+			Enum.PartType.Cylinder,
+			Vector3.new(torso, 2.7 * scale, 2.7 * scale),
+			CFrame.new(0, -half + pedestal + torso / 2, 0) * upright,
+			color,
+			true
+		)
+		piece(
+			"Shoulders",
+			Enum.PartType.Ball,
+			Vector3.one * 2.7 * scale,
+			CFrame.new(0, -half + pedestal + torso, 0),
+			color,
+			true
+		)
+		piece(
+			"Band",
+			Enum.PartType.Cylinder,
+			Vector3.new(0.5 * scale, 2.84 * scale, 2.84 * scale),
+			CFrame.new(0, -half + pedestal + torso * 0.55, 0) * upright,
+			trait,
+			false
+		)
+		piece(
+			"Head",
+			Enum.PartType.Ball,
+			Vector3.one * HEAD * scale,
+			CFrame.new(0, half + HEAD * scale * 0.32, 0),
+			color:Lerp(Color3.new(1, 1, 1), 0.3),
+			true
+		)
 	end
 	local disc = part(
 		model,
 		"Team",
 		Enum.PartType.Cylinder,
-		Vector3.new(0.25, BODY.X * scale + 1.4, BODY.X * scale + 1.4),
-		if mine then Ui.GOOD else Ui.BAD
+		Vector3.new(0.1, 4.6 * scale, 4.6 * scale),
+		if mine then TEAM_MINE else TEAM_THEIRS
 	)
-	disc.Transparency = 0.15
+	disc.Material = Enum.Material.Neon
+	disc.Transparency = 0.55
 	table.insert(parts, disc)
 	model.PrimaryPart = body
 
@@ -205,7 +279,8 @@ function UnitModel.new(parent: Instance, info: Info, mine: boolean): UnitModel
 	local self = setmetatable({
 		model = model,
 		body = body,
-		head = head,
+		pieces = pieces,
+		pieceColor = {},
 		disc = disc,
 		parts = parts,
 		baseFade = {},
@@ -258,9 +333,8 @@ end
 function UnitModel._place(self: UnitModel, feet: CFrame)
 	local cf = bodyCFrame(self, feet)
 	self.body.CFrame = cf
-	local head = self.head
-	if head then
-		head.CFrame = cf * CFrame.new(0, self.body.Size.Y / 2 + head.Size.Y / 2 - 0.1, 0)
+	for _, piece in self.pieces do
+		piece.part.CFrame = cf * piece.offset
 	end
 	local art = self.art
 	if art then
@@ -342,8 +416,13 @@ end
 -- Tints the unit (DoTs, death; nil = back to normal). The placeholder recolours its body, art gets a coloured overlay.
 function UnitModel.Tint(self: UnitModel, color: Color3?)
 	self.tint = color
-	if self.art == nil then
-		self.body.Color = color or self.color
+	for _, piece in self.pieces do
+		if piece.tint then
+			local known: Color3? = self.pieceColor[piece.part]
+			local base: Color3 = known or piece.part.Color
+			self.pieceColor[piece.part] = base
+			piece.part.Color = if color then base:Lerp(color, 0.85) else base
+		end
 	end
 	refreshHighlight(self)
 end

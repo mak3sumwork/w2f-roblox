@@ -108,6 +108,15 @@ export type RulesView = {
 	maxItemsPerUnit: number,
 	rerollCost: number,
 	buyXpCost: number,
+	maxLevel: number,
+	-- The HUD's stage tracker and economy hints (never rules on the client: the server still decides everything).
+	firstStageRounds: number,
+	roundsPerStage: number,
+	firstStagePveRounds: number,
+	pveRoundInLaterStages: number,
+	interestStepGold: number,
+	interestCap: number,
+	shopOdds: { { number } }, -- percent per cost (1..5), per level
 }
 
 export type Notice =

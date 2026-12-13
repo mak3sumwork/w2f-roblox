@@ -118,6 +118,10 @@ function Views.Match(match: MatchManager.MatchManager, names: { [number]: string
 end
 
 function Views.Rules(c: Config.MatchConfig): Protocol.RulesView
+	local odds: { { number } } = {}
+	for i, row in c.shopOdds do
+		odds[i] = table.clone(row)
+	end
 	return {
 		ticksPerSecond = Fixed.TICKS_PER_SECOND,
 		boardColumns = c.boardColumns,
@@ -127,6 +131,14 @@ function Views.Rules(c: Config.MatchConfig): Protocol.RulesView
 		maxItemsPerUnit = c.maxItemsPerUnit,
 		rerollCost = c.rerollCost,
 		buyXpCost = c.buyXpCost,
+		maxLevel = c.maxLevel,
+		firstStageRounds = c.firstStageRounds,
+		roundsPerStage = c.roundsPerStage,
+		firstStagePveRounds = c.firstStagePveRounds,
+		pveRoundInLaterStages = c.pveRoundInLaterStages,
+		interestStepGold = c.interestStepGold,
+		interestCap = c.interestCap,
+		shopOdds = odds,
 	}
 end
 

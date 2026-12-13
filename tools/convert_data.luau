@@ -1,6 +1,8 @@
 --!strict
 -- Reads tools/data_src/*.json, keeps what tools/mvp_roster.luau allows, converts seconds to ticks and writes
 -- src/Shared/Data/Generated/*.luau. Anything the engine cannot do yet is listed as a warning, never dropped silently.
+-- The player-facing texts (abilities, passives, traits, items) are lifted word for word from the user's design docs
+-- (docs/design/ROSTER_V2.md, docs/design/ITEMS.md) into Generated/Texts; a built entry without its text is an error.
 -- Usage: lune run tools/convert_data
 
 local fs = require("@lune/fs")
@@ -319,6 +321,116 @@ end
 table.sort(encounterIds)
 local defaultDrops = dropLines(pveSource.defaultDrops) :: { any }
 
+-- Texts from the design docs. ROSTER_V2: "**Name** — ..." starts a champion, its "**Ability:** text" and "**Passive:** text"
+-- lines follow (any label with "passive" in it is the passive); "### Name — ..." starts a trait, its lines up to the blank line (minus "Members:") are the text.
+-- ITEMS: "### Name" then the recipe line, then the effect line.
+local function docLines(path: string): { string }
+	local out: { string } = {}
+	for line in string.gmatch(fs.readFile(path) .. "\n", "([^\n]*)\n") do
+		table.insert(out, (string.gsub(line, "%s+$", "")))
+	end
+	return out
+end
+
+local championTexts: { [string]: { ability: string?, passive: string? } } = {}
+local traitTexts: { [string]: string } = {}
+do
+	local lines = docLines("docs/design/ROSTER_V2.md")
+	local current: { ability: string?, passive: string? }? = nil
+	local trait: string? = nil
+	local traitLines: { string } = {}
+	local function closeTrait()
+		if trait then
+			traitTexts[trait] = table.concat(traitLines, "\n")
+		end
+		trait = nil
+		traitLines = {}
+	end
+	for _, line in lines do
+		local champion = string.match(line, "^%*%*([^*]+)%*%* — ")
+		local heading = string.match(line, "^### ([^—]-) — ")
+		if line == "" then
+			current = nil
+			closeTrait()
+		elseif champion then
+			local entry = {}
+			championTexts[champion] = entry
+			current = entry
+		elseif heading then
+			closeTrait()
+			trait = heading
+		elseif trait then
+			if not string.match(line, "^Members:") then
+				table.insert(traitLines, line)
+			end
+		elseif current then
+			local label, text = string.match(line, "^%*%*([^*]+):%*%* (.+)$")
+			if label and string.find(string.lower(label), "passive", 1, true) then
+				current.passive = text
+			elseif label and current.ability == nil then
+				current.ability = text
+			end
+		end
+	end
+	closeTrait()
+end
+
+local itemTexts: { [string]: string } = {}
+do
+	local name: string? = nil
+	local seen = 0
+	for _, line in docLines("docs/design/ITEMS.md") do
+		local heading = string.match(line, "^### (.+)$")
+		if heading then
+			name = string.gsub(heading, " — MVP$", "")
+			seen = 0
+		elseif name and line ~= "" then
+			seen += 1
+			if seen == 2 then
+				itemTexts[name] = line
+				name = nil
+			end
+		end
+	end
+end
+
+local textErrors: { string } = {}
+local textsChampions: { [number]: any } = {}
+for _, id in championIds do
+	local c = championsById[id]
+	local t = championTexts[c.name]
+	if t == nil or (c.ability and t.ability == nil) or (c.passive and t.passive == nil) then
+		table.insert(textErrors, `ROSTER_V2.md has no ability / passive text for {c.name}`)
+	else
+		textsChampions[id] =
+			{ ability = if c.ability then t.ability else nil, passive = if c.passive then t.passive else nil }
+	end
+end
+local textsTraits: { [string]: string } = {}
+for _, name in traitNames do
+	if traitTexts[name] == nil then
+		table.insert(textErrors, `ROSTER_V2.md has no "### {name} — ..." trait text`)
+	end
+	textsTraits[name] = traitTexts[name]
+end
+local textsItems: { [number]: string } = {}
+for _, id in itemIds do
+	local it = itemsById[id]
+	if not it.component then
+		if itemTexts[it.name] == nil then
+			table.insert(textErrors, `ITEMS.md has no effect text for {it.name}`)
+		end
+		textsItems[id] = itemTexts[it.name]
+	end
+end
+if #textErrors > 0 then
+	print("TEXTS MISSING, nothing written:")
+	for _, e in textErrors do
+		print("  " .. e)
+	end
+	process.exit(1)
+end
+
 local errors = Validate.Traits(traitsByName)
 for _, list in
 	{
@@ -346,6 +458,7 @@ end
 writeModule("Champions", { ids = championIds, byId = championsById })
 writeModule("Traits", { names = traitNames, byName = traitsByName })
 writeModule("Items", { ids = itemIds, byId = itemsById })
+writeModule("Texts", { champions = textsChampions, traits = textsTraits, items = textsItems })
 writeModule("Pve", {
 	monsters = monstersById,
 	encounterIds = encounterIds,

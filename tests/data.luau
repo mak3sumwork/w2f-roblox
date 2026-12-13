@@ -4,6 +4,26 @@ local Data = require("../src/Shared/Data")
 
 return function()
 	Check.equal(#Data.championIds, 14, "14 champions in the first batch")
+
+	-- Texts (word for word from ROSTER_V2 / ITEMS.md): every ability, passive, trait and finished item has one.
+	for _, id in Data.championIds do
+		local c = Data.champions[id]
+		local t = Data.texts.champions[id]
+		Check.truthy(t ~= nil, `{c.name} has texts`)
+		Check.equal(t.ability ~= nil, c.ability ~= nil, `{c.name}: ability text iff ability`)
+		Check.equal(t.passive ~= nil, c.passive ~= nil, `{c.name}: passive text iff passive`)
+	end
+	for _, name in Data.traitNames do
+		Check.truthy(Data.texts.traits[name] ~= nil, `{name} has a text`)
+	end
+	for _, id in Data.itemIds do
+		Check.equal(Data.texts.items[id] ~= nil, not Data.items[id].component, `item {id}: text iff finished`)
+	end
+	Check.equal(
+		Data.texts.items[20],
+		"Shields on the wearer are 40% stronger, from any source. Each time a shield on it breaks, it gains 20 Mana.",
+		"Fishtank text from ITEMS.md"
+	)
 	Check.equal(#Data.traitNames, 8, "7 classes + Helios")
 
 	-- Items: the 8 components + the 8 MVP items, stats = the sum of the components.

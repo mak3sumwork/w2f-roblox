@@ -5,6 +5,7 @@ local Types = require("./Engine/Types")
 local Champions = require("@self/Generated/Champions")
 local Items = require("@self/Generated/Items")
 local Pve = require("@self/Generated/Pve")
+local Texts = require("@self/Generated/Texts")
 local Traits = require("@self/Generated/Traits")
 local Validate = require("@self/Validate")
 
@@ -19,6 +20,14 @@ export type Data = {
 	encounters: { [number]: Types.Encounter },
 	encounterIds: { number },
 	defaultDrops: { Types.DropLine },
+	texts: Texts,
+}
+
+-- Player-facing rules texts, word for word from the design docs (tools/convert_data checks every built entry has one).
+export type Texts = {
+	champions: { [number]: { ability: string?, passive: string? } },
+	traits: { [string]: string },
+	items: { [number]: string },
 }
 
 -- Generated literals are typed loosely (strings, not unions); Validate is what proves they match the types.
@@ -57,6 +66,7 @@ local data: Data = {
 	encounters = encountersById,
 	encounterIds = Pve.encounterIds,
 	defaultDrops = defaultDrops,
+	texts = Texts :: any,
 }
 
 return data

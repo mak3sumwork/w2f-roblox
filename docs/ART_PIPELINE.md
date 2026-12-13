@@ -48,6 +48,14 @@ Goal: a simple low-poly stylized model, about 5k triangles, rigged and in Studio
     Humanoid). Anchored, `CanCollide` off, `CanQuery` off.
 11. Save the model as `src/Assets/Units/<Unit>.rbxm` so Rojo owns it. Claude Code can do steps 10-11 through the Studio MCP.
 
+**Rig pilot findings (2026-12-13, stand-in R15 rig):**
+* New R15 rigs come with `AnimationConstraint` joints (+ `BallSocketConstraint`s), not `Motor6D`s; from Feb 18, 2027 every R15 rig does.
+  `UnitModel` treats both as animated joints (only the root is anchored). Never write code that looks only for `Motor6D`.
+* A rig made in Studio carries the `Animate` LocalScript and its `Animation` values: `UnitModel` strips every script from art. Remove it
+  from the saved `.rbxm` anyway.
+* Roblox-owned animations (the default R15 set) play in any game: fine for testing, but every real unit's animations go under the owner.
+* Testing a replay through the MCP: `execute_luau` cannot keep a `RenderStepped` connection alive; call `Replayer:Step()` in its own loop.
+
 Budget: both boards are on screen in a fight, about 20 units at once, on a phone. Keep the 5k triangles and few textures.
 
 ## Animations
@@ -132,7 +140,11 @@ rules are data in the engine (`tools/data_src/champions.json`, ROSTER_V2), and i
 - [x] R4: real 3D board and a readable replay, with grey placeholder units (built 2026-12-13, user playtest open)
 - [x] R5: every first-batch ability works in the engine (still placeholders) (2026-12-13)
 - [x] R6: code side ready for art (2026-12-13): art slot per unit (`Client/Look.luau` `UNITS` -> `Assets/Units/<Model>`, placeholder fallback),
-      idle / walk / attack / cast hooks, cast moment lands on the cast tick, shared VFX set in trait colours. Untested with a real rig yet.
+      idle / walk / attack / cast hooks, cast moment lands on the cast tick, shared VFX set in trait colours.
+- [x] R6: the path proved with a stand-in rig (2026-12-13, nothing uploaded): an R15 rig from `Players:CreateHumanoidModelFromDescription` in
+      `Assets.Units`, Roblox's own idle / tool-slash / wave animations as Alesk's idle / attack / cast, a real fight log. Seen in Studio:
+      the rig is scaled to the placeholder height with its feet on the hex, idle loops, the attack starts at each windup (0.2 s before
+      the hit), the cast starts at the channel and is skipped in so a 0.6 s cast moment lands on the cast tick. Findings below.
 - [ ] R6: Alesk end to end: design sheet, Meshy model, rig, presets, cast animation, VFX and sound, all wired through the replayer
 - [ ] R6: write down every problem from Alesk and fix this process
 - [ ] R6: roll out to the first 14 units, then splash art for them

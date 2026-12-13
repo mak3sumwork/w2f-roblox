@@ -40,4 +40,5 @@ Rules: see docs/design/ROSTER_V2.md (Alesk). Lore: 2-3 lines (you).
 - [ ] Tested in Studio (CC through the MCP, then you)
 
 ## Notes / problems
--
+- 2026-12-13: the model path is proved with a stand-in R15 rig + Roblox's default animations (see ART_PIPELINE "Rig pilot findings").
+  Waiting for the real model.

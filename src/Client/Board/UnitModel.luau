@@ -84,14 +84,14 @@ local function def(champion: number): any
 	return Data.champions[champion] or Data.monsters[champion]
 end
 
--- Readies a clone of a unit's art: no Humanoid, physics off, the root anchored (other parts stay loose only when Motor6Ds
--- animate them), scaled to `height` studs. Returns the pivot offset that puts its feet (bounding box bottom) on a feet CFrame.
+-- Readies a clone of a unit's art: no Humanoid or scripts, physics off, the root anchored (other parts stay loose only when animated
+-- joints hold them: Motor6D, or AnimationConstraint in upgraded R15 rigs; a skinned mesh animates its Bones), scaled to `height` studs. Returns the pivot offset that puts its feet (bounding box bottom) on a feet CFrame.
 local function fitArt(art: Model, height: number, yaw: number): CFrame
 	local motors = false
 	for _, d in art:GetDescendants() do
-		if d:IsA("Humanoid") then
+		if d:IsA("Humanoid") or d:IsA("LuaSourceContainer") then
 			d:Destroy()
-		elseif d:IsA("Motor6D") then
+		elseif d:IsA("Motor6D") or d:IsA("AnimationConstraint") then
 			motors = true
 		end
 	end

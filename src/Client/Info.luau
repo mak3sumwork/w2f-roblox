@@ -3,6 +3,7 @@
 -- (`Data.texts`). A champion: cost, stars, traits, ability + passive, its items (tap to take one off) and Sell. An item:
 -- its stats, its effect, and for a component what it makes with each other component in your bag. A trait: its text.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Data = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Data"))
 local Items = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Engine"):WaitForChild("Items"))
@@ -184,7 +185,10 @@ function Info.Render(panel: ScrollingFrame, content: Content, size: number)
 			text(`Members: {table.concat(built, ", ")}`, { TextColor3 = Ui.DIM })
 		end
 	else
-		text("Tap a unit, an item or a trait to read what it does.", { TextColor3 = Ui.DIM })
+		local hint = if UserInputService.PreferredInput == Enum.PreferredInput.Touch
+			then "Tap a unit, an item or a trait to read what it does. Hold a shop card to read it."
+			else "Tap a unit, an item or a trait to read what it does. Hover a shop card to read it."
+		text(hint, { TextColor3 = Ui.DIM })
 	end
 end
 

@@ -12,6 +12,9 @@ Ui.SELECT = Color3.fromRGB(255, 220, 90)
 Ui.GOOD = Color3.fromRGB(110, 220, 120)
 Ui.BAD = Color3.fromRGB(240, 90, 90)
 Ui.MAGIC = Color3.fromRGB(110, 160, 255)
+-- Smallest text the HUD draws (points). Scaled labels shrink to fit, but never below this: on a phone (~380 points tall) the side
+-- panels are ~135 points wide and anything smaller cannot be read.
+Ui.MIN_TEXT = 11
 Ui.ITEM = Color3.fromRGB(200, 140, 255)
 
 -- Unit colour by cost (monsters are cost 0).
@@ -54,6 +57,7 @@ function Ui.Label(parent: Instance, text: string, props: Props?): TextLabel
 	apply(l, props)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 22
+	limit.MinTextSize = Ui.MIN_TEXT
 	limit.Parent = l
 	l.Parent = parent
 	return l
@@ -73,6 +77,7 @@ function Ui.Button(parent: Instance, text: string, onClick: () -> (), props: Pro
 	apply(b, props)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 20
+	limit.MinTextSize = Ui.MIN_TEXT
 	limit.Parent = b
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.15, 0)

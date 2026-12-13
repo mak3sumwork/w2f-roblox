@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Arena = require(script.Parent:WaitForChild("Board"):WaitForChild("Arena"))
 local BoardView = require(script.Parent:WaitForChild("Board"):WaitForChild("BoardView"))
@@ -21,6 +22,8 @@ local Replayer = require(script.Parent:WaitForChild("Combat"):WaitForChild("Repl
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local App = {}
+
+local HOLD_SECONDS = 0.35 -- press and hold a shop card this long (touch) to read it instead of buying
 
 type Selection =
 	{ kind: "none" }
@@ -328,7 +331,13 @@ function App.Start(gui: ScreenGui)
 	}
 	local shopCards: { Card } = {}
 	for i = 1, 5 do
+		local held = false -- a touch held long enough to read the card: its release must not buy
+		local holdToken = 0
 		local button = Ui.Button(shopBar, "", function()
+			if held then
+				held = false
+				return
+			end
 			Net.Send({ t = "buy", slot = i })
 		end, {
 			Name = `Shop{i}`,
@@ -370,7 +379,33 @@ function App.Start(gui: ScreenGui)
 				render()
 			end
 		end)
+		-- Touch has no hover: press and hold a card to read it (a tap still buys). The text stays until another card is read.
+		button.InputBegan:Connect(function(input: InputObject)
+			if input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			held = false
+			holdToken += 1
+			local token = holdToken
+			task.delay(HOLD_SECONDS, function()
+				if token == holdToken then
+					held = true
+					hovered = i
+					if selection.kind == "none" then
+						render()
+					end
+				end
+			end)
+		end)
+		button.InputEnded:Connect(function(input: InputObject)
+			if input.UserInputType == Enum.UserInputType.Touch then
+				holdToken += 1
+			end
+		end)
 		button.MouseLeave:Connect(function()
+			if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+				return
+			end
 			if hovered == i then
 				hovered = nil
 				if selection.kind == "none" then

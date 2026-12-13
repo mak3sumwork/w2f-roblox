@@ -1,6 +1,6 @@
 --!strict
--- The client: the 3D arena (Board/*, Camera, Combat/Replayer) under the debug HUD panels (players, traits, bag, shop,
--- selection). Everything shown comes from the server's last `state`; input only sends a command (docs/PROTOCOL.md) and the
+-- The client: the 3D arena (Board/*, Camera, Combat/Replayer) under the HUD: players, traits (tap one to read it), the
+-- info panel (Info), the bag, the shop cards, a one-line coach hint (Protocol/Coach), round banners and the end screen. Everything shown comes from the server's last `state`; input only sends a command (docs/PROTOCOL.md) and the
 -- world changes when the next `state` arrives. Drag a unit to a hex / bench slot (or onto the shop to sell it), or tap it
 -- to select and tap where it should go; tap a bag item and then a unit to equip it (another bag item = combine).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,15 +10,23 @@ local TweenService = game:GetService("TweenService")
 local Arena = require(script.Parent:WaitForChild("Board"):WaitForChild("Arena"))
 local BoardView = require(script.Parent:WaitForChild("Board"):WaitForChild("BoardView"))
 local Camera = require(script.Parent:WaitForChild("Camera"))
+local Coach = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"):WaitForChild("Coach"))
 local Data = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Data"))
 local DragDrop = require(script.Parent:WaitForChild("Board"):WaitForChild("DragDrop"))
+local Info = require(script.Parent:WaitForChild("Info"))
+local Look = require(script.Parent:WaitForChild("Look"))
 local Net = require(script.Parent:WaitForChild("Net"))
+local PlayerState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Match"):WaitForChild("PlayerState"))
 local Replayer = require(script.Parent:WaitForChild("Combat"):WaitForChild("Replayer"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local App = {}
 
-type Selection = { kind: "none" } | { kind: "unit", id: number } | { kind: "item", index: number, id: number }
+type Selection =
+	{ kind: "none" }
+	| { kind: "unit", id: number }
+	| { kind: "item", index: number, id: number }
+	| { kind: "trait", name: string }
 
 function App.Start(gui: ScreenGui)
 	local seat = 0
@@ -27,6 +35,8 @@ function App.Start(gui: ScreenGui)
 	local you: any = nil
 	local stateAt = os.clock()
 	local selection: Selection = { kind = "none" }
+	local hovered: number? = nil -- shop champion under the mouse (read-only preview)
+	local lastRound = { round = -1, phase = "" }
 	local viewer = "A" -- the side the camera looks from: "B" only while replaying an away fight
 
 	-- ---- Layout ----
@@ -57,6 +67,7 @@ function App.Start(gui: ScreenGui)
 		Position = UDim2.fromScale(0.01, 0),
 	})
 	local statsLabel = Ui.Label(top, "", {
+		RichText = true,
 		Size = UDim2.fromScale(0.55, 1),
 		Position = UDim2.fromScale(0.44, 0),
 		TextXAlignment = Enum.TextXAlignment.Right,
@@ -66,26 +77,74 @@ function App.Start(gui: ScreenGui)
 	Ui.List(playersPanel, 0.01)
 	local traitsPanel = region("TraitsPanel", 0.815, 0.07, 0.18, 0.33)
 	Ui.List(traitsPanel, 0.01)
-	local selectPanel = region("SelectPanel", 0.815, 0.41, 0.18, 0.3)
+	local selectPanel = Instance.new("ScrollingFrame")
+	selectPanel.Name = "SelectPanel"
+	selectPanel.BorderSizePixel = 0
+	selectPanel.BackgroundColor3 = Ui.PANEL
+	selectPanel.Position = UDim2.fromScale(0.815, 0.41)
+	selectPanel.Size = UDim2.fromScale(0.18, 0.37)
+	selectPanel.CanvasSize = UDim2.new()
+	selectPanel.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	selectPanel.ScrollBarThickness = 4
+	selectPanel.Parent = root
+	local infoPad = Instance.new("UIPadding")
+	infoPad.PaddingLeft, infoPad.PaddingRight = UDim.new(0.04, 0), UDim.new(0.06, 0)
+	infoPad.PaddingTop = UDim.new(0, 6)
+	infoPad.Parent = selectPanel
+	Ui.List(selectPanel, 0.02).Padding = UDim.new(0, 6)
+	local coach = Ui.Label(root, "", {
+		Name = "Coach",
+		Position = UDim2.fromScale(0.2, 0.69),
+		Size = UDim2.fromScale(0.6, 0.045),
+		TextColor3 = Ui.SELECT,
+		TextStrokeTransparency = 0.3,
+	})
 	local bagFrame = region("BagFrame", 0.2, 0.74, 0.6, 0.05, true)
 	Ui.List(bagFrame, 0.005, true)
 	local shopBar = region("ShopBar", 0.005, 0.8, 0.99, 0.19)
 	local toast = Ui.Label(root, "", {
-		Position = UDim2.fromScale(0.25, 0.075),
+		Position = UDim2.fromScale(0.25, 0.125),
 		Size = UDim2.fromScale(0.5, 0.05),
 		ZIndex = 20,
 		TextStrokeTransparency = 0,
 		TextTransparency = 1,
 		TextStrokeColor3 = Color3.new(0, 0, 0),
 	})
-	local overlay = Ui.Label(root, "", {
-		Position = UDim2.fromScale(0.2, 0.35),
-		Size = UDim2.fromScale(0.6, 0.15),
+	local roundBanner = Ui.Label(root, "", {
+		Name = "RoundBanner",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.2),
+		Size = UDim2.fromScale(0.5, 0.08),
+		ZIndex = 25,
+		Font = Enum.Font.GothamBold,
+		TextStrokeTransparency = 0,
+		TextTransparency = 1,
+	})
+	local overlay = Ui.Frame(root, {
+		Name = "EndScreen",
+		Position = UDim2.fromScale(0.3, 0.15),
+		Size = UDim2.fromScale(0.4, 0.6),
 		ZIndex = 30,
-		BackgroundTransparency = 0.2,
-		BackgroundColor3 = Ui.PANEL,
+		BackgroundTransparency = 0.08,
 		Visible = false,
 	})
+	Ui.List(overlay, 0.015)
+
+	local function textSize(): number
+		return math.clamp(math.floor(root.AbsoluteSize.Y * 0.022), 11, 20)
+	end
+
+	local function showBanner(text: string, color: Color3)
+		roundBanner.Text = text
+		roundBanner.TextColor3 = color
+		roundBanner.TextTransparency = 0
+		roundBanner.TextStrokeTransparency = 0
+		TweenService:Create(
+			roundBanner,
+			TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.4),
+			{ TextTransparency = 1, TextStrokeTransparency = 1 }
+		):Play()
+	end
 
 	local function say(text: string, color: Color3?)
 		toast.Text = text
@@ -259,21 +318,72 @@ function App.Start(gui: ScreenGui)
 		Visible = false,
 	})
 	local sellStroke = Ui.Stroke(shopBar, Ui.BAD, 4)
-	local shopCards: { TextButton } = {}
+	type Card = {
+		button: TextButton,
+		stroke: UIStroke,
+		name: TextLabel,
+		cost: TextLabel,
+		traits: TextLabel,
+		owned: TextLabel,
+	}
+	local shopCards: { Card } = {}
 	for i = 1, 5 do
-		shopCards[i] = Ui.Button(shopBar, "", function()
+		local button = Ui.Button(shopBar, "", function()
 			Net.Send({ t = "buy", slot = i })
 		end, {
 			Name = `Shop{i}`,
 			Position = UDim2.fromScale(0.115 + (i - 1) * 0.154, 0.06),
 			Size = UDim2.fromScale(0.148, 0.88),
 		})
+		local stroke = Instance.new("UIStroke")
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Thickness = 3
+		stroke.Parent = button
+		local function cardLabel(name: string, x: number, y: number, w: number, h: number, props: Ui.Props?): TextLabel
+			local l = Ui.Label(button, "", {
+				Name = name,
+				Position = UDim2.fromScale(x, y),
+				Size = UDim2.fromScale(w, h),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				RichText = true,
+			})
+			local extra: Ui.Props = props or {}
+			for k, v in extra do
+				(l :: any)[k] = v
+			end
+			return l
+		end
+		shopCards[i] = {
+			button = button,
+			stroke = stroke,
+			name = cardLabel("ChampName", 0.07, 0.08, 0.66, 0.38, { Font = Enum.Font.GothamBold }),
+			cost = cardLabel("Cost", 0.72, 0.08, 0.22, 0.3, { TextXAlignment = Enum.TextXAlignment.Right }),
+			traits = cardLabel("Traits", 0.07, 0.55, 0.88, 0.3),
+			owned = cardLabel("Owned", 0.6, 0.38, 0.34, 0.2, {
+				TextXAlignment = Enum.TextXAlignment.Right,
+				TextColor3 = Ui.SELECT,
+			}),
+		}
+		button.MouseEnter:Connect(function()
+			hovered = i
+			if selection.kind == "none" then
+				render()
+			end
+		end)
+		button.MouseLeave:Connect(function()
+			if hovered == i then
+				hovered = nil
+				if selection.kind == "none" then
+					render()
+				end
+			end
+		end)
 	end
 
-	-- ---- Selection panel ----
+	-- ---- Info panel ----
 	local function renderSelection()
-		Ui.Clear(selectPanel)
 		local s = selection
+		local content: Info.Content = { kind = "none" }
 		if s.kind == "unit" then
 			local u = findUnit(s.id)
 			if u == nil then
@@ -281,38 +391,44 @@ function App.Start(gui: ScreenGui)
 				return renderSelection()
 			end
 			local def = Data.champions[u.champion]
-			Ui.Label(selectPanel, `{def.name} {Ui.Stars(u.star)}\n{table.concat(def.traits, ", ")}`, {
-				Size = UDim2.fromScale(0.96, 0.25),
-				Position = UDim2.fromScale(0.02, 0.02),
-			})
-			for i, item in u.items do
-				Ui.Button(selectPanel, `x {Data.items[item].name}`, function()
-					Net.Send({ t = "unequip", unit = u.id, slot = i })
-				end, {
-					Size = UDim2.fromScale(0.96, 0.14),
-					Position = UDim2.fromScale(0.02, 0.28 + (i - 1) * 0.15),
-					BackgroundColor3 = Ui.ITEM,
-				})
-			end
-			Ui.Button(selectPanel, "Sell", function()
-				Net.Send({ t = "sell", unit = u.id })
-				choose({ kind = "none" })
-			end, {
-				Name = "Sell",
-				Size = UDim2.fromScale(0.96, 0.15),
-				Position = UDim2.fromScale(0.02, 0.83),
-				BackgroundColor3 = Ui.BAD,
-			})
+			content = {
+				kind = "champion",
+				champion = u.champion,
+				star = u.star,
+				items = u.items,
+				onUnequip = function(slot: number)
+					Net.Send({ t = "unequip", unit = u.id, slot = slot })
+				end,
+				sell = PlayerState.SellValue(def.cost, u.star),
+				onSell = function()
+					Net.Send({ t = "sell", unit = u.id })
+					choose({ kind = "none" })
+				end,
+			}
 		elseif s.kind == "item" then
-			local def = Data.items[s.id]
-			Ui.Label(selectPanel, `{def.name}\n\nTap a unit to equip,\nanother item to combine.`, {
-				Size = UDim2.fromScale(0.96, 0.6),
-				Position = UDim2.fromScale(0.02, 0.02),
-				TextColor3 = Ui.ITEM,
-			})
-		else
-			Ui.Label(selectPanel, "Tap a unit or an item.", { TextColor3 = Ui.DIM, Size = UDim2.fromScale(1, 0.2) })
+			local others: { number } = {}
+			if you then
+				for i, item in you.bag do
+					if i ~= s.index then
+						table.insert(others, item)
+					end
+				end
+			end
+			content = { kind = "item", id = s.id, bag = others }
+		elseif s.kind == "trait" then
+			local count = 0
+			local mine = me()
+			local traits: { any } = if mine then mine.traits else {}
+			for _, tr in traits do
+				if tr.name == s.name then
+					count = tr.count
+				end
+			end
+			content = { kind = "trait", name = s.name, count = count }
+		elseif hovered and you and Data.champions[you.shop[hovered] or 0] then
+			content = { kind = "champion", champion = you.shop[hovered], star = 1 }
 		end
+		Info.Render(selectPanel, content, textSize())
 	end
 
 	-- ---- Render the whole screen from the last state ----
@@ -347,14 +463,53 @@ function App.Start(gui: ScreenGui)
 
 		Ui.Clear(traitsPanel)
 		if mine then
-			for i, tr in mine.traits do
+			local rows = table.clone(mine.traits)
+			table.sort(rows, function(a: any, b: any): boolean
+				if a.tier ~= b.tier then
+					return a.tier > b.tier
+				end
+				if a.count ~= b.count then
+					return a.count > b.count
+				end
+				return a.name < b.name
+			end)
+			for i, tr in rows do
 				local def = Data.traits[tr.name]
-				local steps = if def then table.concat(def.breakpoints, "/") else ""
-				Ui.Label(traitsPanel, `{tr.name} {tr.count}  ({steps})`, {
+				local color = Look.TRAIT_COLOR[tr.name] or Ui.TEXT
+				local steps: { string } = {}
+				local breakpoints: { number } = if def then def.breakpoints else {}
+				for _, bp in breakpoints do
+					local hex = Info.Hex(if tr.count >= bp then color else Ui.DIM)
+					table.insert(steps, `<font color="{hex}">{bp}</font>`)
+				end
+				local row = Ui.Button(traitsPanel, "", function()
+					choose({ kind = "trait", name = tr.name })
+				end, {
+					Name = `Trait{tr.name}`,
 					Size = UDim2.fromScale(1, 0.11),
 					LayoutOrder = i,
+					BackgroundColor3 = if tr.tier > 0 then Ui.CELL else Ui.PANEL,
+				})
+				Ui.Label(row, `<b>{tr.count}</b>  {tr.name}`, {
+					RichText = true,
+					Position = UDim2.fromScale(0.04, 0),
+					Size = UDim2.fromScale(0.6, 1),
 					TextXAlignment = Enum.TextXAlignment.Left,
-					TextColor3 = if tr.tier > 0 then Ui.GOOD else Ui.DIM,
+					TextColor3 = if tr.tier > 0 then color else Ui.DIM,
+				})
+				Ui.Label(row, table.concat(steps, " › "), {
+					RichText = true,
+					Position = UDim2.fromScale(0.6, 0),
+					Size = UDim2.fromScale(0.37, 1),
+					TextXAlignment = Enum.TextXAlignment.Right,
+				})
+				local sel = selection
+				Ui.Stroke(row, Ui.SELECT, 2).Enabled = sel.kind == "trait" and sel.name == tr.name
+			end
+			if #rows == 0 then
+				Ui.Label(traitsPanel, "Traits: put units on the board", {
+					Size = UDim2.fromScale(1, 0.11),
+					TextColor3 = Ui.DIM,
 				})
 			end
 		end
@@ -381,16 +536,36 @@ function App.Start(gui: ScreenGui)
 				})
 				Ui.Stroke(b, Ui.SELECT, 3).Enabled = s.kind == "item" and s.index == i
 			end
+			local owned: { any } = table.clone(you.bench)
+			local board: { any } = if mine then mine.board else {}
+			for _, u in board do
+				table.insert(owned, u)
+			end
 			for i, champion in you.shop do
 				local card = shopCards[i]
 				if card then
 					local def = Data.champions[champion]
 					if def then
-						card.Text = `{def.name}  ({def.cost}g)\n{table.concat(def.traits, ", ")}`
-						card.BackgroundColor3 = Ui.COST[def.cost]
+						local costColor = Ui.COST[def.cost]
+						local copies = Coach.Copies(owned, champion)
+						card.button.BackgroundColor3 = Ui.PANEL:Lerp(costColor, 0.35)
+						card.button.BackgroundTransparency = if you.gold >= def.cost then 0 else 0.5
+						card.stroke.Color = if copies >= 2 then Ui.SELECT else costColor
+						card.stroke.Thickness = if copies >= 2 then 5 else 3
+						card.name.Text = def.name
+						card.cost.Text = `{def.cost}g`
+						card.cost.TextColor3 = if you.gold >= def.cost then Ui.SELECT else Ui.BAD
+						card.traits.Text = Info.TraitList(def.traits)
+						card.owned.Text = if copies >= 2 then "★ 2-star!" elseif copies == 1 then "owned 1" else ""
 					else
-						card.Text = ""
-						card.BackgroundColor3 = Ui.CELL
+						card.button.BackgroundColor3 = Ui.CELL
+						card.button.BackgroundTransparency = 0.5
+						card.stroke.Color = Ui.CELL
+						card.stroke.Thickness = 1
+						card.name.Text = ""
+						card.cost.Text = ""
+						card.traits.Text = ""
+						card.owned.Text = ""
 					end
 				end
 			end
@@ -399,6 +574,43 @@ function App.Start(gui: ScreenGui)
 			lockButton.Text = if you.shopLocked then "Unlock" else "Lock"
 		end
 		readyButton.Visible = match.phase == "Planning" and you ~= nil and mine ~= nil and mine.alive
+
+		local pve = false
+		for _, f in match.fights do
+			if f.home == seat and f.pve then
+				pve = true
+			end
+		end
+		if you and mine and not overlay.Visible then
+			local cheapest: number? = nil
+			for _, champion in you.shop do
+				local def = Data.champions[champion]
+				if def and (cheapest == nil or def.cost < cheapest) then
+					cheapest = def.cost
+				end
+			end
+			coach.Text = Coach.Hint({
+				phase = match.phase,
+				alive = mine.alive,
+				level = you.level,
+				boardCount = #mine.board,
+				benchCount = #you.bench,
+				gold = you.gold,
+				cheapestOffer = cheapest,
+				bagCount = #you.bag,
+				pve = pve,
+			})
+		else
+			coach.Text = ""
+		end
+		if match.round ~= lastRound.round or match.phase ~= lastRound.phase then
+			lastRound = { round = match.round, phase = match.phase }
+			if match.phase == "Planning" then
+				showBanner(`Round {match.stage}-{match.inStage}  ·  Plan your board`, Ui.TEXT)
+			elseif match.phase == "Combat" then
+				showBanner(if pve then "Monsters!" else "Fight!", if pve then Ui.SELECT else Ui.BAD)
+			end
+		end
 
 		view:Show(if mine then mine.board else {}, if you then you.bench else {}, viewer, not replayer:Active())
 		highlightSelection()
@@ -415,8 +627,12 @@ function App.Start(gui: ScreenGui)
 		roundLabel.Text = `Round {match.stage}-{match.inStage}   {match.phase}   {secs}s`
 		local mine = me()
 		if you and mine then
+			local boardText = `Board {#mine.board}/{you.level}`
+			if #mine.board < you.level and #you.bench > 0 and match.phase == "Planning" then
+				boardText = `<font color="{Info.Hex(Ui.BAD)}">{boardText}</font>`
+			end
 			statsLabel.Text =
-				`HP {mine.health}    Gold {you.gold}    Level {you.level}  (XP {you.xp}/{you.xpToNext})    Board {#mine.board}/{you.level}`
+				`HP {mine.health}    Gold {you.gold}    Level {you.level}  (XP {you.xp}/{you.xpToNext})    {boardText}`
 		elseif seat == 0 then
 			statsLabel.Text = "Watching"
 		end
@@ -473,16 +689,44 @@ function App.Start(gui: ScreenGui)
 				say(`{Data.champions[n.champion].name} is now {Ui.Stars(n.star)}`, Ui.SELECT)
 			end
 		elseif msg.t == "match_over" then
-			overlay.Visible = true
-			if msg.placement == 1 then
-				overlay.Text = "YOU WIN!\nA new match starts in 15 s"
-				overlay.TextColor3 = Ui.GOOD
-			elseif msg.placement > 0 then
-				overlay.Text = `You placed #{msg.placement}\nA new match starts in 15 s`
-				overlay.TextColor3 = Ui.TEXT
-			else
-				overlay.Text = `Seat {msg.winner} won`
+			Ui.Clear(overlay)
+			local size = textSize()
+			local function line(text: string, color: Color3, big: boolean?)
+				local l = Ui.Label(overlay, text, {
+					ZIndex = 31,
+					Size = UDim2.new(1, 0, 0, if big then size * 3 else size * 1.6),
+					TextColor3 = color,
+					LayoutOrder = #overlay:GetChildren(),
+					Font = if big then Enum.Font.GothamBold else Enum.Font.GothamMedium,
+				})
+				local limit = l:FindFirstChildOfClass("UITextSizeConstraint")
+				if limit then
+					limit.MaxTextSize = if big then size * 2 else size
+				end
 			end
+			if msg.placement == 1 then
+				line("YOU WIN!", Ui.GOOD, true)
+			elseif msg.placement > 0 then
+				line(`You placed #{msg.placement}`, if msg.placement <= 4 then Ui.SELECT else Ui.TEXT, true)
+			else
+				line(`Seat {msg.winner} won`, Ui.TEXT, true)
+			end
+			local standings: { any } = if match then table.clone(match.players) else {}
+			table.sort(standings, function(a: any, b: any): boolean
+				local pa = if a.alive then 1 else a.placement
+				local pb = if b.alive then 1 else b.placement
+				if pa ~= pb then
+					return pa < pb
+				end
+				return a.seat < b.seat
+			end)
+			for _, p in standings do
+				local place = if p.alive then 1 else p.placement
+				line(`#{place}   {p.name}`, if p.seat == seat then Ui.SELECT else Ui.TEXT)
+			end
+			line("A new match starts in 15 s", Ui.DIM)
+			overlay.Visible = true
+			coach.Text = ""
 		end
 	end)
 

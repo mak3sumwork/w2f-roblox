@@ -150,3 +150,11 @@ The other 21 champions, in three batches. Each primitive once in the engine, tes
 | Delayed zone (lands later on the zone fixed at cast; a channel's is dropped if the channel broke) | `sim.pending` with `zone` (logs `Zone`) | effect `Delayed`: `delay`, `effects`; targets `ZoneEnemies` / `ZoneAllies` |
 | Burn by % of max Health per second | `Ability` DoT | DoT `healthPercent` |
 | Extra mana on a team rally | `rally` | passive `rallyManaBonus` |
+
+## R7 items (built 2026-12-13): all 36
+Each item is `Mods` keys implemented once (`Engine/Mods.luau` "Items" block), tested in `tests/items_r7.luau`. Crowd control goes through
+`Engine/Control.luau` (immunity, interrupts, displacement, first-CC hook). Hooks live where they act:
+`Damage.Deal` (parry, marks, far / zero-resist bonuses, ability / guard / sanctuary reductions, shield pierce, hit-by-ability, crit hooks,
+Health thresholds: dive, heartbreak, rescue), `Damage.land` (Undying / last beat), `resolveAttack` (dodge, crit immunity, Void Marks, water jet,
+chain), `resolveCast` (Book, mana share, charges, echo casts -> `sim.recasts`), death pass (`deathItems`: retribution, kill reward, vengeance),
+`prepare` (`fightStartItems`: Fickle Heart from stream "fickle<id>", Sanctuary Stone -> `sim.sanctuaries`), `resolveTimers` (sanctuary heal, surfacing).

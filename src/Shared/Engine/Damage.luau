@@ -3,6 +3,7 @@
 
 local CombatLog = require("./CombatLog")
 local Config = require("./CombatConfig")
+local Control = require("./Control")
 local Fixed = require("./Fixed")
 local Hex = require("./Hex")
 local Mods = require("./Mods")
@@ -53,10 +54,45 @@ function Damage.ApplyDamageMana(sim: Types.Sim)
 	end
 end
 
--- Percent less damage the target takes after mitigation: Mods damageReductionWithAllies (while another ally lives)
--- and fullStacksDamageReduction (while its attack stacks are full). Capped at 100.
-local function damageReduction(sim: Types.Sim, target: Types.Unit): number
+-- Causes that count as an enemy ability (Mods spellReduction).
+local ABILITY_CAUSES = { Spell = true, DoT = true, Burst = true, Trap = true }
+Damage.ABILITY_CAUSES = ABILITY_CAUSES
+
+local FOREVER = Config.HARD_LIMIT_TICK + 1
+
+-- Is `u` on a hex directly behind `guard` (a neighbour in the row toward the guard's own side)?
+local function behind(guard: Types.Unit, u: Types.Unit): boolean
+	local backRow = if guard.side == "A" then guard.y - 1 else guard.y + 1
+	return u.y == backRow and Hex.Distance(guard.x, guard.y, u.x, u.y) == 1
+end
+
+-- Percent less damage the target takes after mitigation: Mods damageReductionWithAllies (while another ally lives),
+-- fullStacksDamageReduction (while its attack stacks are full), spellReduction (enemy abilities), a living guard in
+-- front of it (Mods guardBehind) and a sanctuary it stands on or next to. Capped at 100.
+local function damageReduction(sim: Types.Sim, target: Types.Unit, cause: string): number
 	local reduction = 0
+	if ABILITY_CAUSES[cause] then
+		reduction += Mods.Get(target.mods, "spellReduction")
+	end
+	for _, u in ipairs(sim.units) do
+		if u ~= target and u.side == target.side and Unit.InFight(u) then
+			local guard = Mods.Get(u.mods, "guardBehind")
+			if guard > 0 and behind(u, target) then
+				reduction += guard
+				break
+			end
+		end
+	end
+	for _, place in sim.sanctuaries do
+		if
+			place.side == target.side
+			and sim.tick < place.expires
+			and Hex.Distance(place.x, place.y, target.x, target.y) <= 1
+		then
+			reduction += place.reduction
+			break
+		end
+	end
 	local withAllies = Mods.Get(target.mods, "damageReductionWithAllies")
 	if withAllies > 0 then
 		for _, u in ipairs(sim.units) do
@@ -142,14 +178,34 @@ function Damage.Ward(sim: Types.Sim, holder: Types.Unit)
 	Damage.Heal(sim, healer, holder, Fixed.PercentOf(holder.maxHp, ward.amount))
 end
 
--- Kills the target at once (an `Execute` Damage event for the Health it had left). A DeathWard saves it instead.
--- Returns true if the target died.
+-- A killing blow on a unit that cannot drop below 1 Health: Undying, or (once) Mods lastBeatTicks, which starts its
+-- Undying window with extra attack speed. True if it holds on at 1 Health.
+function Damage.HoldsOn(sim: Types.Sim, u: Types.Unit): boolean
+	if Statuses.Has(u, "Undying") then
+		return true
+	end
+	local ticks = Mods.Get(u.mods, "lastBeatTicks")
+	if ticks <= 0 or u.flags.lastBeat then
+		return false
+	end
+	u.flags.lastBeat = true
+	local speed = Mods.Get(u.mods, "lastBeatAttackSpeed")
+	Statuses.Apply(u, "Undying", 0, sim.tick + ticks, u.id, "lastBeat")
+	Statuses.Apply(u, "AttackSpeed", speed, sim.tick + ticks, u.id, "lastBeat")
+	table.insert(sim.events, CombatLog.Passive(sim.tick, u.id, "Last beat"))
+	table.insert(sim.events, CombatLog.Status(sim.tick, u.id, u.id, "Undying", ticks, 0))
+	return true
+end
+
+-- Kills the target at once (an `Execute` Damage event for the Health it had left). A DeathWard (or Undying) saves it
+-- instead. Returns true if the target died.
 function Damage.Execute(sim: Types.Sim, source: Types.Unit, target: Types.Unit): boolean
 	if target.hp <= 0 then
 		return false
 	end
 	local saved = Statuses.Has(target, "DeathWard")
-	local rest = if saved then target.hp - 1 else target.hp
+	local holds = not saved and Damage.HoldsOn(sim, target)
+	local rest = if saved or holds then target.hp - 1 else target.hp
 	target.hp -= rest
 	target.lastHitBy = source.id
 	if source.side ~= target.side then
@@ -158,9 +214,135 @@ function Damage.Execute(sim: Types.Sim, source: Types.Unit, target: Types.Unit):
 	table.insert(sim.events, CombatLog.Damage(sim.tick, source.id, target.id, rest, 0, "True", "Execute", target.hp))
 	if saved then
 		Damage.Ward(sim, target)
-		return false
 	end
-	return true
+	return target.hp <= 0
+end
+
+-- The free hex next to `anchor` nearest `u` (ties: neighbour order), or nil.
+local function freeBeside(sim: Types.Sim, anchor: Types.Unit, u: Types.Unit): Hex.Pos?
+	local best: Hex.Pos? = nil
+	local bestDist = math.huge
+	for _, n in Hex.Neighbors(anchor.x, anchor.y) do
+		if sim.grid[n.y * Hex.WIDTH + n.x] == nil then
+			local d = Hex.Distance(u.x, u.y, n.x, n.y)
+			if d < bestDist then
+				best = n
+				bestDist = d
+			end
+		end
+	end
+	return best
+end
+
+local function crossed(u: Types.Unit, before: number, percent: number): boolean
+	return percent > 0 and before * 100 >= percent * u.maxHp and u.hp * 100 < percent * u.maxHp
+end
+
+-- Health thresholds the target just crossed (it had `before` Health): a dive (Mods diveBelow), a broken heart
+-- (heartbreakBelow), and a rescue by an ally (rescueBelow; once per ally per rescuer, the lowest id first).
+local function thresholds(sim: Types.Sim, target: Types.Unit, before: number)
+	if target.hp <= 0 or target.hp >= before then
+		return
+	end
+	local m = target.mods
+	if not target.flags.dive and crossed(target, before, Mods.Get(m, "diveBelow")) then
+		target.flags.dive = true
+		local ticks = Mods.Get(m, "diveTicks")
+		Statuses.Apply(target, "Untargetable", 0, sim.tick + ticks, target.id, "dive")
+		table.insert(sim.events, CombatLog.Passive(sim.tick, target.id, "Dive"))
+		table.insert(sim.events, CombatLog.Status(sim.tick, target.id, target.id, "Untargetable", ticks, 0))
+		Damage.Heal(sim, target, target, Fixed.PercentOf(target.maxHp, Mods.Get(m, "diveHeal")))
+		target.surfaceAt = sim.tick + ticks
+	end
+	if not target.flags.heartbreak and crossed(target, before, Mods.Get(m, "heartbreakBelow")) then
+		target.flags.heartbreak = true
+		local speed = Mods.Get(m, "heartbreakAttackSpeed")
+		Statuses.Apply(target, "AttackSpeed", speed, FOREVER, target.id, "heartbreak")
+		Mods.Add(m, { omnivamp = Mods.Get(m, "heartbreakOmnivamp") })
+		table.insert(sim.events, CombatLog.Passive(sim.tick, target.id, "Heartbreak"))
+		table.insert(
+			sim.events,
+			CombatLog.Status(sim.tick, target.id, target.id, "AttackSpeed", FOREVER - sim.tick, speed)
+		)
+	end
+	for _, r in ipairs(sim.units) do
+		if r ~= target and r.side == target.side and Unit.InFight(r) and not r.rescued[target.id] then
+			local below = Mods.Get(r.mods, "rescueBelow")
+			if
+				below > 0
+				and crossed(target, before, below)
+				and Hex.Distance(r.x, r.y, target.x, target.y) <= Mods.Get(r.mods, "rescueRange")
+			then
+				r.rescued[target.id] = true
+				table.insert(sim.events, CombatLog.Passive(sim.tick, r.id, "Rescue"))
+				if Hex.Distance(r.x, r.y, target.x, target.y) > 1 then
+					local spot = freeBeside(sim, r, target)
+					if spot then
+						sim.grid[target.y * Hex.WIDTH + target.x] = nil
+						table.insert(
+							sim.events,
+							CombatLog.Dash(sim.tick, target.id, target.x, target.y, spot.x, spot.y, Config.DASH_TICKS)
+						)
+						target.x, target.y = spot.x, spot.y
+						sim.grid[spot.y * Hex.WIDTH + spot.x] = target.id
+					end
+				end
+				local shield = Fixed.PercentOf(r.maxHp, Mods.Get(r.mods, "rescueShieldPercent"))
+				Damage.GrantShield(sim, r, target, shield, sim.tick + Mods.Get(r.mods, "rescueShieldTicks"))
+				return
+			end
+		end
+	end
+end
+
+-- An enemy ability hit the target: mana (Mods manaWhenHitBySpell), a shield of a share of the hit and Ability Power
+-- (spellShieldPercent); and the source's Magic Resist shred (spellShred, stacking up to spellShredMax).
+local function hitByAbility(sim: Types.Sim, source: Types.Unit, target: Types.Unit, hit: number)
+	if target.hp <= 0 then
+		return
+	end
+	local tm = target.mods
+	Damage.GainMana(sim, target, Mods.Get(tm, "manaWhenHitBySpell"))
+	local shieldPercent = Mods.Get(tm, "spellShieldPercent")
+	if shieldPercent > 0 then
+		Damage.GrantShield(
+			sim,
+			target,
+			target,
+			Fixed.PercentOf(hit, shieldPercent),
+			sim.tick + Mods.Get(tm, "spellShieldTicks")
+		)
+		target.ap += Mods.Get(tm, "apWhenHitBySpell")
+	end
+	local shred = Mods.Get(source.mods, "spellShred")
+	if shred > 0 then
+		local stackKey = `{source.id}:shred`
+		local stacks = math.min((target.stacks[stackKey] or 0) + 1, Mods.Get(source.mods, "spellShredMax"))
+		target.stacks[stackKey] = stacks
+		Statuses.Apply(target, "MagicResist", -shred * stacks, FOREVER, source.id, stackKey)
+	end
+end
+
+-- The source's crit landed: interrupt (Mods critInterrupt), Armor shred (critShred, stacking) and a mark that makes the
+-- source's allies hit harder (critMarkTicks).
+local function critLanded(sim: Types.Sim, source: Types.Unit, target: Types.Unit)
+	local sm = source.mods
+	if Mods.Has(sm, "critInterrupt") then
+		Control.Interrupt(sim, target, true)
+	end
+	local shred = Mods.Get(sm, "critShred")
+	if shred > 0 then
+		local stackKey = `{source.id}:shatter`
+		local total = (target.stacks[stackKey] or 0) + shred
+		target.stacks[stackKey] = total
+		Statuses.Apply(target, "Armor", -total, FOREVER, source.id, stackKey)
+	end
+	local markTicks = Mods.Get(sm, "critMarkTicks")
+	if markTicks > 0 then
+		local amp = Mods.Get(sm, "critMarkAmp")
+		Statuses.Apply(target, "Marked", amp, sim.tick + markTicks, source.id, `{source.id}:mark`)
+		table.insert(sim.events, CombatLog.Status(sim.tick, source.id, target.id, "Marked", markTicks, amp))
+	end
 end
 
 -- Mitigated damage reaches the target: shields first (oldest first), then Health. `raw` is the hit before mitigation
@@ -177,7 +359,8 @@ local function land(
 ): number
 	local absorbed = 0
 	local broken: { Types.Shield } = {}
-	while remaining > 0 and #target.shields > 0 do
+	local pierce = source ~= nil and source.side ~= target.side and Mods.Has(source.mods, "ignoreShields")
+	while remaining > 0 and #target.shields > 0 and not pierce do
 		local shield = target.shields[1]
 		local take = math.min(shield.amount, remaining)
 		shield.amount -= take
@@ -192,7 +375,7 @@ local function land(
 
 	local lost = math.min(remaining, target.hp)
 	local saved = lost >= target.hp and Statuses.Has(target, "DeathWard")
-	if saved then
+	if saved or (lost >= target.hp and Damage.HoldsOn(sim, target)) then
 		lost = target.hp - 1
 	end
 	target.hp -= lost
@@ -254,8 +437,40 @@ function Damage.Deal(
 	if target.hp <= 0 or amount <= 0 or target.outUntil ~= nil then
 		return 0
 	end
-	if source and source.side ~= target.side then
+	local enemy = source ~= nil and source.side ~= target.side
+	-- Parry: every Nth basic attack against the target does nothing; it strikes back for 100% of its AD.
+	local parry = Mods.Get(target.mods, "parryEvery")
+	if source and enemy and cause == "Attack" and parry > 0 then
+		target.attacksTaken += 1
+		if target.attacksTaken % parry == 0 then
+			table.insert(sim.events, CombatLog.Passive(sim.tick, target.id, "Parry"))
+			if source.hp > 0 then
+				Damage.Deal(sim, target, source, Unit.AttackDamage(target), "Physical", "Riposte")
+			end
+			return 0
+		end
+	end
+	if source and enemy then
 		local amp = Mods.Get(source.mods, "damageAmp")
+		for _, st in target.statuses do
+			if st.kind == "Marked" and st.source ~= source.id then
+				local marker = sim.units[st.source]
+				if marker and marker.side == source.side then
+					amp += st.amount
+				end
+			end
+		end
+		local far = Mods.Get(source.mods, "farDistance")
+		if
+			far > 0
+			and (cause == "Attack" or cause == "TwinShot")
+			and Hex.Distance(source.x, source.y, target.x, target.y) >= far
+		then
+			amp += Mods.Get(source.mods, "farDamage")
+		end
+		if cause == "Spell" and Unit.MagicResist(target) <= 0 then
+			amp += Mods.Get(source.mods, "zeroResistBonus")
+		end
 		if amp > 0 then
 			amount = Fixed.PercentOf(amount, 100 + amp)
 		end
@@ -282,7 +497,7 @@ function Damage.Deal(
 		remaining = (amount * 100) // (100 + Fixed.PercentOf(Unit.MagicResist(target), kept))
 	end
 	remaining = math.max(1, remaining)
-	local reduction = damageReduction(sim, target)
+	local reduction = damageReduction(sim, target, cause)
 	if reduction > 0 then
 		remaining = Fixed.PercentOf(remaining, 100 - reduction)
 	end
@@ -300,7 +515,17 @@ function Damage.Deal(
 	end
 
 	local mitigated = remaining
+	local before = target.hp
 	local lost = land(sim, source, target, remaining, amount, damageType, cause, crit)
+	if source and enemy then
+		if cause == "Spell" then
+			hitByAbility(sim, source, target, mitigated)
+		end
+		if crit then
+			critLanded(sim, source, target)
+		end
+	end
+	thresholds(sim, target, before)
 	if source and source.side ~= target.side and source.hp > 0 then
 		local vamp = Mods.Get(source.mods, "omnivamp")
 		if vamp > 0 then
@@ -343,7 +568,7 @@ end
 -- with Mods noHeal is never healed. Returns the Health restored and the overheal (what the heal had left past max Health).
 function Damage.Heal(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amount: number): (number, number)
 	amount = Damage.SuddenDeathHealing(sim, Fixed.PercentOf(amount, 100 + Mods.Get(target.mods, "healingReceived")))
-	if target.hp <= 0 or amount <= 0 or Mods.Has(target.mods, "noHeal") then
+	if target.hp <= 0 or amount <= 0 or Mods.Has(target.mods, "noHeal") or Damage.Heartbroken(source, target) then
 		return 0, 0
 	end
 	local wound = math.min(100, Statuses.Max(target, "Wound"))
@@ -354,6 +579,11 @@ function Damage.Heal(sim: Types.Sim, source: Types.Unit, target: Types.Unit, amo
 		table.insert(sim.events, CombatLog.Heal(sim.tick, source.id, target.id, healed, target.hp))
 	end
 	return math.max(0, healed), effective - math.max(0, healed)
+end
+
+-- A broken heart (Mods heartbreakBelow) takes no heals or shields from allies (its own still work).
+function Damage.Heartbroken(source: Types.Unit, target: Types.Unit): boolean
+	return target.flags.heartbreak == true and source ~= target and source.side == target.side
 end
 
 export type ShieldOptions = { key: string?, cap: number?, burst: Types.Burst?, raw: boolean? }
@@ -373,7 +603,7 @@ function Damage.GrantShield(
 		amount =
 			Damage.SuddenDeathHealing(sim, Fixed.PercentOf(amount, 100 + Mods.Get(target.mods, "shieldingReceived")))
 	end
-	if target.hp <= 0 or amount <= 0 then
+	if target.hp <= 0 or amount <= 0 or Damage.Heartbroken(source, target) then
 		return
 	end
 	if o.key then

@@ -48,6 +48,8 @@ function Fixtures.sim(
 		defs = {},
 		traps = {},
 		echoes = {},
+		sanctuaries = {},
+		recasts = {},
 	}
 	for i, u in units do
 		local unit = Unit.new(i, u.side, u.def, u.star or 1, u.x, u.y)

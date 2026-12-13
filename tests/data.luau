@@ -27,8 +27,17 @@ return function()
 	)
 	Check.equal(#Data.traitNames, 8, "7 classes + Helios")
 
-	-- Items: the 8 components + the 8 MVP items, stats = the sum of the components.
-	Check.equal(#Data.itemIds, 16, "8 components + 8 MVP items")
+	-- Items: every pair of the 8 components makes exactly one of the 36 items.
+	local components, finished = 0, 0
+	for _, id in Data.itemIds do
+		if Data.items[id].component then
+			components += 1
+		elseif Data.items[id].components then
+			finished += 1
+		end
+	end
+	Check.equal(components, 8, "8 components")
+	Check.equal(finished, 36, "36 items, one per pair of components")
 	local mvp = {
 		[11] = "Sayona's Casket",
 		[20] = "Fishtank",

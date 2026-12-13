@@ -79,6 +79,67 @@ Mods.KEYS = {
 	omnivamp = "sum", -- heals this percent of all damage it deals (after mitigation)
 	damageAmp = "sum", -- percent more damage dealt
 	rallyManaBonus = "sum", -- its team rallies: this much more mana (on top of rallyMana)
+
+	-- Items (docs/design/ITEMS.md; each is one behaviour, implemented once).
+	spellReduction = "sum", -- percent less damage from enemy abilities (spells, DoTs, bursts, traps)
+	manaWhenHitBySpell = "sum", -- mana each time an enemy ability hits it
+	spellShieldPercent = "sum", -- an enemy ability hits it: a shield of this percent of the hit...
+	spellShieldTicks = "max", -- ...for this long...
+	apWhenHitBySpell = "sum", -- ...and this much Ability Power for the rest of the fight (stacks)
+	adjacentDeathAttackDamage = "sum", -- an adjacent ally dies: this percent more AD for the fight (stacks)...
+	adjacentDeathResist = "sum", -- ...and this much Armor and Magic Resist
+	guardBehind = "max", -- while it lives, an ally on a hex directly behind it takes this percent less damage
+	ccBreakAttackSpeed = "max", -- first enemy crowd control: immune for the fight and this much attack speed
+	critInterrupt = "any", -- its crits interrupt a cast in progress (the victim keeps half its mana)
+	rescueBelow = "max", -- once per ally: an ally within rescueRange drops below this percent of max Health...
+	rescueRange = "max",
+	rescueShieldPercent = "max", -- ...it is pulled next to the holder and shielded for this percent of the holder's max Health...
+	rescueShieldTicks = "max", -- ...for this long
+	castManaShare = "sum", -- each cast: it and its adjacent ally closest to casting gain this much mana
+	killMana = "sum", -- it kills an enemy: this much mana...
+	killSpellBonus = "max", -- ...and its next cast deals this percent more damage
+	jetEvery = "max", -- every Nth attack a jet through the target and jetReach hexes behind it...
+	jetReach = "max",
+	jetDamage = "sum", -- ...for this much magic damage...
+	jetManaBurn = "sum", -- ...and every enemy hit loses this much mana
+	echoCastTicks = "max", -- this long after each cast it casts again...
+	echoCastStrength = "max", -- ...at this percent strength
+	dodgeFirst = "any", -- the first basic attack of each enemy against it misses
+	diveBelow = "max", -- once, below this percent of max Health: untargetable for diveTicks...
+	diveTicks = "max",
+	diveHeal = "max", -- ...heals this percent of max Health...
+	diveKnockTicks = "max", -- ...then knocks up adjacent enemies this long
+	lastBeatTicks = "max", -- once, a killing blow leaves it at 1 Health and it cannot drop lower for this long...
+	lastBeatAttackSpeed = "max", -- ...with this much attack speed
+	rangeBonus = "max", -- added to attack range
+	farDistance = "max", -- attacks on enemies at least this far away...
+	farDamage = "sum", -- ...deal this percent more
+	chargedAttacks = "max", -- after each cast its next N attacks...
+	chainCount = "max", -- ...also hit this many enemies nearest the target...
+	chainDamage = "sum", -- ...for this much magic damage
+	heartbreakBelow = "max", -- once, below this percent of max Health: heals and shields from allies stop working...
+	heartbreakAttackSpeed = "max", -- ...and it gains this much attack speed...
+	heartbreakOmnivamp = "max", -- ...and this much omnivamp for the rest of the fight
+	unmovable = "sum", -- enemies cannot move or knock it up; each try gives this much Armor and Magic Resist (stacks)
+	parryEvery = "max", -- every Nth basic attack against it does nothing, and it strikes back for 100% of its AD
+	sanctuaryTicks = "max", -- its starting hex is a sanctuary this long: allies on it or next to it...
+	sanctuaryReduction = "max", -- ...take this percent less damage...
+	sanctuaryHeal = "max", -- ...and heal this percent of max Health per second
+	critImmune = "any", -- cannot be critically struck
+	critShred = "sum", -- its crits remove this much Armor from the target for the fight (stacks)
+	markDetonate = "max", -- every attack marks the target; at this many marks they detonate...
+	markDamage = "sum", -- ...for this much magic damage...
+	markWound = "max", -- ...and Wound this percent...
+	markWoundTicks = "max", -- ...for this long
+	ignoreShields = "any", -- its damage skips shields
+	deathRetribution = "sum", -- when it dies its killer takes this percent of its max Health as true damage
+	spellShred = "sum", -- each of its ability hits removes this much Magic Resist (stacks)...
+	spellShredMax = "max", -- ...up to this many times
+	zeroResistBonus = "sum", -- percent more ability damage to targets with 0 Magic Resist
+	bookEvery = "max", -- every Nth cast is at double strength
+	critMarkTicks = "max", -- its crits mark the target this long: every other ally deals...
+	critMarkAmp = "max", -- ...this percent more damage to it
+	fickle = "any", -- rolls one random bonus at the start of each fight
 }
 
 function Mods.new(): Mods
@@ -170,6 +231,31 @@ function Mods.Validate(m: any, path: string, perStar: boolean?): { string }
 	pair("rocketAfter", "rocketDamage")
 	pair("rocketAfter", "rocketCount")
 	pair("adjacentAllyResist", "adjacentAllyMax")
+	pair("spellShieldPercent", "spellShieldTicks")
+	pair("adjacentDeathAttackDamage", "adjacentDeathResist")
+	pair("rescueBelow", "rescueRange")
+	pair("rescueBelow", "rescueShieldPercent")
+	pair("rescueBelow", "rescueShieldTicks")
+	pair("killMana", "killSpellBonus")
+	pair("jetEvery", "jetDamage")
+	pair("jetEvery", "jetReach")
+	pair("echoCastTicks", "echoCastStrength")
+	pair("diveBelow", "diveTicks")
+	pair("diveBelow", "diveHeal")
+	pair("diveBelow", "diveKnockTicks")
+	pair("lastBeatTicks", "lastBeatAttackSpeed")
+	pair("farDistance", "farDamage")
+	pair("chargedAttacks", "chainCount")
+	pair("chargedAttacks", "chainDamage")
+	pair("heartbreakBelow", "heartbreakAttackSpeed")
+	pair("heartbreakBelow", "heartbreakOmnivamp")
+	pair("sanctuaryTicks", "sanctuaryReduction")
+	pair("sanctuaryTicks", "sanctuaryHeal")
+	pair("markDetonate", "markDamage")
+	pair("markDetonate", "markWound")
+	pair("markDetonate", "markWoundTicks")
+	pair("spellShred", "spellShredMax")
+	pair("critMarkTicks", "critMarkAmp")
 	pair("splashEvery", "splashDamage")
 	if m.attackShieldPercent ~= nil and m.startShieldPercent == nil then
 		table.insert(errors, `{path}: attackShieldPercent refills the startShieldPercent shield`)

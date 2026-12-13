@@ -78,6 +78,8 @@ export type StatusKind =
 	| "HealthPercent" -- amount percent more max Health (and Health) while it lasts
 	| "DamageHeal" -- heals amount percent of the Health it loses
 	| "CcImmune" -- enemy stuns, roots, taunts and displacements do nothing while the source lives
+	| "Marked" -- every ally of the source except the source deals amount percent more damage to the holder
+	| "Undying" -- the holder cannot drop below 1 Health
 
 -- Fields by effect type:
 --   Damage: damageType, amount          Shield: amount, duration (ticks)     Heal: amount
@@ -466,6 +468,8 @@ export type Sim = {
 	pending: { Pending }, -- effects that land on a later tick (waves), in the order they were scheduled
 	defs: { [number]: ChampionDef }, -- every champion the fight may need (costs for StrongestEnemies)
 	traps: { Trap }, -- traps on the board, in the order they were laid
+	sanctuaries: { Sanctuary }, -- protected hexes (Mods sanctuaryTicks), in the order they were made
+	recasts: { Recast }, -- casts that repeat later (Mods echoCastTicks), in the order they were scheduled
 	echoes: { Echo }, -- units listening for an enemy cast, in the order they started
 }
 
@@ -496,6 +500,20 @@ export type Pending = {
 }
 
 export type Zone = { x: number, y: number, radius: number }
+
+-- Allies on (x, y) or next to it take `reduction` percent less damage and heal `heal` percent of max Health a second.
+export type Sanctuary = {
+	x: number,
+	y: number,
+	side: Side,
+	source: number,
+	expires: number,
+	reduction: number,
+	heal: number,
+}
+
+-- A cast that repeats at `at` with these effects (a copy: never heard by an Echo, never repeats again).
+export type Recast = { at: number, unit: Unit, ability: Ability, strength: number, name: string, effects: { Effect } }
 
 -- A unit listening for an enemy cast (Echo).
 export type Echo = {

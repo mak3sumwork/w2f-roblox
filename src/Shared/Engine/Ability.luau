@@ -46,7 +46,7 @@ local function scaled(caster: Types.Unit, damageType: Types.DamageType, amount: 
 	elseif damageType == "Physical" and caster.baseAd > 0 then
 		amount = Fixed.MulDiv(amount, Unit.AttackDamage(caster), caster.baseAd)
 	end
-	return Fixed.PercentOf(amount, 100 + Mods.Get(caster.mods, "abilityDamage"))
+	return Fixed.PercentOf(amount, 100 + Mods.Get(caster.mods, "abilityDamage") + caster.spellBonus)
 end
 
 local function key(x: number, y: number): number
@@ -142,7 +142,7 @@ local function hit(
 	local canCrit = effect.canCrit == true or Mods.Has(caster.mods, "abilityCrit")
 	for i, t in targets do
 		local this = Fixed.PercentOf(amount, 100 + (bonus[t.id] or 0))
-		local crit = canCrit and t.hp > 0 and sim.rng:Chance(caster.critChance)
+		local crit = canCrit and t.hp > 0 and sim.rng:Chance(caster.critChance) and Unit.Critable(t)
 		local dealt = if crit then Unit.CritAmount(caster, this) else this
 		Damage.Deal(sim, caster, t, dealt, damageType, "Spell", crit, effect.armorPen)
 		if effect.allyStrike then
@@ -953,7 +953,28 @@ local function echoesRunOut(sim: Types.Sim)
 	end
 end
 
--- Waves and Delayed effects whose tick has come, in the order they were scheduled; then echoes that ran out.
+-- Repeated casts whose tick has come (Mods echoCastTicks): the same effects again at their strength, if the caster
+-- still fights and the first effect has a target.
+local function resolveRecasts(sim: Types.Sim)
+	if #sim.recasts == 0 then
+		return
+	end
+	local due: { Types.Recast } = {}
+	local later: { Types.Recast } = {}
+	for _, r in sim.recasts do
+		table.insert(if r.at <= sim.tick then due else later, r)
+	end
+	sim.recasts = later
+	for _, r in due do
+		if Unit.InFight(r.unit) and canRun(sim, r.unit, r.effects) then
+			table.insert(sim.events, CombatLog.Passive(sim.tick, r.unit.id, "Echo cast"))
+			Ability.Cast(sim, r.unit, r.ability, 0, r.strength, { name = r.name, effects = r.effects })
+		end
+	end
+end
+
+-- Waves and Delayed effects whose tick has come, in the order they were scheduled; then echoes that ran out, then
+-- repeated casts.
 function Ability.ResolvePending(sim: Types.Sim)
 	if #sim.pending > 0 then
 		local due: { Types.Pending } = {}
@@ -971,6 +992,7 @@ function Ability.ResolvePending(sim: Types.Sim)
 		end
 	end
 	echoesRunOut(sim)
+	resolveRecasts(sim)
 end
 
 return Ability

@@ -125,6 +125,7 @@ function Unit.Bake(unit: Types.Unit)
 	unit.ap += get(m, "abilityPower")
 	unit.attackSpeedBonus += get(m, "attackSpeed")
 	unit.critChance += get(m, "critChance")
+	unit.range += get(m, "rangeBonus")
 	unit.critDamage += get(m, "critDamage")
 	if unit.manaMax > 0 then
 		unit.manaMax += get(m, "maxMana")
@@ -141,6 +142,11 @@ end
 function Unit.StacksFull(unit: Types.Unit): boolean
 	local max = Mods.Get(unit.mods, "attackStacksMax")
 	return max > 0 and unit.attackStacks >= max
+end
+
+-- Can a hit on this unit be a critical strike? (Mods critImmune says no.)
+function Unit.Critable(unit: Types.Unit): boolean
+	return not Mods.Has(unit.mods, "critImmune")
 end
 
 -- A critical strike's damage.

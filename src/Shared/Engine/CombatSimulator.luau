@@ -41,6 +41,7 @@ type Declaration = {
 local CombatSimulator = {}
 
 local SIDES: { Types.Side } = { "A", "B" }
+local FOREVER = Config.HARD_LIMIT_TICK + 1
 
 local function key(x: number, y: number): number
 	return y * Hex.WIDTH + x
@@ -219,6 +220,72 @@ local function boardPilot(sim: Types.Sim, u: Types.Unit)
 	end
 end
 
+-- Fickle Heart's bonuses, rolled per unit from the fight's seed (stream "fickle<id>").
+local FICKLE: { { name: string, apply: (u: Types.Unit) -> () } } = {
+	{
+		name = "+30% AD",
+		apply = function(u)
+			u.ad = Fixed.PercentOf(u.ad, 130)
+		end,
+	},
+	{
+		name = "+30 AP",
+		apply = function(u)
+			u.ap += 30
+		end,
+	},
+	{
+		name = "+30% Attack Speed",
+		apply = function(u)
+			u.attackSpeedBonus += 30
+		end,
+	},
+	{
+		name = "+25% max Health",
+		apply = function(u)
+			u.maxHp = Fixed.PercentOf(u.maxHp, 125)
+			u.hp = u.maxHp
+		end,
+	},
+	{
+		name = "20% Omnivamp",
+		apply = function(u)
+			Mods.Add(u.mods, { omnivamp = 20 })
+		end,
+	},
+	{
+		name = "+40 Armor and MR",
+		apply = function(u)
+			u.armor += 40
+			u.mr += 40
+		end,
+	},
+}
+
+-- Items that act once at the start: Fickle Heart rolls its bonus, Sanctuary Stone blesses the starting hex.
+local function fightStartItems(setup: Types.Setup, sim: Types.Sim, u: Types.Unit)
+	if Mods.Has(u.mods, "fickle") then
+		local before = u.maxHp
+		local roll = FICKLE[Rng.new(setup.seed):Stream(`fickle{u.id}`):Below(#FICKLE) + 1]
+		roll.apply(u)
+		sim.teamMaxHp[u.side] += u.maxHp - before
+		emit(sim, CombatLog.Passive(sim.tick, u.id, `Fickle: {roll.name}`))
+	end
+	local ticks = Mods.Get(u.mods, "sanctuaryTicks")
+	if ticks > 0 then
+		table.insert(sim.sanctuaries, {
+			x = u.x,
+			y = u.y,
+			side = u.side,
+			source = u.id,
+			expires = ticks,
+			reduction = Mods.Get(u.mods, "sanctuaryReduction"),
+			heal = Mods.Get(u.mods, "sanctuaryHeal"),
+		})
+		emit(sim, CombatLog.Zone(sim.tick, u.id, u.x, u.y, 1, ticks))
+	end
+end
+
 -- Before tick 1: items, traits and row auras become mods, then every unit bakes them into its stats.
 -- Returns each side's traits.
 local function prepare(
@@ -288,6 +355,9 @@ local function prepare(
 	end
 	for _, u in ipairs(sim.units) do
 		boardPilot(sim, u)
+	end
+	for _, u in ipairs(sim.units) do
+		fightStartItems(setup, sim, u)
 	end
 	return traits
 end
@@ -465,10 +535,32 @@ end
 -- Mana regeneration (x4 in overtime, carried in thirtieths, nothing while casting) and pulses (Mods pulseTicks).
 local function resolveTimers(sim: Types.Sim)
 	local factor = speedFactor(sim)
+	for _, place in sim.sanctuaries do
+		if sim.tick < place.expires and sim.tick % Fixed.TICKS_PER_SECOND == 0 and place.heal > 0 then
+			for _, a in ipairs(sim.units) do
+				if a.side == place.side and Unit.InFight(a) and Hex.Distance(place.x, place.y, a.x, a.y) <= 1 then
+					Damage.Heal(sim, sim.units[place.source], a, Fixed.PercentOf(a.maxHp, place.heal))
+				end
+			end
+		end
+	end
 	for _, u in ipairs(sim.units) do
 		local outUntil = u.outUntil
 		if outUntil and u.hp > 0 and sim.tick >= outUntil then
 			comeBack(sim, u)
+		end
+		local surfaceAt = u.surfaceAt
+		if surfaceAt and sim.tick >= surfaceAt then
+			u.surfaceAt = nil
+			if Unit.InFight(u) then
+				emit(sim, CombatLog.Passive(sim.tick, u.id, "Surface"))
+				local ticks = Mods.Get(u.mods, "diveKnockTicks")
+				for _, e in ipairs(sim.units) do
+					if e.side ~= u.side and Unit.InFight(e) and Hex.Distance(u.x, u.y, e.x, e.y) == 1 then
+						Control.Apply(sim, u, e, "Stun", ticks, `{u.id}:surface`, true)
+					end
+				end
+			end
 		end
 		if u.reviveAt ~= nil and not u.dead and sim.tick >= u.reviveAt then
 			u.reviveAt = nil
@@ -513,6 +605,85 @@ local function woundOnHit(sim: Types.Sim, attacker: Types.Unit, target: Types.Un
 	end
 end
 
+local bulletLanded: (sim: Types.Sim, attacker: Types.Unit, target: Types.Unit) -> ()
+local attackExtras: (sim: Types.Sim, attacker: Types.Unit, target: Types.Unit) -> ()
+
+-- The enemies nearest `target` (not it), ties: lowest id, at most `count`.
+local function nearestTo(sim: Types.Sim, side: Types.Side, target: Types.Unit, count: number): { Types.Unit }
+	local list: { Types.Unit } = {}
+	for _, e in ipairs(sim.units) do
+		if e ~= target and e.side ~= side and Targeting.CanBeTargeted(e) then
+			table.insert(list, e)
+		end
+	end
+	table.sort(list, function(a, b)
+		local da = Hex.Distance(target.x, target.y, a.x, a.y)
+		local db = Hex.Distance(target.x, target.y, b.x, b.y)
+		if da ~= db then
+			return da < db
+		end
+		return a.id < b.id
+	end)
+	local out: { Types.Unit } = {}
+	for i = 1, math.min(count, #list) do
+		out[i] = list[i]
+	end
+	return out
+end
+
+-- On-hit effects of every bullet (the twin shot too): Wound (Mods attackWound) and Void Marks (markDetonate: at N marks
+-- from this attacker they detonate for magic damage and a Wound).
+bulletLanded = function(sim: Types.Sim, attacker: Types.Unit, target: Types.Unit)
+	woundOnHit(sim, attacker, target)
+	local m = attacker.mods
+	local detonate = Mods.Get(m, "markDetonate")
+	if detonate > 0 and target.hp > 0 then
+		local marks = (target.marks[attacker.id] or 0) + 1
+		if marks >= detonate then
+			target.marks[attacker.id] = 0
+			emit(sim, CombatLog.Area(sim.tick, attacker.id, target.x, target.y, 0, "Detonate"))
+			Damage.Deal(sim, attacker, target, Mods.Get(m, "markDamage"), "Magic", "Detonate")
+			if target.hp > 0 then
+				local ticks = Mods.Get(m, "markWoundTicks")
+				local wound = Mods.Get(m, "markWound")
+				Statuses.Apply(target, "Wound", wound, sim.tick + ticks, attacker.id, `{attacker.id}:marks`)
+				emitStatus(sim, attacker, target, "Wound", wound, ticks)
+			end
+		else
+			target.marks[attacker.id] = marks
+		end
+	end
+end
+
+-- Once per attack that hit: a water jet every Nth attack (Mods jetEvery: magic damage and mana burn along the line
+-- through the target) and a charged attack's chain lightning (chargedAttacks, after a cast).
+attackExtras = function(sim: Types.Sim, attacker: Types.Unit, target: Types.Unit)
+	local m = attacker.mods
+	local jet = Mods.Get(m, "jetEvery")
+	if jet > 0 and attacker.attackCount % jet == 0 and Targeting.CanBeTargeted(target) then
+		local saved = attacker.target
+		attacker.target = target.id
+		local line = Targeting.Select(sim, attacker, { kind = "PierceLine", radius = Mods.Get(m, "jetReach") })
+		attacker.target = saved
+		emit(sim, CombatLog.Area(sim.tick, attacker.id, target.x, target.y, 0, "Jet"))
+		local burn = Mods.Get(m, "jetManaBurn")
+		for _, e in line do
+			Damage.Deal(sim, attacker, e, Mods.Get(m, "jetDamage"), "Magic", "Jet")
+			local lost = math.min(e.mana, burn)
+			if lost > 0 and e.hp > 0 then
+				e.mana -= lost
+				emit(sim, CombatLog.Mana(sim.tick, e.id, e.mana))
+			end
+		end
+	end
+	if attacker.charges > 0 then
+		attacker.charges -= 1
+		for _, e in nearestTo(sim, attacker.side, target, Mods.Get(m, "chainCount")) do
+			Damage.Deal(sim, attacker, e, Mods.Get(m, "chainDamage"), "Magic", "Chain")
+		end
+	end
+end
+
 local function resolveAttack(sim: Types.Sim, d: Declaration)
 	local attacker = d.unit
 	local target = d.target :: Types.Unit
@@ -520,8 +691,12 @@ local function resolveAttack(sim: Types.Sim, d: Declaration)
 		return
 	end
 	local m = attacker.mods
-	local crit = sim.rng:Chance(attacker.critChance)
+	local crit = sim.rng:Chance(attacker.critChance) and Unit.Critable(target)
 	local miss = Statuses.Has(attacker, "Blind")
+	if not miss and Mods.Has(target.mods, "dodgeFirst") and not target.dodged[attacker.id] then
+		target.dodged[attacker.id] = true -- the first attack of each enemy slips off
+		miss = true
+	end
 	emit(
 		sim,
 		CombatLog.Attack(
@@ -560,7 +735,7 @@ local function resolveAttack(sim: Types.Sim, d: Declaration)
 				break
 			end
 			local victim = enemies[sim.rng:Below(#enemies) + 1]
-			local rocketCrit = sim.rng:Chance(attacker.critChance)
+			local rocketCrit = sim.rng:Chance(attacker.critChance) and Unit.Critable(victim)
 			local damage = Mods.Get(m, "rocketDamage")
 			Damage.Deal(
 				sim,
@@ -579,14 +754,15 @@ local function resolveAttack(sim: Types.Sim, d: Declaration)
 			amount = Unit.CritAmount(attacker, amount)
 		end
 		Damage.Deal(sim, attacker, target, amount, "Physical", "Attack", crit)
-		woundOnHit(sim, attacker, target)
+		bulletLanded(sim, attacker, target)
 		-- Twin shot: every Nth attack a second bullet hits the same target for a share of the first one.
 		local every = Mods.Get(m, "twinShotEvery")
 		if every > 0 and attacker.attackCount % every == 0 and target.hp > 0 then
 			local twin = Fixed.PercentOf(amount, Mods.Get(m, "twinShotDamage"))
 			Damage.Deal(sim, attacker, target, twin, "Physical", "TwinShot", crit)
-			woundOnHit(sim, attacker, target)
+			bulletLanded(sim, attacker, target)
 		end
+		attackExtras(sim, attacker, target)
 		-- Splash: every Nth attack also hits the targetable enemy nearest the target (ties: lowest id).
 		local splashEvery = Mods.Get(m, "splashEvery")
 		if splashEvery > 0 and attacker.attackCount % splashEvery == 0 then
@@ -655,7 +831,54 @@ local function resolveCast(sim: Types.Sim, d: Declaration)
 	emit(sim, CombatLog.Mana(sim.tick, u.id, 0))
 	u.castUntil = sim.tick + ability.castTicks
 	u.attackReady = math.max(u.attackReady, sim.tick) + ability.castTicks -- the attack timer pauses during the cast
-	Ability.Cast(sim, u, ability, Config.CAST_WINDUP_TICKS // speedFactor(sim))
+	local m = u.mods
+	local strength = 100
+	local book = Mods.Get(m, "bookEvery")
+	if book > 0 and (u.casts + 1) % book == 0 then
+		strength = 200 -- written in the Book: double power
+		emit(sim, CombatLog.Passive(sim.tick, u.id, "Book"))
+	end
+	Ability.Cast(sim, u, ability, Config.CAST_WINDUP_TICKS // speedFactor(sim), strength)
+	u.spellBonus = 0
+	u.charges = math.max(u.charges, Mods.Get(m, "chargedAttacks"))
+	-- Mana share: the caster and its adjacent ally closest to casting.
+	local share = Mods.Get(m, "castManaShare")
+	if share > 0 then
+		Damage.GainMana(sim, u, share)
+		local best: Types.Unit? = nil
+		local bestShare = -1
+		for _, a in ipairs(sim.units) do
+			if
+				a ~= u
+				and a.side == u.side
+				and Unit.InFight(a)
+				and a.manaMax > 0
+				and Hex.Distance(u.x, u.y, a.x, a.y) == 1
+			then
+				local fill = a.mana * 1000 // a.manaMax
+				if a.mana < a.manaMax and fill > bestShare then
+					best = a
+					bestShare = fill
+				end
+			end
+		end
+		if best then
+			Damage.GainMana(sim, best, share)
+		end
+	end
+	-- Echo cast: the same cast again later, weaker.
+	local echoTicks = Mods.Get(m, "echoCastTicks")
+	if echoTicks > 0 then
+		local name, effects = Ability.Phase(ability, u.casts)
+		table.insert(sim.recasts, {
+			at = sim.tick + echoTicks,
+			unit = u,
+			ability = ability,
+			strength = Mods.Get(m, "echoCastStrength"),
+			name = name,
+			effects = effects,
+		})
+	end
 end
 
 -- A side lost another rallyStep percent of its starting Health: every living unit that rallies heals and gains mana,
@@ -800,6 +1023,34 @@ local function eject(sim: Types.Sim, u: Types.Unit)
 	end
 end
 
+-- Item hooks on a death: the killer takes retribution (Mods deathRetribution) or gets its kill reward (killMana,
+-- killSpellBonus); adjacent allies with adjacentDeathAttackDamage grow for the rest of the fight.
+local function deathItems(sim: Types.Sim, u: Types.Unit)
+	local killer = if u.lastHitBy then sim.units[u.lastHitBy] else nil
+	if killer and killer.side ~= u.side and killer.hp > 0 then
+		local retribution = Mods.Get(u.mods, "deathRetribution")
+		if retribution > 0 then
+			Damage.Deal(sim, u, killer, Fixed.PercentOf(u.maxHp, retribution), "True", "Retribution")
+		end
+		if killer.hp > 0 and Mods.Get(killer.mods, "killMana") > 0 then
+			Damage.GainMana(sim, killer, Mods.Get(killer.mods, "killMana"))
+			killer.spellBonus = math.max(killer.spellBonus, Mods.Get(killer.mods, "killSpellBonus"))
+		end
+	end
+	for _, a in ipairs(sim.units) do
+		local grow = Mods.Get(a.mods, "adjacentDeathAttackDamage")
+		if grow > 0 and a.side == u.side and Unit.InFight(a) and Hex.Distance(a.x, a.y, u.x, u.y) == 1 then
+			local stacks = (a.stacks.adjacentDeaths or 0) + 1
+			a.stacks.adjacentDeaths = stacks
+			local resist = Mods.Get(a.mods, "adjacentDeathResist") * stacks
+			Statuses.Apply(a, "AttackDamage", grow * stacks, FOREVER, a.id, "adjacentDeaths")
+			Statuses.Apply(a, "Armor", resist, FOREVER, a.id, "adjacentDeaths")
+			Statuses.Apply(a, "MagicResist", resist, FOREVER, a.id, "adjacentDeaths")
+			emit(sim, CombatLog.Passive(sim.tick, a.id, "Vengeance"))
+		end
+	end
+end
+
 -- A unit dropped during a duel: the living winner heals a share of its max Health and keeps the AD for the fight.
 local function duelLost(sim: Types.Sim, u: Types.Unit)
 	for _, st in u.statuses do
@@ -844,6 +1095,7 @@ local function deathPass(sim: Types.Sim, died: { A: boolean, B: boolean }): bool
 			raiseThrall(sim, u)
 			u.dots = {}
 			eject(sim, u)
+			deathItems(sim, u)
 			sim.deaths[u.side] += 1
 			died[u.side] = true
 			for _, e in ipairs(sim.units) do
@@ -1007,6 +1259,8 @@ function CombatSimulator.Prepare(setup: Types.Setup): Prepared
 		defs = setup.champions,
 		traps = {},
 		echoes = {},
+		sanctuaries = {},
+		recasts = {},
 	}
 	local refs, items = buildUnits(setup, sim)
 	local traits = prepare(setup, sim, items)

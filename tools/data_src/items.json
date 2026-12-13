@@ -70,6 +70,18 @@
   ],
   "items": [
     {
+      "id": 10,
+      "name": "Big Helmet",
+      "components": [
+        1,
+        1
+      ],
+      "effects": {
+        "spellReduction": 30,
+        "manaWhenHitBySpell": 10
+      }
+    },
+    {
       "id": 11,
       "name": "Sayona's Casket",
       "components": [
@@ -79,6 +91,101 @@
       "effects": {
         "rowManaRegen": 2,
         "rowMagicResist": 20
+      }
+    },
+    {
+      "id": 12,
+      "name": "Soldiers' Soul",
+      "components": [
+        1,
+        3
+      ],
+      "effects": {
+        "adjacentDeathAttackDamage": 20,
+        "adjacentDeathResist": 20
+      }
+    },
+    {
+      "id": 13,
+      "name": "Guardians Armor",
+      "components": [
+        1,
+        4
+      ],
+      "effects": {
+        "guardBehind": 25
+      }
+    },
+    {
+      "id": 14,
+      "name": "Gylachster",
+      "components": [
+        1,
+        5
+      ],
+      "effects": {
+        "ccBreakAttackSpeed": 25
+      }
+    },
+    {
+      "id": 15,
+      "name": "Mage Shield",
+      "components": [
+        1,
+        6
+      ],
+      "effects": {
+        "spellShieldPercent": 50,
+        "spellShieldSeconds": 4,
+        "apWhenHitBySpell": 8
+      }
+    },
+    {
+      "id": 16,
+      "name": "Head Shot",
+      "components": [
+        1,
+        7
+      ],
+      "effects": {
+        "critInterrupt": true
+      }
+    },
+    {
+      "id": 17,
+      "name": "Mother's Hands",
+      "components": [
+        1,
+        8
+      ],
+      "effects": {
+        "rescueBelow": 25,
+        "rescueRange": 3,
+        "rescueShieldPercent": 20,
+        "rescueShieldSeconds": 4
+      }
+    },
+    {
+      "id": 18,
+      "name": "Tear Of Mother",
+      "components": [
+        2,
+        2
+      ],
+      "effects": {
+        "castManaShare": 15
+      }
+    },
+    {
+      "id": 19,
+      "name": "Unalive Sword",
+      "components": [
+        2,
+        3
+      ],
+      "effects": {
+        "killMana": 40,
+        "killSpellBonus": 25
       }
     },
     {
@@ -94,6 +201,58 @@
       }
     },
     {
+      "id": 21,
+      "name": "Water Gun",
+      "components": [
+        2,
+        5
+      ],
+      "effects": {
+        "jetEvery": 3,
+        "jetReach": 2,
+        "jetDamage": 80,
+        "jetManaBurn": 15
+      }
+    },
+    {
+      "id": 22,
+      "name": "Divine Magic",
+      "components": [
+        2,
+        6
+      ],
+      "effects": {
+        "echoCastSeconds": 1.5,
+        "echoCastStrength": 30
+      }
+    },
+    {
+      "id": 23,
+      "name": "Fishscale",
+      "components": [
+        2,
+        7
+      ],
+      "effects": {
+        "dodgeFirst": true,
+        "abilityCrit": true
+      }
+    },
+    {
+      "id": 24,
+      "name": "Blue Whale",
+      "components": [
+        2,
+        8
+      ],
+      "effects": {
+        "diveBelow": 40,
+        "diveSeconds": 1.5,
+        "diveHeal": 25,
+        "diveKnockSeconds": 1
+      }
+    },
+    {
       "id": 25,
       "name": "Soul's Sword",
       "components": [
@@ -102,6 +261,44 @@
       ],
       "effects": {
         "damagePerEnemyDeath": 6
+      }
+    },
+    {
+      "id": 26,
+      "name": "Deadbeat",
+      "components": [
+        3,
+        4
+      ],
+      "effects": {
+        "lastBeatSeconds": 3,
+        "lastBeatAttackSpeed": 50
+      }
+    },
+    {
+      "id": 27,
+      "name": "Gunfire",
+      "components": [
+        3,
+        5
+      ],
+      "effects": {
+        "rangeBonus": 1,
+        "farDistance": 3,
+        "farDamage": 20
+      }
+    },
+    {
+      "id": 28,
+      "name": "Electroblade",
+      "components": [
+        3,
+        6
+      ],
+      "effects": {
+        "chargedAttacks": 3,
+        "chainCount": 2,
+        "chainDamage": 60
       }
     },
     {
@@ -114,6 +311,66 @@
       "effects": {
         "abilityCrit": true,
         "executeBelow": 12
+      }
+    },
+    {
+      "id": 30,
+      "name": "HeartBroke",
+      "components": [
+        3,
+        8
+      ],
+      "effects": {
+        "heartbreakBelow": 50,
+        "heartbreakAttackSpeed": 40,
+        "heartbreakOmnivamp": 20
+      }
+    },
+    {
+      "id": 31,
+      "name": "Ironroot Plate",
+      "components": [
+        4,
+        4
+      ],
+      "effects": {
+        "unmovable": 15
+      }
+    },
+    {
+      "id": 32,
+      "name": "Riposte Guard",
+      "components": [
+        4,
+        5
+      ],
+      "effects": {
+        "parryEvery": 4
+      }
+    },
+    {
+      "id": 33,
+      "name": "Sanctuary Stone",
+      "components": [
+        4,
+        6
+      ],
+      "effects": {
+        "sanctuarySeconds": 12,
+        "sanctuaryReduction": 15,
+        "sanctuaryHeal": 1
+      }
+    },
+    {
+      "id": 34,
+      "name": "Shatterguard",
+      "components": [
+        4,
+        7
+      ],
+      "effects": {
+        "critImmune": true,
+        "critShred": 5
       }
     },
     {
@@ -144,6 +401,42 @@
       }
     },
     {
+      "id": 37,
+      "name": "Phaisa's Magic",
+      "components": [
+        5,
+        6
+      ],
+      "effects": {
+        "markDetonate": 5,
+        "markDamage": 150,
+        "markWound": 33,
+        "markWoundSeconds": 5
+      }
+    },
+    {
+      "id": 38,
+      "name": "Guardian Destroyer",
+      "components": [
+        5,
+        7
+      ],
+      "effects": {
+        "ignoreShields": true
+      }
+    },
+    {
+      "id": 39,
+      "name": "Betrayed Heart",
+      "components": [
+        5,
+        8
+      ],
+      "effects": {
+        "deathRetribution": 25
+      }
+    },
+    {
       "id": 40,
       "name": "Overcharger",
       "components": [
@@ -153,6 +446,53 @@
       "effects": {
         "abilityDamage": 40,
         "maxMana": 20
+      }
+    },
+    {
+      "id": 41,
+      "name": "Resist Puncher",
+      "components": [
+        6,
+        7
+      ],
+      "effects": {
+        "spellShred": 4,
+        "spellShredMax": 10,
+        "zeroResistBonus": 15
+      }
+    },
+    {
+      "id": 42,
+      "name": "Omnilium's Book",
+      "components": [
+        6,
+        8
+      ],
+      "effects": {
+        "bookEvery": 3
+      }
+    },
+    {
+      "id": 43,
+      "name": "Hunter's Grip",
+      "components": [
+        7,
+        7
+      ],
+      "effects": {
+        "critMarkSeconds": 3,
+        "critMarkAmp": 10
+      }
+    },
+    {
+      "id": 44,
+      "name": "Fickle Heart",
+      "components": [
+        7,
+        8
+      ],
+      "effects": {
+        "fickle": true
       }
     },
     {

@@ -76,6 +76,7 @@ export type PlayerView = {
 	seat: number,
 	name: string,
 	health: number,
+	interest: number, -- gold coins on the board's side, 0..interestCap (public; the gold stays private)
 	level: number,
 	streak: number,
 	alive: boolean,

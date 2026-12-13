@@ -9,7 +9,7 @@ local PlayerState = require("../src/Shared/Match/PlayerState")
 local Protocol = require("../src/Shared/Protocol")
 local Views = require("../src/Shared/Protocol/Views")
 
-local PUBLIC_KEYS = { "alive", "board", "health", "level", "name", "placement", "seat", "streak", "traits" }
+local PUBLIC_KEYS = { "alive", "board", "health", "interest", "level", "name", "placement", "seat", "streak", "traits" }
 
 local function keysOf(t: { [string]: any }): string
 	local keys: { string } = {}
@@ -50,6 +50,11 @@ local function views()
 	end
 	local public = Views.Player(m, 1, "Me")
 	Check.equal(keysOf(public :: any), table.concat(PUBLIC_KEYS, ","), "public: no gold, shop, bench or bag")
+	-- Interest coins are public: one per 10 gold, capped, never negative.
+	for _, case in { { 0, 0 }, { 9, 0 }, { 10, 1 }, { 37, 3 }, { 50, 5 }, { 99, 5 } } do
+		p.gold = case[1]
+		Check.equal(Views.Player(m, 1, "x").interest, case[2], `interest at {case[1]} gold`)
+	end
 	Check.equal(public.name, "Me", "public: the name")
 	p.health = -7
 	Check.equal(Views.Player(m, 1, "Me").health, 0, "public: Health below 0 is shown as 0")

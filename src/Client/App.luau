@@ -97,8 +97,8 @@ function App.Start(gui: ScreenGui)
 	end
 
 	-- ---- World ----
-	Scene.Apply(workspace)
 	local world = Arena.new(workspace)
+	Scene.Apply(workspace, world:Model())
 	local view = BoardView.new(workspace)
 	local replayer = Replayer.new(workspace, root)
 	Camera.Point(viewer)
@@ -969,6 +969,12 @@ function App.Start(gui: ScreenGui)
 		if you and mine then
 			countLabel.Text = `{fieldedSlots(mine.board)} / {you.level}`
 		end
+		-- Gold coins over the sockets: yours on your side; during a fight the opponent's on theirs (interest is public).
+		local mySide = if viewer == "B" then "B" else "A"
+		local theirSide = if mySide == "A" then "B" else "A"
+		world:SetCoins(mySide, if mine then mine.interest or 0 else 0)
+		local fightOpp = if replayer:Active() then playerOf(opponent()) else nil
+		world:SetCoins(theirSide, if fightOpp then fightOpp.interest or 0 else 0)
 		countLabel.Visible = draggingUnit
 
 		if scouted then
@@ -1390,6 +1396,7 @@ function App.Start(gui: ScreenGui)
 			if draggingUnit ~= dragging then
 				draggingUnit = dragging
 				countLabel.Visible = dragging
+				world:ShowGrid(dragging)
 			end
 			shop.SetSelling(dragging, overShop, value)
 		end,

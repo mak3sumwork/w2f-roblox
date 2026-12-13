@@ -1,39 +1,28 @@
 --!strict
--- The 3D arena, built in code: 7 x 8 hex tiles in the engine's odd-r coordinates (HexLayout does the math), a bench row of
--- round pads behind each side and a plinth that follows the hex outline. Each tile is a dark rim with a lighter face
--- raised on it; the plinth is a larger dark hex under every tile, so the base hugs the board with no empty slab around it.
--- Everything is anchored with physics off. Picking does not raycast parts: the pointer ray meets the ground plane and
--- HexLayout says which hex or bench slot is there, so gaps between tiles never miss and no part needs CanQuery.
--- The arena never changes with the viewer: a viewer on side B looks at it from the other end (Camera), and `SetViewer` only
--- recolours the halves and shows that side's bench.
+-- The arena: the user's floating-island stage (`ReplicatedStorage.Assets.Arena`, made by tools/blender/arena.py and imported
+-- once; the board's floor is at y = 0, centred on the origin, home side toward +z) plus the parts the game draws on it:
+-- the drag grid (thin hex outlines on the viewer's half and outlines round the viewer's bench slots, shown only while a
+-- unit is held; the spot under it lights gold, a bad spot red) and the gold coins hovering over each player's five
+-- sockets (one per 10 gold). Picking does not raycast parts: the pointer ray meets the ground plane and HexLayout says
+-- which hex or bench slot is there. The arena never turns with the viewer: a viewer on side B looks from the other end.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local HexLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"):WaitForChild("HexLayout"))
 
-local GROUND_Y = 0 -- top of the tile faces: units stand here
-local FACE_HEIGHT = 0.3
-local FACE_SCALE = 0.84 -- face radius / hex radius
-local RIM_HEIGHT = 0.9
-local RIM_SCALE = 0.965
-local PLINTH_HEIGHT = 3
-local PLINTH_SCALE = 1.13 -- neighbours overlap: one continuous base with a scalloped hex edge
-local PAD_RADIUS = 2.45 -- bench pad face
-local PAD_RIM = 2.85
-
--- Our own arena palette: cool slate for your half, muted rose for theirs, alternating like a board.
-local MINE = Color3.fromRGB(104, 122, 150)
-local MINE_ALT = Color3.fromRGB(96, 113, 140)
-local THEIRS = Color3.fromRGB(138, 108, 122)
-local THEIRS_ALT = Color3.fromRGB(127, 99, 113)
-local RIM = Color3.fromRGB(30, 34, 48)
-local PLINTH = Color3.fromRGB(21, 24, 34)
-local PAD = Color3.fromRGB(88, 100, 124)
-local TRIM = Color3.fromRGB(214, 176, 98) -- the thin gold line around the plinth
+local GROUND_Y = 0 -- the board's floor: units stand here
+local STUDS = 6.928 -- studs per metre of the Blender layout (tools/blender/arena.py)
+local GRID = Color3.fromRGB(110, 205, 215)
+local SLOT_SIZE = 4.9 -- bench slot outline (the painted slots are 0.7 m)
+-- Gold sockets (arena.py: x = -5.05 m on the home side, y = -(0.85 + k * 0.6) m, top at 0.17 m), in studs; side B is turned 180.
+local SOCKET_X = 5.05 * STUDS
+local SOCKET_Z0, SOCKET_STEP = 0.85 * STUDS, 0.6 * STUDS
+local COIN_Y = 0.17 * STUDS + 2.4
 
 export type Spot = { kind: "Board", x: number, y: number } | { kind: "Bench", slot: number }
 
-type Tile = { faces: { BasePart }, color: Color3, lift: number }
+type Outline = { parts: { BasePart }, fill: { BasePart }, base: Color3 }
 
 local Arena = {}
 Arena.__index = Arena
@@ -41,11 +30,14 @@ Arena.__index = Arena
 export type Arena = typeof(setmetatable(
 	{} :: {
 		folder: Folder,
-		tiles: { [number]: Tile }, -- key y * WIDTH + x
-		benches: { [string]: { Tile } }, -- side -> slot + 1
-		benchParts: { [string]: { BasePart } }, -- side -> every part of that bench (shown for the viewer only)
+		model: Model?,
+		hexes: { [number]: Outline }, -- key y * WIDTH + x
+		benches: { [string]: { Outline } }, -- side -> slot + 1
 		viewer: string,
-		lit: { Tile },
+		gridOn: boolean,
+		lit: { Outline },
+		coins: { [string]: { Part } }, -- side -> 5 coins
+		coinCount: { [string]: number },
 	},
 	Arena
 ))
@@ -54,15 +46,7 @@ local function key(x: number, y: number): number
 	return y * HexLayout.WIDTH + x
 end
 
-local function part(
-	parent: Instance,
-	name: string,
-	size: Vector3,
-	cf: CFrame,
-	color: Color3,
-	material: Enum.Material?,
-	shape: Enum.PartType?
-): Part
+local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3): Part
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Anchored = true
@@ -70,59 +54,44 @@ local function part(
 	p.CanQuery = false
 	p.CanTouch = false
 	p.CastShadow = false
-	p.Shape = shape or Enum.PartType.Block
-	p.Material = material or Enum.Material.SmoothPlastic
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.Neon
 	p.Size = size
 	p.CFrame = cf
 	p.Color = color
+	p.Transparency = 1
 	p.Parent = parent
 	return p
 end
 
--- A pointy-top hexagonal prism = three bars across opposite edges, turned 0 / 60 / 120 degrees. `top` = y of its top face.
-local function hexPrism(
-	parent: Instance,
-	name: string,
-	centre: Vector3,
-	radius: number,
-	height: number,
-	top: number,
-	color: Color3,
-	material: Enum.Material?
-): { BasePart }
-	local across = radius * math.sqrt(3)
+-- A thin outline along a closed ring of points on the floor, plus an optional filled hexagon (three bars) under it.
+local function outline(parent: Instance, name: string, points: { Vector3 }, fillRadius: number?): Outline
 	local parts: { BasePart } = {}
-	for i = 0, 2 do
-		local cf = CFrame.new(centre.X, top - height / 2, centre.Z) * CFrame.Angles(0, math.rad(60 * i), 0)
-		table.insert(parts, part(parent, `{name}{i}`, Vector3.new(across, height, radius), cf, color, material))
+	for i, a in points do
+		local b = points[i % #points + 1]
+		local mid = (a + b) / 2
+		table.insert(
+			parts,
+			part(parent, name, Vector3.new(0.28, 0.06, (b - a).Magnitude + 0.28), CFrame.lookAt(mid, b), GRID)
+		)
 	end
-	return parts
-end
-
--- A flat disc lying on the ground, top face at `top`.
-local function disc(
-	parent: Instance,
-	name: string,
-	centre: Vector3,
-	radius: number,
-	height: number,
-	top: number,
-	color: Color3,
-	material: Enum.Material?
-): Part
-	local cf = CFrame.new(centre.X, top - height / 2, centre.Z) * CFrame.Angles(0, 0, math.rad(90))
-	return part(parent, name, Vector3.new(height, radius * 2, radius * 2), cf, color, material, Enum.PartType.Cylinder)
-end
-
-local function paint(tile: Tile, color: Color3)
-	for _, p in tile.faces do
-		p.Color = color
+	local fill: { BasePart } = {}
+	if fillRadius then
+		local centre = Vector3.zero
+		for _, p in points do
+			centre += p
+		end
+		centre /= #points
+		for k = 0, 2 do
+			local cf = CFrame.new(centre - Vector3.new(0, 0.02, 0)) * CFrame.Angles(0, math.rad(60 * k), 0)
+			table.insert(
+				fill,
+				part(parent, name .. "Fill", Vector3.new(fillRadius * math.sqrt(3), 0.04, fillRadius), cf, GRID)
+			)
+		end
 	end
+	return { parts = parts, fill = fill, base = GRID }
 end
 
--- World position of a point on the ground plane (y = top of the tile faces).
 local function ground(wx: number, wz: number): Vector3
 	return Vector3.new(wx, GROUND_Y, wz)
 end
@@ -135,19 +104,10 @@ function Arena.BenchPosition(slot: number, side: string): Vector3
 	return ground(HexLayout.BenchToWorld(slot, side))
 end
 
--- The board's outline on the ground (for the camera): x half-width, and z of the near / far edges of side A's view,
--- bench included.
-function Arena.Extents(): { halfWidth: number, benchEdge: number, farEdge: number, frontRow: number }
-	local _, benchZ = HexLayout.BenchToWorld(0, "A")
-	local _, farZ = HexLayout.ToWorld(0, HexLayout.HEIGHT - 1)
-	local _, frontZ = HexLayout.ToWorld(0, 3)
-	local rightX = HexLayout.ToWorld(HexLayout.WIDTH - 1, 1)
-	return {
-		halfWidth = rightX + HexLayout.COLUMN / 2,
-		benchEdge = benchZ + PAD_RIM,
-		farEdge = farZ - HexLayout.SIZE,
-		frontRow = frontZ,
-	}
+-- What the camera must keep on screen: both benches (yours at the bottom, the enemy's at the top) and the board's width.
+function Arena.Extents(): { halfWidth: number, benchEdge: number, farEdge: number }
+	local walk = 4.95 * STUDS -- the bench walkways' outer edge (arena.py WALK_Y1)
+	return { halfWidth = 4.5 * STUDS, benchEdge = walk, farEdge = -walk }
 end
 
 function Arena.new(parent: Instance): Arena
@@ -155,141 +115,189 @@ function Arena.new(parent: Instance): Arena
 	folder.Name = "Arena"
 	local self = setmetatable({
 		folder = folder,
-		tiles = {},
+		model = nil :: Model?,
+		hexes = {},
 		benches = {},
-		benchParts = {},
 		viewer = "A",
+		gridOn = false,
 		lit = {},
+		coins = {},
+		coinCount = { A = 0, B = 0 },
 	}, Arena)
 
-	local r = HexLayout.SIZE
-	local plinthTop = GROUND_Y - FACE_HEIGHT - RIM_HEIGHT + 0.35
-	local rimTop = GROUND_Y - FACE_HEIGHT + 0.05
-	local board = Instance.new("Model")
-	board.Name = "Board"
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local source = assets and assets:FindFirstChild("Arena")
+	if source and source:IsA("Model") then
+		local model = source:Clone()
+		model.Parent = folder
+		self.model = model
+	else
+		warn("[W2F] ReplicatedStorage.Assets.Arena is missing: the board has no stage")
+	end
+
+	-- The drag grid: hex outlines (pointy-top, a little inside each hex) and bench slot squares.
+	local grid = Instance.new("Folder")
+	grid.Name = "Grid"
+	local r = HexLayout.SIZE * 0.93
 	for y = 0, HexLayout.HEIGHT - 1 do
 		for x = 0, HexLayout.WIDTH - 1 do
-			local centre = Arena.HexPosition(x, y)
-			local tile = Instance.new("Model")
-			tile.Name = `Hex{x}_{y}`
-			hexPrism(board, `Plinth{x}_{y}_`, centre, r * PLINTH_SCALE, PLINTH_HEIGHT, plinthTop, PLINTH)
-			hexPrism(tile, "Rim", centre, r * RIM_SCALE, RIM_HEIGHT, rimTop, RIM)
-			local faces = hexPrism(tile, "Face", centre, r * FACE_SCALE, FACE_HEIGHT, GROUND_Y, MINE)
-			tile.Parent = board
-			self.tiles[key(x, y)] = { faces = faces, color = MINE, lift = 0 }
+			local c = Arena.HexPosition(x, y) + Vector3.new(0, 0.05, 0)
+			local pts: { Vector3 } = {}
+			for i = 0, 5 do
+				local a = math.rad(60 * i + 30)
+				table.insert(pts, c + Vector3.new(r * math.cos(a), 0, r * math.sin(a)))
+			end
+			self.hexes[key(x, y)] = outline(grid, `Hex{x}_{y}`, pts, r)
 		end
 	end
-	-- A thin gold trim just under the plinth's top edge, following the same scalloped outline.
-	for y = 0, HexLayout.HEIGHT - 1 do
-		for x = 0, HexLayout.WIDTH - 1 do
-			local edge = x == 0 or y == 0 or x == HexLayout.WIDTH - 1 or y == HexLayout.HEIGHT - 1
-			if edge then
-				hexPrism(
-					board,
-					`Trim{x}_{y}_`,
-					Arena.HexPosition(x, y),
-					r * PLINTH_SCALE + 0.18,
-					0.25,
-					plinthTop - 0.35,
-					TRIM,
-					Enum.Material.Neon
-				)
+	for _, side in { "A", "B" } do
+		local slots: { Outline } = {}
+		for slot = 0, HexLayout.BENCH_SLOTS - 1 do
+			local c = Arena.BenchPosition(slot, side) + Vector3.new(0, 0.05, 0)
+			local h = SLOT_SIZE / 2
+			slots[slot + 1] = outline(grid, `Bench{side}{slot}`, {
+				c + Vector3.new(-h, 0, -h),
+				c + Vector3.new(h, 0, -h),
+				c + Vector3.new(h, 0, h),
+				c + Vector3.new(-h, 0, h),
+			}, nil)
+		end
+		self.benches[side] = slots
+	end
+	grid.Parent = folder
+
+	-- Gold coins over the sockets: side A's on its left (-x, +z), side B's turned 180.
+	for _, side in { "A", "B" } do
+		local sign = if side == "A" then 1 else -1
+		local coins: { Part } = {}
+		for k = 0, 4 do
+			local c = Instance.new("Part")
+			c.Name = `Coin{side}{k + 1}`
+			c.Shape = Enum.PartType.Cylinder
+			c.Size = Vector3.new(0.55, 2.7, 2.7)
+			c.Material = Enum.Material.Metal
+			c.Color = Color3.fromRGB(255, 196, 70)
+			c.Anchored = true
+			c.CanCollide = false
+			c.CanQuery = false
+			c.CanTouch = false
+			c.Transparency = 1
+			local home = Vector3.new(-SOCKET_X * sign, COIN_Y, (SOCKET_Z0 + k * SOCKET_STEP) * sign)
+			c:SetAttribute("Home", home)
+			c.CFrame = CFrame.new(home)
+			c.Parent = folder
+			table.insert(coins, c)
+		end
+		self.coins[side] = coins
+	end
+	local t = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		t += dt
+		for side, coins in self.coins do
+			for k, c in coins do
+				if c.Transparency < 1 then
+					local home = c:GetAttribute("Home") :: Vector3
+					local phase = t * 2.2 + k * 0.7 + (if side == "B" then 1.3 else 0)
+					c.CFrame = CFrame.new(home + Vector3.new(0, math.sin(phase) * 0.35, 0))
+						* CFrame.Angles(0, t * 1.6 + k, 0)
+				end
 			end
 		end
-	end
-	board.Parent = folder
-
-	-- Benches: a rounded strip with a pad per slot, behind each side's back row.
-	for _, side in { "A", "B" } do
-		local bench = Instance.new("Model")
-		bench.Name = `Bench{side}`
-		local slots: { Tile } = {}
-		local parts: { BasePart } = {}
-		local first = Arena.BenchPosition(0, side)
-		local last = Arena.BenchPosition(HexLayout.BENCH_SLOTS - 1, side)
-		local mid = (first + last) / 2
-		local length = (last - first).Magnitude
-		local stripTop = GROUND_Y - FACE_HEIGHT - 0.25
-		table.insert(
-			parts,
-			part(
-				bench,
-				"Strip",
-				Vector3.new(length, PLINTH_HEIGHT, PAD_RIM * 2 + 0.8),
-				CFrame.new(mid.X, stripTop - PLINTH_HEIGHT / 2, mid.Z),
-				PLINTH
-			)
-		)
-		for _, endPoint in { first, last } do
-			table.insert(parts, disc(bench, "Cap", endPoint, PAD_RIM + 0.4, PLINTH_HEIGHT, stripTop, PLINTH))
-		end
-		for slot = 0, HexLayout.BENCH_SLOTS - 1 do
-			local at = Arena.BenchPosition(slot, side)
-			table.insert(parts, disc(bench, `Rim{slot}`, at, PAD_RIM, RIM_HEIGHT, rimTop, RIM))
-			local face = disc(bench, `Pad{slot}`, at, PAD_RADIUS, FACE_HEIGHT, GROUND_Y, PAD)
-			table.insert(parts, face)
-			slots[slot + 1] = { faces = { face }, color = PAD, lift = 0 }
-		end
-		bench.Parent = folder
-		self.benches[side] = slots
-		self.benchParts[side] = parts
-	end
-
-	self:SetViewer("A")
+	end)
+	local made: any = self
+	made:SetViewer("A")
 	folder.Parent = parent
 	return self
 end
 
--- Colours the viewer's half as theirs-vs-mine and shows only the viewer's bench (another player's bench is private).
-function Arena.SetViewer(self: Arena, side: string)
-	self.viewer = side
-	for y = 0, HexLayout.HEIGHT - 1 do
-		for x = 0, HexLayout.WIDTH - 1 do
-			local mine = (y <= 3) == (side == "A")
-			local alt = (x + y) % 2 == 1
-			local color = if mine then (if alt then MINE_ALT else MINE) else (if alt then THEIRS_ALT else THEIRS)
-			local tile = self.tiles[key(x, y)]
-			tile.color = color
-			paint(tile, color)
+local FADE = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+local function paint(o: Outline, color: Color3, lineT: number, fillT: number, instant: boolean?)
+	for _, p in o.parts do
+		if instant then
+			p.Color, p.Transparency = color, lineT
+		else
+			TweenService:Create(p, FADE, { Color = color, Transparency = lineT }):Play()
 		end
 	end
-	for benchSide, parts in self.benchParts do
-		for _, p in parts do
-			p.Transparency = if benchSide == side then 0 else 1
+	for _, p in o.fill do
+		if instant then
+			p.Color, p.Transparency = color, fillT
+		else
+			TweenService:Create(p, FADE, { Color = color, Transparency = fillT }):Play()
+		end
+	end
+end
+
+-- The resting look of every outline: the viewer's half and bench show while the grid is on, everything else is hidden.
+local function rest(self: Arena, instant: boolean?)
+	for y = 0, HexLayout.HEIGHT - 1 do
+		local mine = (y <= 3) == (self.viewer == "A")
+		for x = 0, HexLayout.WIDTH - 1 do
+			paint(self.hexes[key(x, y)], GRID, if self.gridOn and mine then 0.45 else 1, 1, instant)
+		end
+	end
+	for side, slots in self.benches do
+		for _, o in slots do
+			paint(o, GRID, if self.gridOn and side == self.viewer then 0.45 else 1, 1, instant)
 		end
 	end
 	self.lit = {}
 end
 
-local function tileAt(self: Arena, spot: Spot): Tile?
+-- Which half and bench are the viewer's (grid and highlights follow it).
+function Arena.SetViewer(self: Arena, side: string)
+	self.viewer = side
+	rest(self, true)
+end
+
+-- Shows the drag grid (while a unit is held) or hides it.
+function Arena.ShowGrid(self: Arena, on: boolean)
+	if self.gridOn ~= on then
+		self.gridOn = on
+		rest(self)
+	end
+end
+
+local function outlineAt(self: Arena, spot: Spot): Outline?
 	if spot.kind == "Board" then
-		return self.tiles[key(spot.x, spot.y)]
+		return self.hexes[key(spot.x, spot.y)]
 	end
 	return self.benches[self.viewer][spot.slot + 1]
 end
 
-local FADE = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-
-local function fadeTo(tile: Tile, color: Color3)
-	for _, p in tile.faces do
-		TweenService:Create(p, FADE, { Color = color }):Play()
+-- Lights one spot in `color` (bright outline, soft fill); nil = every spot back to rest.
+function Arena.Highlight(self: Arena, spot: Spot?, color: Color3?)
+	if spot == nil or color == nil then
+		if #self.lit > 0 then
+			rest(self)
+		end
+		return
+	end
+	local o = outlineAt(self, spot)
+	if o then
+		paint(o, color, 0, 0.62)
+		table.insert(self.lit, o)
 	end
 end
 
--- Tints one spot (nil = clear every tint). The face eases to the colour, so a drag across the board feels smooth.
-function Arena.Highlight(self: Arena, spot: Spot?, color: Color3?)
-	if spot == nil or color == nil then
-		for _, tile in self.lit do
-			fadeTo(tile, tile.color)
-		end
-		self.lit = {}
+-- Coins over a side's sockets (0..5): they fade in one by one and out when spent.
+function Arena.SetCoins(self: Arena, side: string, count: number)
+	count = math.clamp(count, 0, 5)
+	if self.coinCount[side] == count then
 		return
 	end
-	local tile = tileAt(self, spot)
-	if tile then
-		fadeTo(tile, tile.color:Lerp(color, 0.75))
-		table.insert(self.lit, tile)
+	self.coinCount[side] = count
+	for k, c in self.coins[side] do
+		TweenService:Create(c, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Transparency = if k <= count then 0 else 1,
+		}):Play()
 	end
+end
+
+-- The stage model (for the scene's animations), or nil when the asset is missing.
+function Arena.Model(self: Arena): Model?
+	return self.model
 end
 
 -- Where a ray meets the ground plane (nil if it points away from it).
@@ -316,7 +324,7 @@ function Arena.Pick(self: Arena, origin: Vector3, direction: Vector3): Spot?
 	end
 	for slot = 0, HexLayout.BENCH_SLOTS - 1 do
 		local p = Arena.BenchPosition(slot, self.viewer)
-		if (Vector2.new(hit.X, hit.Z) - Vector2.new(p.X, p.Z)).Magnitude <= PAD_RIM + 0.3 then
+		if math.abs(hit.X - p.X) <= SLOT_SIZE / 2 + 0.4 and math.abs(hit.Z - p.Z) <= SLOT_SIZE / 2 + 0.4 then
 			return { kind = "Bench", slot = slot }
 		end
 	end

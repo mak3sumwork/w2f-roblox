@@ -1,7 +1,7 @@
 --!strict
 -- Mouse and touch on the 3D board, one code path for both. A press that moves less than DRAG_PIXELS is a TAP (select / place,
 -- as in the debug client). Pressing on one of your units and moving drags it: the model follows the pointer, the hex or bench
--- slot under it lights green (the move looks legal) or red (it does not), and the shop bar lights for a sale. The drop only
+-- slot under it lights gold (the move looks legal) or red (it does not), and the shop bar lights for a sale. The drop only
 -- SENDS a request (`onDrop`); the model goes straight back to its spot and moves only when the server's next state says so.
 -- Pointer input is read with UserInputService because a drag needs the pointer position every frame; it is UI-style input,
 -- not a gameplay action for the Input Action System.
@@ -13,7 +13,7 @@ local BoardView = require(script.Parent:WaitForChild("BoardView"))
 
 local DRAG_PIXELS = 8
 local LIFT = 1.5
-local VALID = Color3.fromRGB(110, 220, 120)
+local VALID = Color3.fromRGB(255, 200, 60) -- gold, like the reference
 local INVALID = Color3.fromRGB(240, 90, 90)
 
 export type Target = Arena.Spot | "Sell"

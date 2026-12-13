@@ -81,6 +81,8 @@ function Views.Player(match: MatchManager.MatchManager, seat: number, name: stri
 		seat = seat,
 		name = name,
 		health = math.max(0, p.health), -- the match keeps negatives (they order same-round eliminations)
+		-- Interest coins (0..cap) are public, like the gold piles beside a board (user, 2026-12-13); the gold itself stays private.
+		interest = math.min(match.config.interestCap, math.max(0, p.gold) // match.config.interestStepGold),
 		level = p.level,
 		streak = p.streak,
 		alive = p:IsAlive(),

@@ -79,7 +79,7 @@ local manaUser = Fixtures.champion(3, { mana = { start = 0, max = 100 }, attackS
 local fighter = Fixtures.champion(4, { ad = { 100, 100, 100 }, attackSpeed = 100 })
 
 return function()
-	Check.equal(#Data.itemIds, 44, "8 components + 36 items")
+	Check.equal(#Data.itemIds, 87, "components, Seed / Orb, 36 items, 16 emblems, 24 prototypes, the remover")
 
 	-- Big Helmet: 30% less from abilities, 10 mana per ability hit.
 	local sim = prepare({ dummy, manaUser }, { at(3, 3, 0, { "Big Helmet" }) }, { at(1, 3, 7) })

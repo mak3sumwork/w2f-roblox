@@ -190,7 +190,7 @@ return function()
 		itemError(function(i)
 			i[40].effects = nil
 		end),
-		"items[40].effects: a finished item's identity is its effect",
+		"items[40].effects: its identity is its effect",
 		"finished items need an effect"
 	)
 	Check.equal(

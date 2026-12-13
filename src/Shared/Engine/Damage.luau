@@ -315,6 +315,34 @@ local function hitByAbility(sim: Types.Sim, source: Types.Unit, target: Types.Un
 		)
 		target.ap += Mods.Get(tm, "apWhenHitBySpell")
 	end
+	-- Gravity: enemies around the hit target are pulled one hex toward it (if that hex is free).
+	local pull = Mods.Get(source.mods, "spellPullRadius")
+	if pull > 0 then
+		for _, e in ipairs(sim.units) do
+			local d = Hex.Distance(target.x, target.y, e.x, e.y)
+			if e ~= target and e.side == target.side and Unit.InFight(e) and d >= 2 and d <= pull + 1 then
+				local best: Hex.Pos? = nil
+				for _, n in Hex.Neighbors(e.x, e.y) do
+					if
+						best == nil
+						and sim.grid[n.y * Hex.WIDTH + n.x] == nil
+						and Hex.Distance(target.x, target.y, n.x, n.y) < d
+					then
+						best = n
+					end
+				end
+				if best and Control.Displace(sim, source, e) then
+					sim.grid[e.y * Hex.WIDTH + e.x] = nil
+					table.insert(
+						sim.events,
+						CombatLog.Dash(sim.tick, e.id, e.x, e.y, best.x, best.y, Config.DASH_TICKS)
+					)
+					e.x, e.y = best.x, best.y
+					sim.grid[best.y * Hex.WIDTH + best.x] = e.id
+				end
+			end
+		end
+	end
 	local mrShred = Mods.Get(source.mods, "spellMrShred")
 	if mrShred > 0 then
 		local ticks = Mods.Get(source.mods, "spellMrShredTicks")

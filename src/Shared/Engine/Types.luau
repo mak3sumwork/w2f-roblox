@@ -280,6 +280,8 @@ export type ItemStats = {
 	health: number,
 }
 
+-- kind: "Component" | "Item" (two components) | "Emblem" (Seed / Orb + a component: gives `trait`, or an effect) |
+-- "Prototype" (Najmi offer only) | "Consumable" (Item Remover).
 export type ItemDef = {
 	id: number,
 	name: string,
@@ -287,6 +289,9 @@ export type ItemDef = {
 	components: { number }?, -- finished items: the two components it is made of
 	stats: ItemStats,
 	effects: { [string]: any }?, -- finished items: Engine/Mods keys (what makes the item more than its stats)
+	kind: string?,
+	trait: string?, -- an emblem: the trait it gives
+	tier: number?, -- a prototype: its tier (1..4)
 }
 
 -- A drop-table line. Gold pays minGold..maxGold, Champion draws a copy of one of `costs` from the pool, Item one of `items`.

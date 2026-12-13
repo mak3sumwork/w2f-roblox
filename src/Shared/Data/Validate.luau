@@ -763,12 +763,15 @@ function Validate.Monsters(monsters: { [number]: Types.ChampionDef }): { string 
 	return checkUnits(monsters, {}, true)
 end
 
-local ITEM_FIELDS = { "id", "name", "component", "components", "stats", "effects" }
+local ITEM_FIELDS = { "id", "name", "component", "components", "stats", "effects", "kind", "trait", "tier" }
 Validate.ITEM_STATS =
 	{ "magicResist", "manaRegen", "attackDamage", "armor", "attackSpeed", "abilityPower", "critChance", "health" }
+local ITEM_KINDS =
+	{ Component = true, Catalyst = true, Item = true, Emblem = true, Prototype = true, Consumable = true }
 
--- Components and finished items: unique names, every stat present and >= 0, a finished item is made of two
--- components and its stats are exactly their sum, and no two items share a recipe.
+-- Every kind of item (Types.ItemDef `kind`): components and catalysts (Seed, Orb) combine; an Item is two components,
+-- its stats exactly their sum, and identified by its effect; an Emblem is a catalyst + a component, no stats, a trait
+-- or an effect; a Prototype (tier 1..4) and a Consumable are never crafted. Unique names; no two recipes alike.
 function Validate.Items(items: { [number]: Types.ItemDef }): { string }
 	local errors: { string } = {}
 	local names: { [string]: number } = {}
@@ -777,6 +780,10 @@ function Validate.Items(items: { [number]: Types.ItemDef }): { string }
 		local item: any = items[id]
 		local path = `items[{id}]`
 		checkFields(item, ITEM_FIELDS, path, errors)
+		local kind = item.kind or (if item.component then "Component" else "Item")
+		if ITEM_KINDS[kind] == nil then
+			table.insert(errors, `{path}.kind: unknown kind '{tostring(kind)}'`)
+		end
 		if item.id ~= id or not isInt(id) or id < 1 then
 			table.insert(errors, `{path}.id: must be a positive integer matching its key`)
 		end
@@ -805,22 +812,34 @@ function Validate.Items(items: { [number]: Types.ItemDef }): { string }
 			for _, e in Mods.Validate(item.effects, `{path}.effects`) do
 				table.insert(errors, e)
 			end
-		elseif item.component == false then
-			table.insert(errors, `{path}.effects: a finished item's identity is its effect`)
+		elseif kind == "Item" or kind == "Prototype" or (kind == "Emblem" and item.trait == nil) then
+			table.insert(errors, `{path}.effects: its identity is its effect`)
 		end
-		if item.component == true then
-			if item.components ~= nil then
-				table.insert(errors, `{path}.components: a component is not made of anything`)
-			end
-		elseif item.component == false then
-			local parts = item.components
+		if (item.component == true) ~= (kind == "Component" or kind == "Catalyst") then
+			table.insert(errors, `{path}.component: only components and catalysts combine`)
+		end
+		if kind == "Prototype" and (not isInt(item.tier) or item.tier < 1 or item.tier > 4) then
+			table.insert(errors, `{path}.tier: a prototype is tier 1 to 4`)
+		end
+		if item.trait ~= nil and kind ~= "Emblem" then
+			table.insert(errors, `{path}.trait: only an emblem gives a trait`)
+		end
+		local parts = item.components
+		if kind == "Item" or kind == "Emblem" then
 			if type(parts) ~= "table" or #parts ~= 2 then
-				table.insert(errors, `{path}.components: a finished item needs exactly 2 components`)
+				table.insert(errors, `{path}.components: needs exactly 2 components`)
 			else
 				local a, b = items[parts[1]], items[parts[2]]
 				if a == nil or b == nil or not a.component or not b.component then
 					table.insert(errors, `{path}.components: both must be components`)
 				else
+					local catalysts = (if a.kind == "Catalyst" then 1 else 0) + (if b.kind == "Catalyst" then 1 else 0)
+					if (kind == "Emblem") ~= (catalysts == 1) then
+						table.insert(
+							errors,
+							`{path}.components: an emblem is one catalyst + one component, an item two components`
+						)
+					end
 					local key = `{math.min(parts[1], parts[2])}+{math.max(parts[1], parts[2])}`
 					if recipes[key] ~= nil then
 						table.insert(errors, `{path}.components: recipe {key} already makes item {recipes[key]}`)
@@ -828,15 +847,21 @@ function Validate.Items(items: { [number]: Types.ItemDef }): { string }
 					recipes[key] = id
 					if type(item.stats) == "table" then
 						for _, stat in Validate.ITEM_STATS do
-							if item.stats[stat] ~= a.stats[stat] + b.stats[stat] then
-								table.insert(errors, `{path}.stats.{stat}: must be the sum of its components`)
+							local expected = if kind == "Emblem" then 0 else a.stats[stat] + b.stats[stat]
+							if item.stats[stat] ~= expected then
+								table.insert(
+									errors,
+									`{path}.stats.{stat}: must be {if kind == "Emblem"
+										then "0"
+										else "the sum of its components"}`
+								)
 							end
 						end
 					end
 				end
 			end
-		else
-			table.insert(errors, `{path}.component: must be true or false`)
+		elseif parts ~= nil then
+			table.insert(errors, `{path}.components: a {kind} is not made of anything`)
 		end
 	end
 	return errors

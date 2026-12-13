@@ -181,6 +181,19 @@ Mods.KEYS = {
 	attackCastEvery = "max", -- every Nth attack it casts its ability (no mana)
 	startCcImmune = "any", -- immune to crowd control the whole fight
 	classCountsTwice = "any", -- counts twice for each of its class traits (Orb of Echoes)
+	extraBoardSlot = "sum", -- (match) on a board unit: the player may field this many more units (Crown of the Seed)
+
+	-- Najmi Prototypes.
+	pulseAttackEvery = "max", -- every Nth attack a pulse: pulseAttackDamage magic damage to enemies within...
+	pulseAttackDamage = "sum",
+	pulseAttackRadius = "max", -- ...this many hexes of the holder
+	startUntargetableTicks = "max", -- untargetable this long at the start...
+	ambushCritBonus = "max", -- ...and its first attack after that is a crit for this percent more
+	spellPullRadius = "max", -- its ability hits pull enemies within this many hexes of the target one hex toward it
+	columnAmp = "sum", -- it and every ally that starts in its column deal this percent more damage
+	deathExplosion = "max", -- when it dies: this percent of its max Health as magic damage to enemies within...
+	deathExplosionRadius = "max", -- ...this many hexes
+	startManaPercent = "max", -- starts the fight with this percent of its max mana
 }
 
 function Mods.new(): Mods
@@ -303,6 +316,10 @@ function Mods.Validate(m: any, path: string, perStar: boolean?): { string }
 	pair("bloomTicks", "bloomBase")
 	pair("bloomTicks", "bloomStep")
 	pair("natureDeathAttackSpeed", "natureDeathTicks")
+	pair("pulseAttackEvery", "pulseAttackDamage")
+	pair("pulseAttackEvery", "pulseAttackRadius")
+	pair("startUntargetableTicks", "ambushCritBonus")
+	pair("deathExplosion", "deathExplosionRadius")
 	pair("splashEvery", "splashDamage")
 	if m.attackShieldPercent ~= nil and m.startShieldPercent == nil then
 		table.insert(errors, `{path}: attackShieldPercent refills the startShieldPercent shield`)

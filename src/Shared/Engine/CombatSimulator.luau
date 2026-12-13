@@ -265,6 +265,16 @@ local FICKLE: { { name: string, apply: (u: Types.Unit) -> () } } = {
 
 -- Items that act once at the start: Fickle Heart rolls its bonus, Sanctuary Stone blesses the starting hex.
 local function fightStartItems(setup: Types.Setup, sim: Types.Sim, u: Types.Unit)
+	local startMana = Mods.Get(u.mods, "startManaPercent")
+	if startMana > 0 and u.manaMax > 0 then
+		u.mana = math.max(u.mana, Fixed.PercentOf(u.manaMax, startMana))
+	end
+	local hidden = Mods.Get(u.mods, "startUntargetableTicks")
+	if hidden > 0 then
+		Statuses.Apply(u, "Untargetable", 0, hidden, u.id, "veil")
+		emitStatus(sim, u, u, "Untargetable", 0, hidden)
+		u.flags.ambush = true
+	end
 	if Mods.Has(u.mods, "fickle") then
 		local before = u.maxHp
 		local roll = FICKLE[Rng.new(setup.seed):Stream(`fickle{u.id}`):Below(#FICKLE) + 1]
@@ -343,6 +353,16 @@ local function prepare(
 			Mods.Add(u.mods, Items.Mods((setup.items :: { [number]: Types.ItemDef })[id]))
 		end
 	end
+	-- Emblems give their trait (Items carry it in `trait`), once per unit.
+	for _, u in ipairs(sim.units) do
+		local carried: { number } = items[u.id] or {}
+		for _, id in carried do
+			local trait = (setup.items :: { [number]: Types.ItemDef })[id].trait
+			if trait and not table.find(u.traits, trait) then
+				table.insert(u.traits, trait)
+			end
+		end
+	end
 	local traits = { A = {}, B = {} }
 	if setup.traits then
 		for _, side in SIDES do
@@ -369,6 +389,15 @@ local function prepare(
 			for _, ally in ipairs(sim.units) do
 				if ally.side == holder.side and ally.startRow == holder.startRow then
 					Mods.Add(ally.mods, aura)
+				end
+			end
+		end
+		-- Column aura (Star Map): every ally that starts in the holder's column (the holder too).
+		local column = Mods.Get(holder.mods, "columnAmp")
+		if column > 0 then
+			for _, ally in ipairs(sim.units) do
+				if ally.side == holder.side and ally.x == holder.x then
+					Mods.Add(ally.mods, { damageAmp = column })
 				end
 			end
 		end
@@ -886,6 +915,20 @@ attackExtras = function(sim: Types.Sim, attacker: Types.Unit, target: Types.Unit
 			end
 		end
 	end
+	local pulse = Mods.Get(m, "pulseAttackEvery")
+	if pulse > 0 and attacker.attackCount % pulse == 0 then
+		local radius = Mods.Get(m, "pulseAttackRadius")
+		emit(sim, CombatLog.Area(sim.tick, attacker.id, attacker.x, attacker.y, radius, "Pulse"))
+		for _, e in ipairs(sim.units) do
+			if
+				e.side ~= attacker.side
+				and Targeting.CanBeTargeted(e)
+				and Hex.Distance(attacker.x, attacker.y, e.x, e.y) <= radius
+			then
+				Damage.Deal(sim, attacker, e, Mods.Get(m, "pulseAttackDamage"), "Magic", "Pulse")
+			end
+		end
+	end
 	if attacker.charges > 0 then
 		attacker.charges -= 1
 		for _, e in nearestTo(sim, attacker.side, target, Mods.Get(m, "chainCount")) do
@@ -902,6 +945,11 @@ local function resolveAttack(sim: Types.Sim, d: Declaration)
 	end
 	local m = attacker.mods
 	local crit = sim.rng:Chance(attacker.critChance) and Unit.Critable(target)
+	local ambush = attacker.flags.ambush and not Statuses.Has(attacker, "Untargetable")
+	if ambush then
+		attacker.flags.ambush = false
+		crit = Unit.Critable(target)
+	end
 	local miss = Statuses.Has(attacker, "Blind")
 	if not miss and Mods.Has(target.mods, "dodgeFirst") and not target.dodged[attacker.id] then
 		target.dodged[attacker.id] = true -- the first attack of each enemy slips off
@@ -962,6 +1010,9 @@ local function resolveAttack(sim: Types.Sim, d: Declaration)
 			Fixed.PercentOf(Unit.AttackDamage(attacker), 100 + attacker.streakCount * Mods.Get(m, "sameTargetDamage"))
 		if crit then
 			amount = Unit.CritAmount(attacker, amount)
+			if ambush then
+				amount = Fixed.PercentOf(amount, 100 + Mods.Get(m, "ambushCritBonus"))
+			end
 		end
 		Damage.Deal(sim, attacker, target, amount, "Physical", "Attack", crit)
 		bulletLanded(sim, attacker, target)
@@ -1261,6 +1312,16 @@ end
 -- Item hooks on a death: the killer takes retribution (Mods deathRetribution) or gets its kill reward (killMana,
 -- killSpellBonus); adjacent allies with adjacentDeathAttackDamage grow for the rest of the fight.
 local function deathItems(sim: Types.Sim, u: Types.Unit)
+	local explosion = Mods.Get(u.mods, "deathExplosion")
+	if explosion > 0 then
+		local radius = Mods.Get(u.mods, "deathExplosionRadius")
+		emit(sim, CombatLog.Area(sim.tick, u.id, u.x, u.y, radius, "Supernova"))
+		for _, e in ipairs(sim.units) do
+			if e.side ~= u.side and Unit.InFight(e) and Hex.Distance(u.x, u.y, e.x, e.y) <= radius then
+				Damage.Deal(sim, u, e, Fixed.PercentOf(u.maxHp, explosion), "Magic", "Supernova")
+			end
+		end
+	end
 	local killer = if u.lastHitBy then sim.units[u.lastHitBy] else nil
 	if killer and killer.side ~= u.side and killer.hp > 0 then
 		local retribution = Mods.Get(u.mods, "deathRetribution")

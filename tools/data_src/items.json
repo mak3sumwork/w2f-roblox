@@ -66,6 +66,18 @@
       "stats": {
         "health": 180
       }
+    },
+    {
+      "id": 46,
+      "name": "Omnilium Seed",
+      "stats": {},
+      "kind": "Catalyst"
+    },
+    {
+      "id": 47,
+      "name": "Omnilium Orb",
+      "stats": {},
+      "kind": "Catalyst"
     }
   ],
   "items": [
@@ -507,6 +519,429 @@
         "pulseHeal": 3,
         "pulseDamage": 3
       }
+    }
+  ],
+  "emblems": [
+    {
+      "id": 50,
+      "name": "Helios Emblem",
+      "components": [
+        46,
+        1
+      ],
+      "trait": "Helios"
+    },
+    {
+      "id": 51,
+      "name": "Najmi Emblem",
+      "components": [
+        46,
+        2
+      ],
+      "trait": "Najmi"
+    },
+    {
+      "id": 52,
+      "name": "Coregons Emblem",
+      "components": [
+        46,
+        3
+      ],
+      "trait": "Coregons"
+    },
+    {
+      "id": 53,
+      "name": "Selini Emblem",
+      "components": [
+        46,
+        4
+      ],
+      "trait": "Selini"
+    },
+    {
+      "id": 54,
+      "name": "Phaisa Emblem",
+      "components": [
+        46,
+        5
+      ],
+      "trait": "Phaisa"
+    },
+    {
+      "id": 55,
+      "name": "Hexagon Emblem",
+      "components": [
+        46,
+        6
+      ],
+      "trait": "Hexagon"
+    },
+    {
+      "id": 56,
+      "name": "Nature Emblem",
+      "components": [
+        46,
+        8
+      ],
+      "trait": "Nature"
+    },
+    {
+      "id": 57,
+      "name": "Crown of the Seed",
+      "components": [
+        46,
+        7
+      ],
+      "effects": {
+        "extraBoardSlot": 1
+      }
+    },
+    {
+      "id": 58,
+      "name": "Mystic Emblem",
+      "components": [
+        47,
+        2
+      ],
+      "trait": "Mystic"
+    },
+    {
+      "id": 59,
+      "name": "Duelist Emblem",
+      "components": [
+        47,
+        3
+      ],
+      "trait": "Duelist"
+    },
+    {
+      "id": 60,
+      "name": "Bastion Emblem",
+      "components": [
+        47,
+        4
+      ],
+      "trait": "Bastion"
+    },
+    {
+      "id": 61,
+      "name": "Marksman Emblem",
+      "components": [
+        47,
+        5
+      ],
+      "trait": "Marksman"
+    },
+    {
+      "id": 62,
+      "name": "Sorcerer Emblem",
+      "components": [
+        47,
+        6
+      ],
+      "trait": "Sorcerer"
+    },
+    {
+      "id": 63,
+      "name": "Assassin Emblem",
+      "components": [
+        47,
+        7
+      ],
+      "trait": "Assassin"
+    },
+    {
+      "id": 64,
+      "name": "Bruiser Emblem",
+      "components": [
+        47,
+        8
+      ],
+      "trait": "Bruiser"
+    },
+    {
+      "id": 65,
+      "name": "Orb of Echoes",
+      "components": [
+        47,
+        1
+      ],
+      "effects": {
+        "classCountsTwice": true
+      }
+    }
+  ],
+  "prototypes": [
+    {
+      "id": 100,
+      "name": "Pulsar Core I",
+      "tier": 1,
+      "stats": {
+        "attackSpeed": 15
+      },
+      "effects": {
+        "pulseAttackEvery": 5,
+        "pulseAttackDamage": 80,
+        "pulseAttackRadius": 2
+      }
+    },
+    {
+      "id": 101,
+      "name": "Pulsar Core II",
+      "tier": 2,
+      "stats": {
+        "attackSpeed": 25
+      },
+      "effects": {
+        "pulseAttackEvery": 5,
+        "pulseAttackDamage": 120,
+        "pulseAttackRadius": 2
+      }
+    },
+    {
+      "id": 102,
+      "name": "Pulsar Core III",
+      "tier": 3,
+      "stats": {
+        "attackSpeed": 35
+      },
+      "effects": {
+        "pulseAttackEvery": 5,
+        "pulseAttackDamage": 180,
+        "pulseAttackRadius": 2
+      }
+    },
+    {
+      "id": 103,
+      "name": "Pulsar Core IV",
+      "tier": 4,
+      "stats": {
+        "attackSpeed": 50
+      },
+      "effects": {
+        "pulseAttackEvery": 5,
+        "pulseAttackDamage": 260,
+        "pulseAttackRadius": 2
+      }
+    },
+    {
+      "id": 104,
+      "name": "Nebula Veil I",
+      "tier": 1,
+      "stats": {},
+      "effects": {
+        "startUntargetableSeconds": 2,
+        "ambushCritBonus": 50
+      }
+    },
+    {
+      "id": 105,
+      "name": "Nebula Veil II",
+      "tier": 2,
+      "stats": {},
+      "effects": {
+        "startUntargetableSeconds": 3,
+        "ambushCritBonus": 75
+      }
+    },
+    {
+      "id": 106,
+      "name": "Nebula Veil III",
+      "tier": 3,
+      "stats": {},
+      "effects": {
+        "startUntargetableSeconds": 4,
+        "ambushCritBonus": 100
+      }
+    },
+    {
+      "id": 107,
+      "name": "Nebula Veil IV",
+      "tier": 4,
+      "stats": {},
+      "effects": {
+        "startUntargetableSeconds": 5,
+        "ambushCritBonus": 150
+      }
+    },
+    {
+      "id": 108,
+      "name": "Gravity Lens I",
+      "tier": 1,
+      "stats": {
+        "abilityPower": 10
+      },
+      "effects": {
+        "spellPullRadius": 1
+      }
+    },
+    {
+      "id": 109,
+      "name": "Gravity Lens II",
+      "tier": 2,
+      "stats": {
+        "abilityPower": 20
+      },
+      "effects": {
+        "spellPullRadius": 1
+      }
+    },
+    {
+      "id": 110,
+      "name": "Gravity Lens III",
+      "tier": 3,
+      "stats": {
+        "abilityPower": 30
+      },
+      "effects": {
+        "spellPullRadius": 2
+      }
+    },
+    {
+      "id": 111,
+      "name": "Gravity Lens IV",
+      "tier": 4,
+      "stats": {
+        "abilityPower": 40
+      },
+      "effects": {
+        "spellPullRadius": 2
+      }
+    },
+    {
+      "id": 112,
+      "name": "Star Map I",
+      "tier": 1,
+      "stats": {},
+      "effects": {
+        "columnAmp": 8
+      }
+    },
+    {
+      "id": 113,
+      "name": "Star Map II",
+      "tier": 2,
+      "stats": {},
+      "effects": {
+        "columnAmp": 12
+      }
+    },
+    {
+      "id": 114,
+      "name": "Star Map III",
+      "tier": 3,
+      "stats": {},
+      "effects": {
+        "columnAmp": 16
+      }
+    },
+    {
+      "id": 115,
+      "name": "Star Map IV",
+      "tier": 4,
+      "stats": {},
+      "effects": {
+        "columnAmp": 22
+      }
+    },
+    {
+      "id": 116,
+      "name": "Supernova Shard I",
+      "tier": 1,
+      "stats": {
+        "health": 150
+      },
+      "effects": {
+        "deathExplosion": 20,
+        "deathExplosionRadius": 2
+      }
+    },
+    {
+      "id": 117,
+      "name": "Supernova Shard II",
+      "tier": 2,
+      "stats": {
+        "health": 250
+      },
+      "effects": {
+        "deathExplosion": 30,
+        "deathExplosionRadius": 2
+      }
+    },
+    {
+      "id": 118,
+      "name": "Supernova Shard III",
+      "tier": 3,
+      "stats": {
+        "health": 400
+      },
+      "effects": {
+        "deathExplosion": 40,
+        "deathExplosionRadius": 2
+      }
+    },
+    {
+      "id": 119,
+      "name": "Supernova Shard IV",
+      "tier": 4,
+      "stats": {
+        "health": 600
+      },
+      "effects": {
+        "deathExplosion": 60,
+        "deathExplosionRadius": 2
+      }
+    },
+    {
+      "id": 120,
+      "name": "Cosmic Loom I",
+      "tier": 1,
+      "stats": {
+        "manaRegen": 2
+      },
+      "effects": {
+        "startManaPercent": 30
+      }
+    },
+    {
+      "id": 121,
+      "name": "Cosmic Loom II",
+      "tier": 2,
+      "stats": {
+        "manaRegen": 3
+      },
+      "effects": {
+        "startManaPercent": 50
+      }
+    },
+    {
+      "id": 122,
+      "name": "Cosmic Loom III",
+      "tier": 3,
+      "stats": {
+        "manaRegen": 4
+      },
+      "effects": {
+        "startManaPercent": 70
+      }
+    },
+    {
+      "id": 123,
+      "name": "Cosmic Loom IV",
+      "tier": 4,
+      "stats": {
+        "manaRegen": 5
+      },
+      "effects": {
+        "startManaPercent": 100
+      }
+    }
+  ],
+  "consumables": [
+    {
+      "id": 70,
+      "name": "Item Remover",
+      "stats": {}
     }
   ]
 }

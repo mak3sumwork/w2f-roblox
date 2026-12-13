@@ -28,16 +28,17 @@ return function()
 	Check.equal(#Data.traitNames, 17, "7 classes + 7 origins + 3 unique traits")
 
 	-- Items: every pair of the 8 components makes exactly one of the 36 items.
-	local components, finished = 0, 0
+	local kinds: { [string]: number } = {}
 	for _, id in Data.itemIds do
-		if Data.items[id].component then
-			components += 1
-		elseif Data.items[id].components then
-			finished += 1
-		end
+		local kind = Data.items[id].kind or "?"
+		kinds[kind] = (kinds[kind] or 0) + 1
 	end
-	Check.equal(components, 8, "8 components")
-	Check.equal(finished, 36, "36 items, one per pair of components")
+	Check.equal(kinds.Component, 8, "8 components")
+	Check.equal(kinds.Catalyst, 2, "Seed + Orb")
+	Check.equal(kinds.Item, 36, "36 items, one per pair of components")
+	Check.equal(kinds.Emblem, 16, "16 emblems (Seed / Orb + a component)")
+	Check.equal(kinds.Prototype, 24, "6 Najmi Prototypes x 4 tiers")
+	Check.equal(kinds.Consumable, 1, "the Item Remover")
 	local mvp = {
 		[11] = "Sayona's Casket",
 		[20] = "Fishtank",

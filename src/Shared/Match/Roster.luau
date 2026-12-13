@@ -20,6 +20,9 @@ export type Result =
 	| "InvalidItem"
 	| "NoRecipe"
 	| "UnitInCombat"
+	| "PlantLocked" -- plants stay on the board: never benched or sold
+	| "AlreadyHasTrait" -- an emblem of a trait the unit already has
+	| "NoOffer" -- no offer to pick from (Hexagon modules, Najmi prototypes, the special shop slot)
 
 export type Unit = {
 	id: number,
@@ -30,6 +33,8 @@ export type Unit = {
 	y: number,
 	items: { number }, -- item ids, at most maxItems, in slot order
 	bonusHealth: number, -- permanent max Health it earned in fights (Grow events); a star-up keeps every copy's
+	slots: number, -- board slots it takes (the Phaisa Queen: 2)
+	plant: boolean, -- a Nature plant: on the board without taking a slot, never benched, sold or merged
 }
 
 -- Three copies became one. `consumed` are the two that vanished; `upgraded` is the survivor afterwards.
@@ -145,8 +150,15 @@ function Roster.BenchCount(self: Roster): number
 	return n
 end
 
+-- Board slots in use: every fielded unit's slots, plants excluded.
 function Roster.BoardCount(self: Roster): number
-	return #self.units - self:BenchCount()
+	local n = 0
+	for _, u in self.units do
+		if u.location == "Board" and not u.plant then
+			n += u.slots
+		end
+	end
+	return n
 end
 
 function Roster.BoardCapacity(self: Roster): number
@@ -160,7 +172,7 @@ end
 function Roster.CountOf(self: Roster, champion: number, star: number): number
 	local n = 0
 	for _, u in self.units do
-		if u.champion == champion and u.star == star then
+		if u.champion == champion and u.star == star and not u.plant then
 			n += 1
 		end
 	end
@@ -212,7 +224,7 @@ local function placeInFirstFree(self: Roster, u: Unit): boolean
 			return true
 		end
 	end
-	if self:BoardCount() >= self.capacity then
+	if self:BoardCount() + u.slots > self.capacity then
 		return false
 	end
 	for y = 0, self.rows - 1 do
@@ -339,6 +351,8 @@ function Roster.Add(self: Roster, champion: number, star: number): AddResult?
 		y = -1,
 		items = {},
 		bonusHealth = 0,
+		slots = 1,
+		plant = false,
 	}
 	self.nextSerial += 1
 	local placed = placeInFirstFree(self, u)
@@ -371,10 +385,23 @@ function Roster.Move(self: Roster, id: number, location: Location, x: number, y:
 	local first: Move =
 		{ unit = u.id, fromLocation = u.location, fromX = u.x, fromY = u.y, location = location, x = x, y = y }
 	local other = self:At(location, x, y)
+	if (u.plant and location ~= "Board") or (other and other.plant and u.location ~= "Board") then
+		return "PlantLocked", {}
+	end
+	-- Board slots after the move (a swap can change them when the two take different slots).
+	local count = self:BoardCount()
+	local function slotsOf(unit: Unit): number
+		return if unit.plant then 0 else unit.slots
+	end
+	if u.location ~= "Board" and location == "Board" then
+		count += slotsOf(u) - (if other then slotsOf(other) else 0)
+	elseif u.location == "Board" and location ~= "Board" and other then
+		count += slotsOf(other) - slotsOf(u)
+	end
+	if count > self.capacity and count > self:BoardCount() then
+		return "BoardFull", {}
+	end
 	if other == nil then
-		if location == "Board" and u.location ~= "Board" and self:BoardCount() >= self.capacity then
-			return "BoardFull", {}
-		end
 		unplace(self, u)
 		place(self, u, location, x, y)
 		return "Ok", { first }
@@ -393,6 +420,34 @@ function Roster.Move(self: Roster, id: number, location: Location, x: number, y:
 	place(self, u, location, x, y)
 	place(self, other, second.location, second.x, second.y)
 	return "Ok", { first, second }
+end
+
+-- A unit that never comes from the pool: a plant on a free board cell (x, y), or a reward (bench first, then the board)
+-- that takes `slots` board slots. Nil if there is no room.
+function Roster.AddSpecial(self: Roster, champion: number, slots: number, plant: boolean, x: number?, y: number?): Unit?
+	local u: Unit = {
+		id = self.owner * SERIAL_BASE + self.nextSerial,
+		champion = champion,
+		star = 1,
+		location = "Bench",
+		x = -1,
+		y = -1,
+		items = {},
+		bonusHealth = 0,
+		slots = slots,
+		plant = plant,
+	}
+	if plant then
+		if x == nil or y == nil or not self:InRange("Board", x, y) or self:At("Board", x, y) ~= nil then
+			return nil
+		end
+		place(self, u, "Board", x, y)
+	elseif not placeInFirstFree(self, u) then
+		return nil
+	end
+	self.nextSerial += 1
+	table.insert(self.units, u)
+	return u
 end
 
 -- Removes a unit and frees its slot. Returns it (nil if the id is unknown).

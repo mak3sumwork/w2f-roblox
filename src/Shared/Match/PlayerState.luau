@@ -320,18 +320,26 @@ function PlayerState.TrySell(self: PlayerState, unitId: number): Roster.Result
 	if self.eliminated then
 		return "PlayerEliminated"
 	end
+	local unit = self.roster:Find(unitId)
+	if unit and unit.plant then
+		return "PlantLocked"
+	end
 	local sold = self.roster:Remove(unitId)
 	if sold == nil then
 		return "InvalidUnit"
 	end
-	assert(
-		self.pool:Return(sold.champion, SharedPool.CopiesForStar(sold.star)),
-		"PlayerState: sold more copies than exist"
-	)
+	local def = self.champions[sold.champion]
+	if def then
+		assert(
+			self.pool:Return(sold.champion, SharedPool.CopiesForStar(sold.star)),
+			"PlayerState: sold more copies than exist"
+		)
+	end
 	for _, item in sold.items do
 		table.insert(self.bag, item)
 	end
-	local value = PlayerState.SellValue(self.champions[sold.champion].cost, sold.star)
+	-- A special unit (no pool copy) sells for nothing.
+	local value = if def then PlayerState.SellValue(def.cost, sold.star) else 0
 	self.gold += value
 	self.fire("OnUnitSold", self.seat, sold, value)
 	return "Ok"
@@ -377,8 +385,41 @@ function PlayerState.TryEquip(self: PlayerState, unitId: number, item: number): 
 		return "PlayerEliminated"
 	end
 	local index = bagIndex(self, item)
-	if index == nil or self.items[item] == nil then
+	local def = self.items[item]
+	if index == nil or def == nil then
 		return "InvalidItem"
+	end
+	local unit = self.roster:Find(unitId)
+	if unit == nil or unit.plant then
+		return "InvalidUnit" -- plants hold no items
+	end
+	if def.kind == "Consumable" then
+		-- The Item Remover: every item on the unit goes back to the bag; the remover is used up.
+		table.remove(self.bag, index)
+		while #unit.items > 0 do
+			table.insert(self.bag, table.remove(unit.items, 1) :: number)
+		end
+		self.fire("OnItemEquipped", self.seat, unitId, item, nil)
+		return "Ok"
+	end
+	-- An emblem never gives a unit a trait it already has (tried on a copy first).
+	local trial = self.roster:Clone()
+	local tried = trial:Equip(unitId, item)
+	if tried == "Ok" then
+		local seen: { [string]: boolean } = {}
+		local champion = self.champions[unit.champion]
+		local own: { string } = if champion then champion.traits else {}
+		for _, t in own do
+			seen[t] = true
+		end
+		for _, held in (trial:Find(unitId) :: Roster.Unit).items do
+			local trait = self.items[held].trait
+			if trait and seen[trait] then
+				return "AlreadyHasTrait"
+			elseif trait then
+				seen[trait] = true
+			end
+		end
 	end
 	local result, combo = self.roster:Equip(unitId, item)
 	if result ~= "Ok" then
@@ -387,6 +428,23 @@ function PlayerState.TryEquip(self: PlayerState, unitId: number, item: number): 
 	table.remove(self.bag, index)
 	self.fire("OnItemEquipped", self.seat, unitId, item, combo)
 	return "Ok"
+end
+
+-- Traits a roster unit fights with: its champion's, then its emblems' (no repeats).
+function PlayerState.UnitTraits(self: PlayerState, u: Roster.Unit): { string }
+	local out: { string } = {}
+	local champion = self.champions[u.champion]
+	local own: { string } = if champion then champion.traits else {}
+	for _, t in own do
+		table.insert(out, t)
+	end
+	for _, held in u.items do
+		local trait = self.items[held].trait
+		if trait and not table.find(out, trait) then
+			table.insert(out, trait)
+		end
+	end
+	return out
 end
 
 -- Takes the item in `slot` (1-based) off a unit, back into the bag.
@@ -434,10 +492,12 @@ function PlayerState.Eliminate(self: PlayerState, placement: number)
 	self.shopLocked = false
 	self.shop:Clear()
 	for _, u in self.roster:Units() do
-		assert(
-			self.pool:Return(u.champion, SharedPool.CopiesForStar(u.star)),
-			"PlayerState: returned more copies than exist"
-		)
+		if self.champions[u.champion] then
+			assert(
+				self.pool:Return(u.champion, SharedPool.CopiesForStar(u.star)),
+				"PlayerState: returned more copies than exist"
+			)
+		end
 	end
 	self.roster:Clear()
 	self.bag = {}
@@ -453,7 +513,9 @@ function PlayerState.CountHeld(self: PlayerState, out: { [number]: number })
 		end
 	end
 	for _, u in self.roster:Units() do
-		out[u.champion] = (out[u.champion] or 0) + SharedPool.CopiesForStar(u.star)
+		if self.champions[u.champion] then
+			out[u.champion] = (out[u.champion] or 0) + SharedPool.CopiesForStar(u.star)
+		end
 	end
 end
 

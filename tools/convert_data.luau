@@ -319,7 +319,8 @@ local function fullStats(partial: { [string]: number }?): { [string]: number }
 	return out
 end
 for _, c in itemSource.components do
-	itemsById[c.id] = { id = c.id, name = c.name, component = true, stats = fullStats(c.stats) }
+	itemsById[c.id] =
+		{ id = c.id, name = c.name, component = true, stats = fullStats(c.stats), kind = c.kind or "Component" }
 	table.insert(itemIds, c.id)
 end
 for _, it in itemSource.items do
@@ -341,7 +342,40 @@ for _, it in itemSource.items do
 		components = it.components,
 		stats = stats,
 		effects = convertMods(it.effects),
+		kind = "Item",
 	}
+	table.insert(itemIds, it.id)
+end
+-- Emblems (Seed / Orb + a component): no stats, a trait or an effect.
+for _, it in itemSource.emblems or {} do
+	itemsById[it.id] = {
+		id = it.id,
+		name = it.name,
+		component = false,
+		components = it.components,
+		stats = fullStats({}),
+		effects = convertMods(it.effects),
+		kind = "Emblem",
+		trait = it.trait,
+	}
+	table.insert(itemIds, it.id)
+end
+-- Najmi Prototypes (offers only, never crafted) and consumables (the Item Remover).
+for _, it in itemSource.prototypes or {} do
+	itemsById[it.id] = {
+		id = it.id,
+		name = it.name,
+		component = false,
+		stats = fullStats(it.stats),
+		effects = convertMods(it.effects),
+		kind = "Prototype",
+		tier = it.tier,
+	}
+	table.insert(itemIds, it.id)
+end
+for _, it in itemSource.consumables or {} do
+	itemsById[it.id] =
+		{ id = it.id, name = it.name, component = false, stats = fullStats(it.stats), kind = "Consumable" }
 	table.insert(itemIds, it.id)
 end
 table.sort(itemIds)
@@ -464,6 +498,22 @@ do
 	local name: string? = nil
 	local seen = 0
 	for _, line in docLines("docs/design/ITEMS.md") do
+		-- Emblem table rows: "| Name | Recipe | What it does | Was |".
+		local rowName, rowRecipe, rowText = string.match(line, "^| ([^|]-) | ([^|]-) | ([^|]-) |")
+		if rowName and string.find(rowRecipe, "+", 1, true) and rowName ~= "Emblem" then
+			itemTexts[rowName] = rowText
+		end
+		-- Bullets: "* **Name** (I/II/III/IV): text" (one text for every tier) or "* **Name** (note): text".
+		local bulletName, paren, bulletText = string.match(line, "^%* %*%*(.-)%*%* %((.-)%): (.+)$")
+		if bulletName then
+			if paren == "I/II/III/IV" then
+				for _, roman in { "I", "II", "III", "IV" } do
+					itemTexts[`{bulletName} {roman}`] = bulletText
+				end
+			else
+				itemTexts[bulletName] = bulletText
+			end
+		end
 		local heading = string.match(line, "^### (.+)$")
 		if heading then
 			name = string.gsub(heading, " — MVP$", "")

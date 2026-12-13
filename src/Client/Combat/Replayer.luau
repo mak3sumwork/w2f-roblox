@@ -136,6 +136,29 @@ function Replayer.Stop(self: Replayer)
 	self.subtitle.Text = ""
 end
 
+-- A unit of the log (at the start, or raised mid-fight) on its hex.
+local function addFighter(self: Replayer, u: any): Fighter
+	local model = UnitModel.new(self.folder, u, u.side == self.mySide)
+	local feet = BoardView.Facing(Arena.HexPosition(u.x, u.y), u.side)
+	model:SetCFrame(feet)
+	model:SetHp(u.hp / math.max(1, u.maxHp))
+	model:SetMana(u.mana, u.manaMax)
+	local f: Fighter = {
+		model = model,
+		color = Look.Color(u.champion),
+		side = u.side,
+		feet = feet,
+		maxHp = math.max(1, u.maxHp),
+		manaMax = u.manaMax,
+		dead = false,
+		dotUntil = -1,
+		dotColor = nil,
+		shields = {},
+	}
+	self.fighters[u.id] = f
+	return f
+end
+
 -- Starts `log` from the viewer's side ("A" = home, "B" = away).
 function Replayer.Play(self: Replayer, log: any, mySide: string)
 	self:Stop()
@@ -146,23 +169,7 @@ function Replayer.Play(self: Replayer, log: any, mySide: string)
 	self.start = os.clock()
 	self.active = true
 	for _, u in log.units do
-		local model = UnitModel.new(self.folder, u, u.side == mySide)
-		local feet = BoardView.Facing(Arena.HexPosition(u.x, u.y), u.side)
-		model:SetCFrame(feet)
-		model:SetHp(u.hp / math.max(1, u.maxHp))
-		model:SetMana(u.mana, u.manaMax)
-		self.fighters[u.id] = {
-			model = model,
-			color = Look.Color(u.champion),
-			side = u.side,
-			feet = feet,
-			maxHp = math.max(1, u.maxHp),
-			manaMax = u.manaMax,
-			dead = false,
-			dotUntil = -1,
-			dotColor = nil,
-			shields = {},
-		}
+		addFighter(self, u)
 	end
 	self.subtitle.Text = "FIGHT"
 	self.subtitle.TextColor3 = Ui.TEXT
@@ -471,6 +478,44 @@ local function apply(self: Replayer, c: ReplayTiming.Cue, now: number)
 		)
 		marker.Transparency = 0.45
 		table.insert(self.traps, { part = marker, x = e.x, y = e.y, expires = e.expires })
+	elseif kind == "Spawn" then
+		if self.fighters[e.unit] == nil then
+			local f = addFighter(self, e.info)
+			if not late then
+				Vfx.Puff(self.folder, f.feet.Position, f.color)
+				popup(f, string.upper(e.info.name), PASSIVE, true)
+			end
+		end
+	elseif kind == "Out" then
+		local f = self.fighters[e.unit]
+		if f then
+			if not late then
+				Vfx.Burst(self.folder, f.feet.Position + CHEST, f.color, 1)
+				popup(f, if e.reason == "Pilot" then "CLIMBS IN" else "BANISHED", PASSIVE, true)
+			end
+			f.model:SetFade(1)
+		end
+	elseif kind == "Return" then
+		local f = self.fighters[e.unit]
+		if f then
+			local to = Arena.HexPosition(e.x, e.y)
+			f.feet = CFrame.new(to) * f.feet.Rotation
+			f.model:SetCFrame(f.feet)
+			f.model:SetFade(0)
+			if not late then
+				Vfx.Burst(self.folder, to + CHEST, f.color, 1)
+			end
+		end
+	elseif kind == "MaxHp" then
+		local f = self.fighters[e.unit]
+		if f then
+			local grew = e.maxHp > f.maxHp
+			f.maxHp = math.max(1, e.maxHp)
+			f.model:SetHp(e.hp / f.maxHp)
+			if not late and grew then
+				popup(f, `max HP {e.maxHp}`, Ui.GOOD)
+			end
+		end
 	elseif kind == "Grow" then
 		local f = self.fighters[e.unit]
 		if f and not late then

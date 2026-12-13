@@ -158,3 +158,17 @@ Each item is `Mods` keys implemented once (`Engine/Mods.luau` "Items" block), te
 Health thresholds: dive, heartbreak, rescue), `Damage.land` (Undying / last beat), `resolveAttack` (dodge, crit immunity, Void Marks, water jet,
 chain), `resolveCast` (Book, mana share, charges, echo casts -> `sim.recasts`), death pass (`deathItems`: retribution, kill reward, vengeance),
 `prepare` (`fightStartItems`: Fickle Heart from stream "fickle<id>", Sanctuary Stone -> `sim.sanctuaries`), `resolveTimers` (sanctuary heal, surfacing).
+
+## R7 origins (built 2026-12-13)
+| Origin | Fight (Engine) | Match (`Match/Origins`) |
+|---|---|---|
+| Selini | members `seliniBase` + per level (Enlightenment) or per gold (Prosperity) from `Setup.sides` | path from stream "selini"; XP or gold for takedowns after player combats |
+| Phaisa | members attack speed; tier `roles` mutations (Tank Health / resists, Fighter omnivamp, Assassin crit + true damage, Caster AP + MR shred) | Vyolith after 2 player combats at (4); Queen in the special slot at (5), level 9+ |
+| Coregons | members omnivamp; team `soulEcho` (Lost Souls); (5) mana regen, execute, enemy mana tax | none |
+| Hexagon | the Invention fires the side's modules at 8 s (and 16 s) (`CombatSimulator.MODULES`) | a module offer per breakpoint reached; modules kept |
+| Najmi | (4) members +15% damage | star dust after player combats; 3-prototype offers, save for a better tier |
+| Nature | plant Health, members regenerate (6) | plants synced to the board (`syncPlants`) |
+| Omnilium / Blade Brothers / Hexa | team + Les amp and resists / Lunis takedowns give Sola mana / pilot seat | none |
+Special units (`champions.json` "specials", `Data.specials`): Stonebark (taunts neighbours, death stun), Blossom (never acts, blooms AD / AP
+for Nature allies), Protector (rages when a Nature ally dies), Vyolith (interval cast, BestLine charge, Health per level), Phaisa Queen
+(CC immune, cleave, acid every 3rd attack on the DensestEnemyAreas).

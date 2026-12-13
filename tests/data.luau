@@ -80,7 +80,12 @@ return function()
 	Check.equal(Data.monsters[10001].name, "Gloop", "Gloop")
 	Check.equal(Data.monsters[10001].ability and Data.monsters[10001].ability.castTicks, 10, "Regrow locks 10 ticks")
 	Check.equal(Data.monsters[10002].role, nil, "Spitter has no role (as in C++)")
-	Check.equal(#Data.defaultDrops, 3, "gold, champion, item")
+	Check.equal(#Data.defaultDrops, 4, "gold, champion, component, rare (Seed / Orb / Item Remover)")
+	Check.equal(
+		table.concat(Data.defaultDrops[4].items or {}, ","),
+		"46,47,70",
+		"the rare line: Seed, Orb, Item Remover"
+	)
 
 	local previous = 0
 	local sorted = true

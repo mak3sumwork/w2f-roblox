@@ -115,3 +115,17 @@ session would otherwise have to re-think.
 * 2026-12-13 (R7): Oakheart's throw: the blast is centred on the enemy group ("hurls it onto the largest group"); the thrown unit lands on the free hex nearest that centre.
 * 2026-12-13 (R7): Kryx's +20 max Health is for the ROSTER unit from the next fight on (not mid-fight); a star-up keeps every copy's bonus; selling loses it; ghost fights and monsters earn nothing.
 * 2026-12-13 (R7): Summons and Thralls keep their side alive but are no survivors for player damage.
+* 2026-12-13 (R7 origins / items, NEEDS USER CONFIRMATION — the design gives no number or rule, so Claude chose):
+  - Protector (Nature 6): "heals" on a Nature death and "shield on cast" have no amounts: only the +80% attack speed for 3 s is built.
+  - Blossom: Armor / MR 25 (Support line), attack speed 0.10; plants are 1-star. Stonebark = Tank 2-cost line, Protector = Fighter 3-cost line.
+  - Plants grow like the C++ (`SyncPlants`): the tank (Stonebark) in the front row, the others in the back row, centre column first.
+  - Vyolith = Tank line x 4-cost (980 HP, 68 AD, 55 / 55, 0.65); its charge hits the straight line through the most enemies, then lands
+    behind the farthest one. The Phaisa Queen is melee (range 1). Vyolith's 2 combats count player combats won or lost.
+  - Selini Prosperity "takedowns" = the killing blow of a Selini unit. Najmi dust on a loss: 20 + 5 x the loss streak (this loss included).
+    Saving a Najmi offer spends the 100 dust too; picking resets the saves.
+  - Hexagon module numbers: Overload 8% max Health (true), Blast Shield 20% for 5 s, Nets 3 enemies / 2 s by total damage dealt, E.M.P. -40,
+    Overclock +35% / 6 s, Oscillator +25% healing and shielding (from ROSTER_V2); the Invention stands on the side's back-right hex (shown only).
+  - Seed, Orb and the Item Remover drop from the default drop table at weight 2 of 102 ("rare").
+  - Mother's Hands' pull, Blue Whale's dive heal (all at once), Electroblade charges and Gravity Lens's pull follow ITEMS.md as closely as the
+    engine allows; see docs/PORTING.md "R7 items".
+* 2026-12-13 (R7): Les's mana is refilled by damage taken like everyone's: a walled Les in a long overtime fight casts ~34 times (fuzz limit 40).

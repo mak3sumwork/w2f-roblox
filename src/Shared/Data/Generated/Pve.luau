@@ -36,6 +36,16 @@ return {
 			type = "Item",
 			weight = 10,
 		},
+		{
+			count = 1,
+			items = {
+				46,
+				47,
+				70,
+			},
+			type = "Item",
+			weight = 2,
+		},
 	},
 	encounterIds = {
 		1,

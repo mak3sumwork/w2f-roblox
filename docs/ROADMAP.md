@@ -13,7 +13,7 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 | **R4** | **Real board & replay (3D arena, camera, drag-and-drop, readable fights)** | **IN PROGRESS** (built 2026-12-13, user playtest open) |
 | R5 | Abilities for the first 14 champions | DONE 2026-12-13 |
 | R6 | Look, sound, feel (models, animation, VFX, SFX, real UI) | |
-| R7 | **All champions, abilities and items: the full W2F game** | champions DONE 2026-12-13; origins + items open |
+| R7 | **All champions, abilities and items: the full W2F game** | DONE 2026-12-13 |
 | R8 | The new systems (gods, augments: the user's redesign) | |
 | R9 | **Mobile + faster game: 6 players, shorter rounds and fights, phone layout** | |
 | R10 | Multiplayer (several humans, reconnect, lobby + matchmaking) | |
@@ -118,12 +118,17 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
   coach hint, round banners, end screen). OPEN: Alesk pilot (needs the user's art), sounds (upload under the user's account), phone-size check,
   the user's playtest (R4 billboards too), roll-out to the other 13.
 
-## R7 — All champions, abilities and items (the full W2F game) — CHAMPIONS DONE 2026-12-13
+## R7 — All champions, abilities and items (the full W2F game) — DONE 2026-12-13
 * **Done 2026-12-13 (user asked to do every champion ahead of finishing R6):** all 35 champions with their abilities and passives, in 3 batches
   (docs/PORTING.md "R7 primitives", tests/roster_r7). 200 bot matches with the full roster: 0 errors, mean fight 25.0 s, 0 hard-limit ends.
   Client replays every new event (Spawn, Out/Return, Swap, Trap, Zone, MaxHp, Grow); 5 full-roster fights played through the replayer in
   Studio with no errors.
-* **Still open in R7:** the 7 origins' systems (Helios is in; Selini, Phaisa, Coregons, Hexagon, Najmi, Nature + Omnilium / Blade Brothers /
+* **Done the same day (user: "do the origin traits ... do the missing items too"):** every origin (fight + match systems, Match/Origins),
+  every item kind (36 items, Seed / Orb, 16 emblems, 24 Najmi Prototypes, Item Remover), 5 special units (plants, Vyolith, Phaisa Queen),
+  origin offers in the client. 200 bot matches: 0 errors, 156k actions checked, mean fight 24.6 s, 0 hard-limit ends.
+* **Left for later:** balance (5-costs and Sunna on top, 1-costs low: build/balance.txt); the choices in DECISIONS marked NEEDS USER
+  CONFIRMATION; Protector's heal / cast shield (no numbers in the design); bosses dropping finished items from stage 4 (no stage-4 PvE yet).
+* **Was open in R7 (now done):** the 7 origins' systems (Helios is in; Selini, Phaisa, Coregons, Hexagon, Najmi, Nature + Omnilium / Blade Brothers /
   Hexa uniques: ROSTER_V2 "Engine work" C), the other 28 items + emblems / Seed / Orb / Item Remover, balance (Aureon 89% top 4, 1-costs
   12-29%: first look in build/balance.txt), the Hexa trait text is referenced by Hexa's passive but not shown (origin not built).
 * Add champions in batches of ~8 (each batch: convert, port any missing primitive, test, balance sim). Cost 4–5 units, more traits.

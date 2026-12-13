@@ -5,37 +5,90 @@
       "id": 10001,
       "name": "Gloop",
       "role": "Tank",
-      "hp": [220, 1000, 2400],
-      "ad": [12, 50, 110],
+      "hp": [
+        220,
+        1000,
+        2400
+      ],
+      "ad": [
+        12,
+        50,
+        110
+      ],
       "armor": 10,
       "mr": 10,
       "attackSpeed": 60,
       "range": 1,
-      "mana": { "start": 0, "max": 60 },
+      "mana": {
+        "start": 0,
+        "max": 60
+      },
       "ability": {
         "name": "Regrow",
         "trigger": "Mana",
         "cast": 0.33,
-        "effects": [{ "type": "Heal", "target": { "kind": "Self" }, "amount": [44, 200, 480] }]
+        "effects": [
+          {
+            "type": "Heal",
+            "target": {
+              "kind": "Self"
+            },
+            "amount": [
+              44,
+              200,
+              480
+            ]
+          }
+        ]
       }
     },
     {
       "id": 10002,
       "name": "Spitter",
-      "hp": [150, 650, 1500],
-      "ad": [14, 60, 140],
+      "hp": [
+        150,
+        650,
+        1500
+      ],
+      "ad": [
+        14,
+        60,
+        140
+      ],
       "armor": 5,
       "mr": 5,
       "attackSpeed": 70,
       "range": 3,
-      "mana": { "start": 0, "max": 50 },
+      "mana": {
+        "start": 0,
+        "max": 50
+      },
       "ability": {
         "name": "Acid Glob",
         "trigger": "Mana",
         "cast": 0.4,
         "effects": [
-          { "type": "Damage", "target": { "kind": "CurrentTarget" }, "damageType": "Magic", "amount": [70, 220, 500] },
-          { "type": "Status", "target": { "kind": "CurrentTarget" }, "status": "ArmorPercent", "amount": -20, "duration": 4 }
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "damageType": "Magic",
+            "amount": [
+              70,
+              220,
+              500
+            ]
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "status": "ArmorPercent",
+            "amount": -20,
+            "duration": 4
+          }
         ]
       }
     },
@@ -43,28 +96,91 @@
       "id": 10003,
       "name": "Boulder",
       "role": "Tank",
-      "hp": [500, 1800, 4000],
-      "ad": [20, 70, 160],
+      "hp": [
+        500,
+        1800,
+        4000
+      ],
+      "ad": [
+        20,
+        70,
+        160
+      ],
       "armor": 30,
       "mr": 20,
       "attackSpeed": 50,
       "range": 1,
-      "mana": { "start": 0, "max": 80 },
+      "mana": {
+        "start": 0,
+        "max": 80
+      },
       "ability": {
         "name": "Rockfall",
         "trigger": "Mana",
         "cast": 0.5,
         "effects": [
-          { "type": "Damage", "target": { "kind": "CurrentTarget" }, "damageType": "Physical", "amount": [60, 200, 450] },
-          { "type": "Status", "target": { "kind": "CurrentTarget" }, "status": "Stun", "duration": 1.5 }
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "damageType": "Physical",
+            "amount": [
+              60,
+              200,
+              450
+            ]
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "CurrentTarget"
+            },
+            "status": "Stun",
+            "duration": 1.5
+          }
         ]
       }
     }
   ],
   "defaultDrops": [
-    { "type": "Gold", "weight": 50, "minGold": 2, "maxGold": 4 },
-    { "type": "Champion", "weight": 40, "costs": [1, 2] },
-    { "type": "Item", "weight": 10, "items": [1, 2, 3, 4, 5, 6, 7, 8] }
+    {
+      "type": "Gold",
+      "weight": 50,
+      "minGold": 2,
+      "maxGold": 4
+    },
+    {
+      "type": "Champion",
+      "weight": 40,
+      "costs": [
+        1,
+        2
+      ]
+    },
+    {
+      "type": "Item",
+      "weight": 10,
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "type": "Item",
+      "weight": 2,
+      "items": [
+        46,
+        47,
+        70
+      ]
+    }
   ],
   "encounters": [
     {
@@ -72,7 +188,18 @@
       "name": "Gloop Nest",
       "stage": 1,
       "round": 1,
-      "units": [{ "monster": 10001, "x": 2, "y": 3 }, { "monster": 10001, "x": 4, "y": 3 }],
+      "units": [
+        {
+          "monster": 10001,
+          "x": 2,
+          "y": 3
+        },
+        {
+          "monster": 10001,
+          "x": 4,
+          "y": 3
+        }
+      ],
       "guaranteedDrops": []
     },
     {
@@ -80,16 +207,78 @@
       "name": "Gloops and a Spitter",
       "stage": 1,
       "round": 2,
-      "units": [{ "monster": 10001, "x": 2, "y": 3 }, { "monster": 10001, "x": 4, "y": 3 }, { "monster": 10002, "x": 3, "y": 2 }],
-      "guaranteedDrops": [{ "type": "Item", "items": [1, 2, 3, 4, 5, 6, 7, 8], "count": 3 }]
+      "units": [
+        {
+          "monster": 10001,
+          "x": 2,
+          "y": 3
+        },
+        {
+          "monster": 10001,
+          "x": 4,
+          "y": 3
+        },
+        {
+          "monster": 10002,
+          "x": 3,
+          "y": 2
+        }
+      ],
+      "guaranteedDrops": [
+        {
+          "type": "Item",
+          "items": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "count": 3
+        }
+      ]
     },
     {
       "id": 3,
       "name": "Boulder Pass",
       "stage": 1,
       "round": 3,
-      "units": [{ "monster": 10003, "x": 3, "y": 3 }, { "monster": 10002, "x": 2, "y": 2 }, { "monster": 10002, "x": 4, "y": 2 }],
-      "guaranteedDrops": [{ "type": "Item", "items": [1, 2, 3, 4, 5, 6, 7, 8], "count": 3 }]
+      "units": [
+        {
+          "monster": 10003,
+          "x": 3,
+          "y": 3
+        },
+        {
+          "monster": 10002,
+          "x": 2,
+          "y": 2
+        },
+        {
+          "monster": 10002,
+          "x": 4,
+          "y": 2
+        }
+      ],
+      "guaranteedDrops": [
+        {
+          "type": "Item",
+          "items": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "count": 3
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 # NEXTUP — read this first, then continue
 
-Rewritten at the end of every R-session. Last updated: **R6 part 2a + R7 champions (2026-12-13)**. Next session: **R6 part 2 continued — playtest fixes, then art/sounds when the user has them**.
+Rewritten at the end of every R-session. Last updated: **R6 part 2a + R7 (2026-12-13)**. Next session: **R6 part 2 continued — playtest fixes, then art/sounds when the user has them**.
 Order (user, 2026-12-12): R4 board & replay -> R5 abilities (14) -> **R6 look, sound, feel** -> R7 all champions (full W2F) -> R8 gods/augments ->
 R9 mobile + faster (6 players) -> R10 multiplayer -> R11 story mode -> R12 launch (phase table at the top of `docs/ROADMAP.md`).
 
@@ -35,6 +35,15 @@ All game state on the server; the client only sends requests and shows what it r
   scales to the placeholder's height, puts the feet on the ground. **Untested with a real rig.** Sound fields exist but nothing plays them yet.
 * HUD (seen in screenshots, works): shop cards, hover/tap info with ability + passive texts, trait rows (tap = trait text), coach line, red Board
   count, banners, end screen (standings), item combine preview (not seen: no items in the test).
+
+## R7 DONE (2026-12-13): the full W2F game vs 7 bots
+* Champions (35), origins (every system), items (36 + Seed / Orb + 16 emblems + 24 prototypes + Item Remover), special units, origin offers
+  in the client. Commits up to HEAD, NOT pushed (the user pushes when they say so).
+* **Ask the user:** the R7 choices in docs/DECISIONS.md marked NEEDS USER CONFIRMATION (Protector's heal / shield numbers, plant / Vyolith /
+  Queen stats, drop weights, Najmi / Selini readings), Skeleton stats, Hexa's missile type, the 3-star number mismatches.
+* Playtest list (add to the R6 one): buy 2 Hexagon units -> the module panel appears above the bench; 2 Nature units -> a Stonebark grows
+  in the front row (it cannot be benched or sold); tap Selini / Najmi / Hexagon in the trait list -> your path / dust / modules show.
+* Balance (build/balance.txt) is a first look only: report it, never retune the user's numbers on our own.
 
 ## R7 champions done (2026-12-13, same day, on the user's request "do all champ abilities, finish all roster")
 * All 35 champions built (3 batches, commits 39f4ddf..HEAD): see ROADMAP R7, docs/PORTING.md "R7 primitives", CLAUDE.md "R7 primitives".

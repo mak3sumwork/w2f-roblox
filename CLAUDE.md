@@ -125,8 +125,10 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **R5 — abilities for the first 14: DONE (2026-12-13).** All 14 champions have their spells and passives; 200 bot matches clean, mean fight 22.5 s.
 * **R6 — look, sound, feel: IN PROGRESS (2026-12-13).** Built without art: VFX set, art slot + animation hooks, UI pass (texts from the design
   docs, coach hint, banners, end screen). Waiting for: the user's Alesk art, sound uploads (asset owner = the user's personal account), playtest.
-* **R7 — all 35 champions: DONE (2026-12-13)** (user asked for it before R6 is closed). Origins (except Helios) and the other 28 items still open.
-* **Next:** finish R6 (playtest, art, sounds), R7 origins + items, R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
+* **R7 — the full W2F game: DONE (2026-12-13)** (user asked for it before R6 is closed): all 35 champions, all 17 traits (every origin's
+  fight and match systems), all 36 items + Seed / Orb + 16 emblems + 24 Najmi Prototypes + Item Remover, 5 special units. 200 bot matches clean.
+  Choices made where the design is silent are in DECISIONS (marked NEEDS USER CONFIRMATION).
+* **Next:** finish R6 (playtest, art, sounds), then R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
   Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force the whole time.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).
@@ -238,6 +240,15 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   never targeted or hit, no acting; `Unit.InFight` = alive and not out. Summons / Thralls (`summon`) keep a side alive but are no survivors.
   A declared move / attack / cast of a unit displaced or banished in the same tick is dropped. Kryx's Grow events -> `Roster.bonusHealth`
   (star-ups keep every copy's) -> `Placement.bonusHealth`. Events Spawn (with a UnitInfo), Out, Return, Swap, MaxHp, Trap, Zone, Grow.
+* **R7 items (docs/PORTING.md "R7 items"):** every item = Mods keys implemented once. Crowd control only through `Engine/Control`
+  (Immune / Shrugs / Interrupt (force = Head Shot) / Displace / Apply). Item kinds: Component, Catalyst (Seed, Orb), Item, Emblem (`trait`, no
+  stats), Prototype (`tier`), Consumable (Item Remover). Emblems add their trait to the unit before traits are counted; never one it has.
+* **R7 origins (docs/PORTING.md "R7 origins"):** traits count DISTINCT champions from each unit's own `traits` (emblems in, plants / summons
+  out, Orb of Echoes counts classes twice). Tier `roles` = mods by role (Phaisa). The fight gets `Setup.sides[side]` = SideContext (level,
+  Selini path + gold, Hexagon modules). Match keys (seliniXp, starDustPercent, moduleSlots, plantKinds, phaisaReward...) are read by
+  `Match/Origins` through `Traits.TierMods`. `Match/Origins.Upkeep` runs at Planning start and after every successful action (plants,
+  board slots incl. Crown, Vyolith's stay, offers); `AfterFight` after player combats (Selini XP / gold, Najmi dust, Phaisa count).
+  Specials (`Data.specials`, ids 900+): never in the pool, sell for 0; plants take no slot and never leave the board; the Queen takes 2 slots.
 * **Texts:** `Data.texts` (`Generated/Texts`, from ROSTER_V2 "**Name** —" blocks / "### Trait —" blocks and ITEMS.md "### Item" + 2nd line).
   `Protocol/Coach.Hint(situation)` = the one-line HUD hint, priority: out > combat > drag to board > buy first > items > room > copies > Ready.
 * **Session (`Shared/Protocol/Session.luau`) = the server loop**, pure and tested: `Advance(dt)` -> 30 ticks/s (max 1 s backlog), bots play right after the tick that

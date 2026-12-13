@@ -24,6 +24,9 @@ Statuses.KINDS = {
 	Link = true,
 	DeathWard = true,
 	Duel = true,
+	HealthPercent = true,
+	DamageHeal = true,
+	CcImmune = true,
 }
 
 -- Kinds whose `amount` means something (Armor / MagicResist flat, Tether and the rest percent).
@@ -40,6 +43,8 @@ Statuses.TAKES_AMOUNT = {
 	Link = true,
 	DeathWard = true,
 	Duel = true,
+	HealthPercent = true,
+	DamageHeal = true,
 }
 
 function Statuses.Apply(
@@ -65,6 +70,9 @@ function Statuses.Apply(
 	table.insert(unit.statuses, s)
 	return s
 end
+
+-- Crowd control: what CcImmune stops (displacements are checked where they happen).
+Statuses.CROWD_CONTROL = { Stun = true, Root = true, Taunt = true }
 
 -- Removes every status of a kind.
 function Statuses.Remove(unit: Types.Unit, kind: Types.StatusKind)

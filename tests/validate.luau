@@ -40,10 +40,10 @@ return function()
 	-- R5 fields: each rule names the exact path.
 	Check.equal(
 		firstError(mutated(function(c)
-			c[401].ability.effects[1].amount = 100
+			c[401].ability.effects[1].healthPercent = nil
 		end)),
-		"champions[401].ability.effects[1]: a shield needs exactly one of amount and healthPercent",
-		"a shield takes amount OR healthPercent"
+		"champions[401].ability.effects[1]: a shield needs an amount, a healthPercent or both",
+		"a shield needs an amount, a healthPercent or both"
 	)
 	Check.equal(
 		firstError(mutated(function(c)
@@ -54,9 +54,9 @@ return function()
 	)
 	Check.equal(
 		firstError(mutated(function(c)
-			c[105].ability.effects[1].target.radius = 2
+			c[101].ability.effects[1].target.radius = 2
 		end)),
-		"champions[105].ability.effects[1].target.radius: 'PierceLine' takes no radius",
+		"champions[101].ability.effects[1].target.radius: 'CurrentTarget' takes no radius",
 		"radius only on kinds that use it"
 	)
 	Check.equal(

@@ -221,6 +221,26 @@ function CombatLog.Grow(tick: number, unit: number, stat: string, amount: number
 	return { t = "Grow", tick = tick, unit = unit, stat = stat, amount = amount }
 end
 
+-- A unit joins the fight (a summon or a Thrall): `info` is its starting state, as in the log's units.
+function CombatLog.Spawn(tick: number, info: Types.UnitInfo, source: number): Types.Event
+	return { t = "Spawn", tick = tick, unit = info.id, info = info, source = source }
+end
+
+-- A unit leaves the board (banished, or climbed into a pilot seat); `reason` is presentation only.
+function CombatLog.Out(tick: number, unit: number, reason: string): Types.Event
+	return { t = "Out", tick = tick, unit = unit, reason = reason }
+end
+
+-- A unit that was out comes back onto (x, y).
+function CombatLog.Return(tick: number, unit: number, x: number, y: number): Types.Event
+	return { t = "Return", tick = tick, unit = unit, x = x, y = y }
+end
+
+-- A unit's max Health changed for a while (and its Health with it).
+function CombatLog.MaxHp(tick: number, unit: number, maxHp: number, hp: number): Types.Event
+	return { t = "MaxHp", tick = tick, unit = unit, maxHp = maxHp, hp = hp }
+end
+
 function CombatLog.Overtime(tick: number): Types.Event
 	return { t = "Overtime", tick = tick }
 end
@@ -287,14 +307,24 @@ function CombatLog.Validate(log: Types.CombatLog): { string }
 		return y * Hex.WIDTH + x
 	end
 
-	for _, u in ipairs(log.units) do
+	local out: { [number]: boolean } = {}
+	local all: { number } = {} -- every unit id: the starting ones, then the spawned ones
+	local function enter(u: Types.UnitInfo, what: string)
+		if hp[u.id] ~= nil then
+			fail(`{what}: unit id {u.id} is already used`)
+			return
+		end
+		table.insert(all, u.id)
 		hp[u.id], maxHp[u.id], side[u.id], px[u.id], py[u.id] = u.hp, u.maxHp, u.side, u.x, u.y
 		if not Hex.InBounds(u.x, u.y) then
-			fail(`unit {u.id} starts out of bounds`)
+			fail(`{what}: unit {u.id} starts out of bounds`)
 		elseif grid[key(u.x, u.y)] ~= nil then
-			fail(`unit {u.id} starts on an occupied hex`)
+			fail(`{what}: unit {u.id} starts on an occupied hex`)
 		end
 		grid[key(u.x, u.y)] = u.id
+	end
+	for _, u in ipairs(log.units) do
+		enter(u, "start")
 	end
 
 	local lastTick = 0
@@ -349,6 +379,33 @@ function CombatLog.Validate(log: Types.CombatLog): { string }
 				grid[key(e.otherX, e.otherY)] = e.unit
 				px[e.unit], py[e.unit], px[e.other], py[e.other] = e.otherX, e.otherY, e.x, e.y
 			end
+		elseif e.t == "Spawn" then
+			enter(e.info, at)
+		elseif e.t == "Out" then
+			if hp[e.unit] == nil or dead[e.unit] or out[e.unit] then
+				fail(`{at}: unit {e.unit} cannot leave`)
+			else
+				out[e.unit] = true
+				grid[key(px[e.unit], py[e.unit])] = nil
+			end
+		elseif e.t == "Return" then
+			if not out[e.unit] or dead[e.unit] then
+				fail(`{at}: unit {e.unit} was not out`)
+			elseif not Hex.InBounds(e.x, e.y) or grid[key(e.x, e.y)] ~= nil then
+				fail(`{at}: unit {e.unit} comes back onto a taken or missing hex`)
+			else
+				out[e.unit] = nil
+				grid[key(e.x, e.y)] = e.unit
+				px[e.unit], py[e.unit] = e.x, e.y
+			end
+		elseif e.t == "MaxHp" then
+			if hp[e.unit] == nil or dead[e.unit] then
+				fail(`{at}: unknown or dead unit {e.unit}`)
+			elseif e.hp <= 0 or e.hp > e.maxHp then
+				fail(`{at}: Health {e.hp} does not fit max Health {e.maxHp}`)
+			else
+				hp[e.unit], maxHp[e.unit] = e.hp, e.maxHp
+			end
 		elseif e.t == "Revive" then
 			if hp[e.unit] == nil or dead[e.unit] then
 				fail(`{at}: unknown or dead unit {e.unit}`)
@@ -401,14 +458,16 @@ function CombatLog.Validate(log: Types.CombatLog): { string }
 					fail(`{at}: unit {e.unit} died with {hp[e.unit]} Health`)
 				end
 				dead[e.unit] = true
-				grid[key(px[e.unit], py[e.unit])] = nil
+				if not out[e.unit] then
+					grid[key(px[e.unit], py[e.unit])] = nil
+				end
 			end
 		elseif e.t == "End" then
 			ends += 1
 			local alive = { A = 0, B = 0 }
-			for _, u in ipairs(log.units) do
-				if not dead[u.id] then
-					alive[u.side] += 1
+			for _, id in all do
+				if not dead[id] then
+					alive[side[id]] += 1
 				end
 			end
 			if e.reason == "Wipe" then
@@ -424,9 +483,9 @@ function CombatLog.Validate(log: Types.CombatLog): { string }
 			elseif e.reason == "Limit" then
 				-- More survivors win, then more total Health; only a full tie is left to the coin.
 				local health = { A = 0, B = 0 }
-				for _, u in ipairs(log.units) do
-					if not dead[u.id] then
-						health[u.side] += hp[u.id]
+				for _, id in all do
+					if not dead[id] then
+						health[side[id]] += hp[id]
 					end
 				end
 				local expected = if alive.A ~= alive.B

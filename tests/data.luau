@@ -12,7 +12,7 @@ return function()
 		local t = Data.texts.champions[id]
 		Check.truthy(t ~= nil, `{c.name} has texts`)
 		Check.equal(t.ability ~= nil, c.ability ~= nil, `{c.name}: ability text iff ability`)
-		Check.equal(t.passive ~= nil, c.passive ~= nil, `{c.name}: passive text iff passive`)
+		Check.equal(t.passive ~= nil, c.passive ~= nil or c.pilot ~= nil, `{c.name}: passive text iff passive`)
 	end
 	for _, name in Data.traitNames do
 		Check.truthy(Data.texts.traits[name] ~= nil, `{name} has a text`)

@@ -72,11 +72,21 @@ function Unit.new(id: number, side: Types.Side, def: Types.ChampionDef, star: nu
 		traits = table.clone(def.traits),
 		casts = 0,
 		adjacentBonus = 0,
+		def = def,
+		summon = false,
+		outUntil = nil,
+		back = nil,
+		pilot = nil,
 	}
 end
 
 function Unit.IsAlive(unit: Types.Unit): boolean
 	return unit.hp > 0
+end
+
+-- Alive and on the board (not banished, not piloting).
+function Unit.InFight(unit: Types.Unit): boolean
+	return unit.hp > 0 and unit.outUntil == nil
 end
 
 -- (base + flat bonuses) scaled by the percent statuses, never below 0.

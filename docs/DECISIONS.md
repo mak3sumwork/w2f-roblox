@@ -111,3 +111,7 @@ session would otherwise have to re-think.
 * 2026-12-13 — R6: player-facing rules texts come word for word from ROSTER_V2.md / ITEMS.md (`convert_data` -> `Generated/Texts`), never written
   again in code; a built entry without its text stops the converter. Numbers that differ between a text and the data are reported to the user, not fixed silently.
 * 2026-12-13 — R6: the HUD coach hint (`Shared/Protocol/Coach`) is pure and tested, and reads only the client's own state view (same for every player).
+* 2026-12-13 (R7, NEEDS USER CONFIRMATION): Grave's Skeletons have no Armor / MR / attack speed / range in ROSTER_V2: using the Fighter line (35 / 35, 0.75, range 1). Hexa's missiles have no damage type: physical (like his laser).
+* 2026-12-13 (R7): Oakheart's throw: the blast is centred on the enemy group ("hurls it onto the largest group"); the thrown unit lands on the free hex nearest that centre.
+* 2026-12-13 (R7): Kryx's +20 max Health is for the ROSTER unit from the next fight on (not mid-fight); a star-up keeps every copy's bonus; selling loses it; ghost fights and monsters earn nothing.
+* 2026-12-13 (R7): Summons and Thralls keep their side alive but are no survivors for player damage.

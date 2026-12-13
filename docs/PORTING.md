@@ -132,3 +132,14 @@ The other 21 champions, in three batches. Each primitive once in the engine, tes
 | Every Nth attack splashes the enemy nearest the target | `resolveAttack` | passive `splashEvery`, `splashDamage` |
 | Heal from % of max Health | `Ability` Heal | Heal `healthPercent` |
 | Target kinds | `Targeting.Select` / `Ability.Targets` | `FarthestEnemy`, `TargetAndNearest` (count, anchored), `RandomEnemy`, `StrongestEnemies` (count), `Previous` |
+| Summons (count grows per cast; no survivors for player damage) | `Ability.Spawn` (logs `Spawn` with a UnitInfo) | effect `Summon`: `counts`, `summon` (name, hp, ad, armor, mr, attackSpeed, range) |
+| Draining DoT heals its source; a victim that dies under it rises as a Thrall | `resolveDots`, death pass `raiseThrall` | DoT `healPercent`, `convertPercent` |
+| Banish (out of the fight, back with damage + execute) | `Ability.TakeOut` / `BringBack` (logs `Out` / `Return`), `resolveTimers` | effect `Banish`: `amount`, `damageType`, `duration`, `executeBelow` |
+| Pilot seat (ally behind climbs in; eject + wreck knock-back and stun) | `prepare` `boardPilot`, death pass `eject` | champion `pilot`: `healthPercent`, `classes` (omnivamp, damageAmp, critChance, manaRegen, attackDamagePercent per pilot star), `wreckStun` |
+| Max Health for a while | `Ability.GrowMaxHealth` / `ShrinkMaxHealth` (logs `MaxHp`) | status `HealthPercent` |
+| Heal from Health lost | `Damage.land` | status `DamageHeal` |
+| Crowd-control immunity while the source lives (stun, root, taunt, displacements) | `Ability.Shrugs` | status `CcImmune`, target `RowAllies` |
+| Throw an ally (else self) onto the densest group; blast centred on the group | `Ability` Throw | effect `Throw`: `traits`, `amount`, `damageType`, `duration` |
+| Channels: waves stop when the caster dies / leaves; interruptible ones also on an enemy stun or swap | `Ability.Channelling`, `Ability.Interrupt` | ability `channel`, `interruptible` |
+| Damage falloff after the first target; PierceLine reach | `Ability.hit`, `Targeting` | Damage `falloff`, PierceLine `radius` |
+| Damage amp, omnivamp | `Damage.Deal` | mods `damageAmp`, `omnivamp` |

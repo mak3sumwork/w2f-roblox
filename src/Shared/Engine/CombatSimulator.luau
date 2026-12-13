@@ -147,6 +147,77 @@ local function emitStatus(
 	emit(sim, CombatLog.Status(sim.tick, source.id, target.id, kind, duration, amount))
 end
 
+-- A champion with a pilot seat takes the ally on the hex directly behind it (toward its own side; the straight-behind hex
+-- of the two first, ties: lower column): the pilot leaves the fight, the champion gains a share of the pilot's max
+-- Health and the bonus of the pilot's first listed class, at the pilot's star.
+local PILOT_BONUS: { [string]: (u: Types.Unit, value: number) -> () } = {
+	omnivamp = function(u, v)
+		Mods.Add(u.mods, { omnivamp = v })
+	end,
+	damageAmp = function(u, v)
+		Mods.Add(u.mods, { damageAmp = v })
+	end,
+	critChance = function(u, v)
+		u.critChance += v
+	end,
+	manaRegen = function(u, v)
+		u.manaRegen += v
+	end,
+	attackDamagePercent = function(u, v)
+		u.ad = Fixed.PercentOf(u.ad, 100 + v)
+	end,
+}
+CombatSimulator.PILOT_BONUS = PILOT_BONUS
+
+local function boardPilot(sim: Types.Sim, u: Types.Unit)
+	local def = u.def.pilot
+	if def == nil then
+		return
+	end
+	local backRow = if u.side == "A" then u.y - 1 else u.y + 1
+	local seats: { Hex.Pos } = {}
+	for _, n in Hex.Neighbors(u.x, u.y) do
+		if n.y == backRow then
+			table.insert(seats, n)
+		end
+	end
+	table.sort(seats, function(a, b)
+		local da, db = math.abs(a.x - u.x), math.abs(b.x - u.x)
+		if da ~= db then
+			return da < db
+		end
+		return a.x < b.x
+	end)
+	for _, seat in seats do
+		local id = sim.grid[key(seat.x, seat.y)]
+		local pilot = if id then sim.units[id] else nil
+		if pilot and pilot.side == u.side and pilot.def.pilot == nil then
+			Ability.TakeOut(sim, pilot, math.huge, "Pilot")
+			u.pilot = pilot.id
+			emit(sim, CombatLog.Passive(sim.tick, u.id, "Pilot"))
+			local added = Fixed.PercentOf(pilot.maxHp, def.healthPercent)
+			u.maxHp += added
+			u.hp = u.maxHp
+			sim.teamMaxHp[u.side] += added
+			for _, trait in pilot.traits do
+				local bonus = def.classes[trait]
+				if bonus then
+					local names: { string } = {}
+					for name in bonus do
+						table.insert(names, name)
+					end
+					table.sort(names)
+					for _, name in names do
+						PILOT_BONUS[name](u, bonus[name][pilot.star])
+					end
+					break
+				end
+			end
+			return
+		end
+	end
+end
+
 -- Before tick 1: items, traits and row auras become mods, then every unit bakes them into its stats.
 -- Returns each side's traits.
 local function prepare(
@@ -214,6 +285,9 @@ local function prepare(
 			)
 		end
 	end
+	for _, u in ipairs(sim.units) do
+		boardPilot(sim, u)
+	end
 	return traits
 end
 
@@ -226,7 +300,7 @@ local function adjacentAllies(sim: Types.Sim, u: Types.Unit)
 	end
 	local count = 0
 	for _, ally in ipairs(sim.units) do
-		if ally ~= u and ally.side == u.side and ally.hp > 0 and Hex.Distance(u.x, u.y, ally.x, ally.y) == 1 then
+		if ally ~= u and ally.side == u.side and Unit.InFight(ally) and Hex.Distance(u.x, u.y, ally.x, ally.y) == 1 then
 			count += 1
 		end
 	end
@@ -244,9 +318,16 @@ end
 local function expirePhase(sim: Types.Sim)
 	for _, u in ipairs(sim.units) do
 		if u.hp > 0 then
+			for _, st in u.statuses do
+				if st.kind == "HealthPercent" and st.expires <= sim.tick then
+					Ability.ShrinkMaxHealth(sim, u, st)
+				end
+			end
 			Statuses.Expire(u, sim.tick)
 			Damage.ExpireShields(sim, u)
-			adjacentAllies(sim, u)
+			if u.outUntil == nil then
+				adjacentAllies(sim, u)
+			end
 		end
 	end
 end
@@ -261,7 +342,7 @@ local function actPhase(sim: Types.Sim): { Declaration }
 	end
 
 	for _, u in ipairs(sim.units) do
-		if u.hp > 0 and tick >= u.castUntil and tick >= u.moveUntil and Unit.CanAct(u) then
+		if Unit.InFight(u) and tick >= u.castUntil and tick >= u.moveUntil and Unit.CanAct(u) then
 			local target = if u.target then sim.units[u.target] else nil
 			local taunt = Statuses.First(u, "Taunt")
 			local taunter = if taunt then sim.units[taunt.source] else nil
@@ -320,7 +401,7 @@ local function resolveTraps(sim: Types.Sim)
 		local caught: Types.Unit? = nil
 		if sim.tick >= trap.armAt then
 			for _, u in ipairs(sim.units) do
-				if u.side ~= trap.side and u.hp > 0 and u.x == trap.x and u.y == trap.y then
+				if u.side ~= trap.side and Unit.InFight(u) and u.x == trap.x and u.y == trap.y then
 					caught = u
 					break
 				end
@@ -329,8 +410,10 @@ local function resolveTraps(sim: Types.Sim)
 		if caught then
 			local source = sim.units[trap.source]
 			emit(sim, CombatLog.Area(sim.tick, trap.source, trap.x, trap.y, 0, "Trap"))
-			Statuses.Apply(caught, "Root", 0, sim.tick + trap.root, trap.source, `{trap.source}:trap`)
-			emitStatus(sim, source, caught, "Root", 0, trap.root)
+			if not Ability.Shrugs(sim, source, caught, "Root") then
+				Statuses.Apply(caught, "Root", 0, sim.tick + trap.root, trap.source, `{trap.source}:trap`)
+				emitStatus(sim, source, caught, "Root", 0, trap.root)
+			end
 			Damage.Deal(sim, if source.hp > 0 then source else nil, caught, trap.damage, trap.damageType, "Trap")
 		elseif sim.tick < trap.expires then
 			table.insert(kept, trap)
@@ -341,7 +424,7 @@ end
 
 local function resolveDots(sim: Types.Sim)
 	for _, u in ipairs(sim.units) do
-		if u.hp > 0 then
+		if Unit.InFight(u) then
 			for i = #u.dots, 1, -1 do
 				local dot = u.dots[i]
 				if sim.tick >= dot.nextTick then
@@ -352,10 +435,32 @@ local function resolveDots(sim: Types.Sim)
 						amount += dot.remainder
 						table.remove(u.dots, i)
 					end
-					Damage.Deal(sim, sim.units[dot.source], u, amount, dot.damageType, "DoT")
+					local source = sim.units[dot.source]
+					local lost = Damage.Deal(sim, source, u, amount, dot.damageType, "DoT")
+					if dot.healPercent > 0 and source.hp > 0 and lost > 0 then
+						Damage.Heal(sim, source, source, Fixed.PercentOf(lost, dot.healPercent))
+					end
 				end
 			end
 		end
+	end
+end
+
+-- A banished unit comes back onto its hex (or the nearest free one) and takes what its banisher left for it: damage,
+-- then an execute below a share of its max Health.
+local function comeBack(sim: Types.Sim, u: Types.Unit)
+	if not Ability.BringBack(sim, u, u.x, u.y) then
+		return
+	end
+	local back = u.back
+	u.back = nil
+	if back == nil then
+		return
+	end
+	local source = sim.units[back.source]
+	Damage.Deal(sim, source, u, back.damage, back.damageType, "Spell")
+	if u.hp > 0 and back.executeBelow > 0 and u.hp * 100 < back.executeBelow * u.maxHp then
+		Damage.Execute(sim, source, u)
 	end
 end
 
@@ -363,6 +468,10 @@ end
 local function resolveTimers(sim: Types.Sim)
 	local factor = speedFactor(sim)
 	for _, u in ipairs(sim.units) do
+		local outUntil = u.outUntil
+		if outUntil and u.hp > 0 and sim.tick >= outUntil then
+			comeBack(sim, u)
+		end
 		if u.reviveAt ~= nil and not u.dead and sim.tick >= u.reviveAt then
 			u.reviveAt = nil
 			u.hp = math.max(1, Fixed.PercentOf(u.maxHp, Mods.Get(u.mods, "revivePercent")))
@@ -409,7 +518,7 @@ end
 local function resolveAttack(sim: Types.Sim, d: Declaration)
 	local attacker = d.unit
 	local target = d.target :: Types.Unit
-	if target.hp <= 0 then
+	if not Unit.InFight(target) or attacker.outUntil ~= nil then
 		return
 	end
 	local m = attacker.mods
@@ -526,7 +635,8 @@ end
 local function resolveMove(sim: Types.Sim, d: Declaration)
 	local u = d.unit
 	local toX, toY = d.toX :: number, d.toY :: number
-	if sim.grid[key(toX, toY)] ~= nil then
+	-- Taken, or the unit was displaced (swap, throw, knock-back) or left the fight since it declared the step.
+	if sim.grid[key(toX, toY)] ~= nil or not Unit.InFight(u) or Hex.Distance(u.x, u.y, toX, toY) ~= 1 then
 		return
 	end
 	local duration = Unit.MoveTicks(sim.overtime)
@@ -539,6 +649,9 @@ end
 
 local function resolveCast(sim: Types.Sim, d: Declaration)
 	local u = d.unit
+	if u.outUntil ~= nil then
+		return -- banished since it declared the cast (it keeps its mana)
+	end
 	local ability = u.ability :: Types.Ability
 	u.mana = 0
 	emit(sim, CombatLog.Mana(sim.tick, u.id, 0))
@@ -608,7 +721,7 @@ local function jumpDots(sim: Types.Sim, holder: Types.Unit)
 			local best: Types.Unit? = nil
 			local bestDist = math.huge
 			for _, u in ipairs(sim.units) do
-				if u.side == holder.side and u.hp > 0 then
+				if u.side == holder.side and Unit.InFight(u) then
 					local d = Hex.Distance(holder.x, holder.y, u.x, u.y)
 					if d < bestDist then
 						best = u
@@ -628,6 +741,65 @@ local function jumpDots(sim: Types.Sim, holder: Types.Unit)
 					dot.visual,
 					true
 				)
+			end
+		end
+	end
+end
+
+-- A unit that dies under a DoT with convertPercent rises for the DoT's side as a Thrall on its hex: that share of its
+-- max Health, its own attack and stats, no ability (the first such DoT counts).
+local function raiseThrall(sim: Types.Sim, u: Types.Unit)
+	for _, dot in u.dots do
+		if dot.convertPercent > 0 then
+			local source = sim.units[dot.source]
+			if source == nil or source.side == u.side or sim.grid[key(u.x, u.y)] ~= nil then
+				return
+			end
+			local thrall = Unit.new(#sim.units + 1, source.side, u.def, u.star, u.x, u.y)
+			thrall.name = `{u.name} Thrall`
+			thrall.maxHp = math.max(1, Fixed.PercentOf(u.maxHp, dot.convertPercent))
+			thrall.hp = thrall.maxHp
+			thrall.ad, thrall.baseAd = u.ad, u.ad
+			thrall.armor, thrall.mr = u.armor, u.mr
+			thrall.attackSpeedBonus = u.attackSpeedBonus
+			thrall.critChance, thrall.critDamage = u.critChance, u.critDamage
+			thrall.ability = nil
+			thrall.mana, thrall.manaMax = 0, 0
+			thrall.attackReady = sim.tick + 1
+			Ability.Spawn(sim, thrall, source)
+			emit(sim, CombatLog.Passive(sim.tick, thrall.id, "Thrall"))
+			return
+		end
+	end
+end
+
+-- A piloted unit fell: its pilot ejects onto its hex, and every adjacent enemy is knocked back (one hex straight away, if
+-- free) and stunned (the wreck).
+local function eject(sim: Types.Sim, u: Types.Unit)
+	local pilotId = u.pilot
+	local def = u.def.pilot
+	if pilotId == nil or def == nil then
+		return
+	end
+	u.pilot = nil
+	local pilot = sim.units[pilotId]
+	if pilot.hp <= 0 or pilot.outUntil == nil or not Ability.BringBack(sim, pilot, u.x, u.y) then
+		return
+	end
+	emit(sim, CombatLog.Passive(sim.tick, u.id, "Wreck"))
+	for _, e in ipairs(sim.units) do
+		if e.side ~= u.side and Unit.InFight(e) and Hex.Distance(u.x, u.y, e.x, e.y) == 1 then
+			if not Ability.Shrugs(sim, u, e, nil) then
+				local away = Hex.Behind(u.x, u.y, e.x, e.y)
+				if Hex.InBounds(away.x, away.y) and sim.grid[key(away.x, away.y)] == nil then
+					sim.grid[key(e.x, e.y)] = nil
+					emit(sim, CombatLog.Dash(sim.tick, e.id, e.x, e.y, away.x, away.y, Config.DASH_TICKS))
+					e.x, e.y = away.x, away.y
+					sim.grid[key(e.x, e.y)] = e.id
+				end
+				Statuses.Apply(e, "Stun", 0, sim.tick + def.wreckStun, u.id, `{u.id}:wreck`)
+				emitStatus(sim, u, e, "Stun", 0, def.wreckStun)
+				Ability.Interrupt(sim, e)
 			end
 		end
 	end
@@ -669,10 +841,14 @@ local function deathPass(sim: Types.Sim, died: { A: boolean, B: boolean }): bool
 			end
 			any = true
 			u.dead = true
-			sim.grid[key(u.x, u.y)] = nil
+			if u.outUntil == nil then
+				sim.grid[key(u.x, u.y)] = nil
+			end
 			jumpDots(sim, u)
-			u.dots = {}
 			emit(sim, CombatLog.Death(sim.tick, u.id, u.lastHitBy or 0))
+			raiseThrall(sim, u)
+			u.dots = {}
+			eject(sim, u)
 			sim.deaths[u.side] += 1
 			died[u.side] = true
 			for _, e in ipairs(sim.units) do
@@ -776,11 +952,11 @@ end
 -- (ties: lowest id) and is untargetable for a while.
 local function openers(sim: Types.Sim)
 	for _, u in ipairs(sim.units) do
-		if u.hp > 0 and Mods.Has(u.mods, "openingLeap") then
+		if Unit.InFight(u) and Mods.Has(u.mods, "openingLeap") then
 			local far: Types.Unit? = nil
 			local farDist = -1
 			for _, e in ipairs(sim.units) do
-				if e.side ~= u.side and e.hp > 0 then
+				if e.side ~= u.side and Unit.InFight(e) then
 					local d = Hex.Distance(u.x, u.y, e.x, e.y)
 					if d > farDist then
 						far = e
@@ -880,7 +1056,16 @@ function CombatSimulator.Simulate(setup: Types.Setup): Types.CombatLog
 	end
 
 	emit(sim, CombatLog.End(sim.tick, finalWinner, finalReason))
-	local aliveA, aliveB = countAlive(sim)
+	local aliveA, aliveB = 0, 0
+	for _, u in ipairs(sim.units) do
+		if not u.summon and (u.hp > 0 or (u.reviveAt ~= nil and not u.dead)) then
+			if u.side == "A" then
+				aliveA += 1
+			else
+				aliveB += 1
+			end
+		end
+	end
 	return {
 		seed = setup.seed,
 		units = infos,

@@ -652,6 +652,68 @@ return {
 				"Bruiser",
 			},
 		},
+		[204] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						counts = {
+							1,
+							2,
+							3,
+						},
+						summon = {
+							ad = {
+								30,
+								45,
+								68,
+							},
+							armor = 35,
+							attackSpeed = 75,
+							hp = {
+								350,
+								525,
+								790,
+							},
+							mr = 35,
+							name = "Skeleton",
+							range = 1,
+						},
+						target = {
+							kind = "Self",
+						},
+						type = "Summon",
+					},
+				},
+				name = "Raise the Dead",
+				trigger = "Mana",
+			},
+			ad = {
+				39,
+				59,
+				88,
+			},
+			armor = 30,
+			attackSpeed = 65,
+			cost = 2,
+			hp = {
+				630,
+				1130,
+				2040,
+			},
+			id = 204,
+			mana = {
+				max = 80,
+				start = 30,
+			},
+			mr = 30,
+			name = "Grave",
+			range = 3,
+			role = "Support",
+			traits = {
+				"Mystic",
+			},
+		},
 		[205] = {
 			ability = {
 				castTicks = 15,
@@ -1190,6 +1252,69 @@ return {
 				"Bruiser",
 			},
 		},
+		[306] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							200,
+							300,
+							450,
+						},
+						damageType = "Magic",
+						duration = {
+							30,
+							38,
+							45,
+						},
+						target = {
+							kind = "DensestEnemyArea",
+							radius = 1,
+						},
+						traits = {
+							"Bastion",
+							"Bruiser",
+						},
+						type = "Throw",
+					},
+					{
+						healthPercent = 15,
+						target = {
+							kind = "Self",
+						},
+						type = "Heal",
+					},
+				},
+				name = "Uproot & Hurl",
+				trigger = "Mana",
+			},
+			ad = {
+				60,
+				90,
+				135,
+			},
+			armor = 50,
+			attackSpeed = 60,
+			cost = 3,
+			hp = {
+				850,
+				1530,
+				2750,
+			},
+			id = 306,
+			mana = {
+				max = 100,
+				start = 40,
+			},
+			mr = 50,
+			name = "Oakheart",
+			range = 1,
+			role = "Tank",
+			traits = {
+				"Bruiser",
+			},
+		},
 		[307] = {
 			ability = {
 				castTicks = 15,
@@ -1374,6 +1499,60 @@ return {
 				"Duelist",
 			},
 		},
+		[403] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							480,
+							720,
+							1440,
+						},
+						convertPercent = {
+							40,
+							50,
+							70,
+						},
+						damageType = "Magic",
+						duration = 60,
+						healPercent = 100,
+						target = {
+							kind = "CurrentTarget",
+						},
+						type = "DoT",
+						visual = "Drain",
+					},
+				},
+				name = "Soul Harvest",
+				trigger = "Mana",
+			},
+			ad = {
+				54,
+				81,
+				122,
+			},
+			armor = 35,
+			attackSpeed = 75,
+			cost = 4,
+			hp = {
+				750,
+				1350,
+				2430,
+			},
+			id = 403,
+			mana = {
+				max = 80,
+				start = 20,
+			},
+			mr = 35,
+			name = "Lich",
+			range = 4,
+			role = "Caster",
+			traits = {
+				"Sorcerer",
+			},
+		},
 		[407] = {
 			ability = {
 				castTicks = 45,
@@ -1427,6 +1606,331 @@ return {
 				"Marksman",
 			},
 		},
+		[502] = {
+			ability = {
+				castTicks = 120,
+				channel = true,
+				effects = {
+					{
+						amount = {
+							400,
+							600,
+							2400,
+						},
+						duration = 120,
+						healthPercent = 10,
+						target = {
+							kind = "Self",
+						},
+						type = "Shield",
+					},
+					{
+						amount = {
+							250,
+							375,
+							1500,
+						},
+						damageType = "Physical",
+						falloff = 30,
+						target = {
+							kind = "PierceLine",
+							radius = 3,
+						},
+						type = "Damage",
+						waveInterval = 30,
+						waves = 4,
+					},
+					{
+						amount = {
+							15,
+							23,
+							90,
+						},
+						damageType = "Physical",
+						target = {
+							kind = "RandomEnemy",
+						},
+						type = "Damage",
+						waveInterval = 8,
+						waves = 16,
+					},
+				},
+				name = "Overdrive",
+				trigger = "Mana",
+			},
+			ad = {
+				75,
+				113,
+				169,
+			},
+			armor = 60,
+			attackSpeed = 65,
+			cost = 5,
+			hp = {
+				1140,
+				2050,
+				3690,
+			},
+			id = 502,
+			mana = {
+				max = 120,
+				start = 40,
+			},
+			mr = 60,
+			name = "Hexa",
+			pilot = {
+				classes = {
+					Assassin = {
+						critChance = {
+							40,
+							70,
+							100,
+						},
+					},
+					Bastion = {
+						omnivamp = {
+							20,
+							30,
+							40,
+						},
+					},
+					Bruiser = {
+						omnivamp = {
+							20,
+							30,
+							40,
+						},
+					},
+					Duelist = {
+						attackDamagePercent = {
+							20,
+							30,
+							40,
+						},
+					},
+					Marksman = {
+						damageAmp = {
+							12,
+							20,
+							30,
+						},
+					},
+					Mystic = {
+						manaRegen = {
+							2,
+							4,
+							5,
+						},
+					},
+					Sorcerer = {
+						manaRegen = {
+							2,
+							4,
+							5,
+						},
+					},
+				},
+				healthPercent = 80,
+				wreckStun = 45,
+			},
+			range = 2,
+			role = "Tank",
+			traits = {
+				"Bastion",
+			},
+		},
+		[503] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						duration = {
+							30,
+							45,
+							90,
+						},
+						status = "Root",
+						target = {
+							count = 3,
+							kind = "NearestEnemies",
+						},
+						type = "Status",
+					},
+					{
+						duration = {
+							120,
+							150,
+							450,
+						},
+						status = "Root",
+						target = {
+							kind = "Self",
+						},
+						type = "Status",
+					},
+					{
+						amount = {
+							40,
+							50,
+							100,
+						},
+						duration = {
+							120,
+							150,
+							450,
+						},
+						status = "HealthPercent",
+						target = {
+							kind = "Self",
+						},
+						type = "Status",
+					},
+					{
+						amount = {
+							40,
+							50,
+							100,
+						},
+						duration = {
+							120,
+							150,
+							450,
+						},
+						status = "ArmorPercent",
+						target = {
+							kind = "Self",
+						},
+						type = "Status",
+					},
+					{
+						amount = {
+							40,
+							50,
+							100,
+						},
+						duration = {
+							120,
+							150,
+							450,
+						},
+						status = "MagicResistPercent",
+						target = {
+							kind = "Self",
+						},
+						type = "Status",
+					},
+					{
+						amount = 15,
+						duration = {
+							120,
+							150,
+							450,
+						},
+						status = "DamageHeal",
+						target = {
+							kind = "Self",
+						},
+						type = "Status",
+					},
+					{
+						duration = {
+							120,
+							150,
+							450,
+						},
+						status = "CcImmune",
+						target = {
+							kind = "RowAllies",
+						},
+						type = "Status",
+					},
+				},
+				name = "Wall of Omnilium",
+				trigger = "Mana",
+			},
+			ad = {
+				75,
+				113,
+				169,
+			},
+			armor = 60,
+			attackSpeed = 65,
+			cost = 5,
+			hp = {
+				1140,
+				2050,
+				3690,
+			},
+			id = 503,
+			mana = {
+				max = 120,
+				start = 40,
+			},
+			mr = 60,
+			name = "Les",
+			range = 1,
+			role = "Tank",
+			traits = {
+				"Bastion",
+			},
+		},
+		[504] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						amount = {
+							450,
+							675,
+							2700,
+						},
+						damageType = "Magic",
+						duration = {
+							90,
+							120,
+							240,
+						},
+						executeBelow = {
+							20,
+							25,
+							100,
+						},
+						target = {
+							count = 2,
+							kind = "StrongestEnemies",
+						},
+						type = "Banish",
+					},
+				},
+				name = "Devour Reality",
+				trigger = "Mana",
+			},
+			ad = {
+				60,
+				90,
+				135,
+			},
+			armor = 40,
+			attackSpeed = 75,
+			cost = 5,
+			hp = {
+				880,
+				1580,
+				2850,
+			},
+			id = 504,
+			mana = {
+				max = 100,
+				start = 20,
+			},
+			mr = 40,
+			name = "Nihila",
+			range = 3,
+			role = "Caster",
+			traits = {
+				"Assassin",
+			},
+		},
 	},
 	ids = {
 		101,
@@ -1440,6 +1944,7 @@ return {
 		201,
 		202,
 		203,
+		204,
 		205,
 		206,
 		207,
@@ -1449,9 +1954,14 @@ return {
 		303,
 		304,
 		305,
+		306,
 		307,
 		401,
 		402,
+		403,
 		407,
+		502,
+		503,
+		504,
 	},
 }

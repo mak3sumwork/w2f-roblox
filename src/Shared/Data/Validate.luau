@@ -28,8 +28,9 @@ local CHAMPION_FIELDS = {
 	"mana",
 	"ability",
 	"passive",
+	"pilot",
 }
-local ABILITY_FIELDS = { "name", "trigger", "castTicks", "effects", "recastOnKill" }
+local ABILITY_FIELDS = { "name", "trigger", "castTicks", "effects", "recastOnKill", "channel", "interruptible" }
 local EFFECT_FIELDS = {
 	"type",
 	"target",
@@ -62,6 +63,13 @@ local EFFECT_FIELDS = {
 	"delay",
 	"linger",
 	"growHealth",
+	"falloff",
+	"healPercent",
+	"convertPercent",
+	"counts",
+	"summon",
+	"executeBelow",
+	"traits",
 }
 local TARGET_FIELDS = { "kind", "count", "radius" }
 
@@ -90,6 +98,13 @@ local ONLY_FOR: { [string]: { [string]: boolean } } = {
 	delay = { Trap = true },
 	linger = { Trap = true },
 	growHealth = { Execute = true },
+	falloff = { Damage = true },
+	healPercent = { DoT = true },
+	convertPercent = { DoT = true },
+	counts = { Summon = true },
+	summon = { Summon = true },
+	executeBelow = { Banish = true },
+	traits = { Throw = true },
 }
 
 -- Optional positive integers (when present).
@@ -108,8 +123,15 @@ local POSITIVE = {
 	"winHealPercent",
 	"linger",
 	"growHealth",
+	"falloff",
+	"healPercent",
 }
 local TRAIT_FIELDS = { "name", "kind", "breakpoints", "members", "tiers" }
+local SUMMON_FIELDS = { "name", "hp", "ad", "armor", "mr", "attackSpeed", "range" }
+local PILOT_FIELDS = { "healthPercent", "classes", "wreckStun" }
+-- What a pilot's class may give (CombatSimulator.PILOT_BONUS implements each).
+local PILOT_BONUSES =
+	{ omnivamp = true, damageAmp = true, critChance = true, manaRegen = true, attackDamagePercent = true }
 local TIER_FIELDS = { "members", "team", "others" }
 
 local function isInt(v: any): boolean
@@ -170,6 +192,18 @@ local function checkValue(v: any, path: string, positive: boolean, errors: { str
 	end
 end
 
+local function checkStarList(v: any, path: string, errors: { string })
+	if type(v) ~= "table" or #v ~= 3 then
+		table.insert(errors, `{path}: needs exactly 3 values (1, 2, 3 star)`)
+		return
+	end
+	for i, n in ipairs(v) do
+		if not isInt(n) or n <= 0 then
+			table.insert(errors, `{path}[{i}]: must be a positive integer`)
+		end
+	end
+end
+
 local function checkEffect(e: any, path: string, errors: { string })
 	if type(e) ~= "table" then
 		table.insert(errors, `{path}: must be a table`)
@@ -201,7 +235,7 @@ local function checkEffect(e: any, path: string, errors: { string })
 				table.insert(errors, `{path}.target.radius: '{kind}' takes no radius`)
 			elseif target.radius ~= nil and (not isInt(target.radius) or target.radius < 1) then
 				table.insert(errors, `{path}.target.radius: must be an integer of 1 or more`)
-			elseif Targeting.RADIUS[kind] and kind ~= "AroundTarget" and target.radius == nil then
+			elseif Targeting.RADIUS[kind] and not Targeting.OPTIONAL_RADIUS[kind] and target.radius == nil then
 				table.insert(errors, `{path}.target.radius: '{kind}' needs a radius`)
 			end
 		end
@@ -229,7 +263,49 @@ local function checkEffect(e: any, path: string, errors: { string })
 	if e.delay ~= nil and (not isInt(e.delay) or e.delay < 0) then
 		table.insert(errors, `{path}.delay: must be an integer of 0 or more`)
 	end
-	if t == "Damage" or t == "DoT" or t == "Trap" then
+	if e.convertPercent ~= nil then
+		checkValue(e.convertPercent, `{path}.convertPercent`, true, errors)
+	end
+	if t == "Summon" then
+		local d = e.summon
+		if type(d) ~= "table" then
+			table.insert(errors, `{path}.summon: needs the summoned unit`)
+		else
+			checkFields(d, SUMMON_FIELDS, `{path}.summon`, errors)
+			if type(d.name) ~= "string" or d.name == "" then
+				table.insert(errors, `{path}.summon.name: missing`)
+			end
+			checkStarList(d.hp, `{path}.summon.hp`, errors)
+			checkStarList(d.ad, `{path}.summon.ad`, errors)
+			for _, field in { "armor", "mr" } do
+				if not isInt(d[field]) or d[field] < 0 then
+					table.insert(errors, `{path}.summon.{field}: must be an integer of 0 or more`)
+				end
+			end
+			if not isInt(d.attackSpeed) or d.attackSpeed < 10 then
+				table.insert(errors, `{path}.summon.attackSpeed: must be 10 or more`)
+			end
+			if not isInt(d.range) or d.range < 1 then
+				table.insert(errors, `{path}.summon.range: must be 1 or more`)
+			end
+		end
+		if type(e.counts) ~= "table" or #e.counts == 0 then
+			table.insert(errors, `{path}.counts: needs at least one count`)
+		else
+			for i, n in ipairs(e.counts) do
+				if not isInt(n) or n < 1 then
+					table.insert(errors, `{path}.counts[{i}]: must be 1 or more`)
+				end
+			end
+		end
+	end
+	if t == "Throw" and (type(e.traits) ~= "table" or #e.traits == 0) then
+		table.insert(errors, `{path}.traits: a throw needs the traits it may throw`)
+	end
+	if e.executeBelow ~= nil then
+		checkValue(e.executeBelow, `{path}.executeBelow`, true, errors)
+	end
+	if t == "Damage" or t == "DoT" or t == "Trap" or t == "Banish" or t == "Throw" then
 		if DAMAGE_TYPES[e.damageType] == nil then
 			table.insert(errors, `{path}.damageType: must be Physical, Magic or True`)
 		end
@@ -244,11 +320,13 @@ local function checkEffect(e: any, path: string, errors: { string })
 			table.insert(errors, `{path}: waveInterval / waveBonus need waves`)
 		end
 	elseif t == "Shield" then
-		if (e.amount == nil) == (e.healthPercent == nil) then
-			table.insert(errors, `{path}: a shield needs exactly one of amount and healthPercent`)
-		elseif e.amount ~= nil then
+		if e.amount == nil and e.healthPercent == nil then
+			table.insert(errors, `{path}: a shield needs an amount, a healthPercent or both`)
+		end
+		if e.amount ~= nil then
 			checkValue(e.amount, `{path}.amount`, true, errors)
-		else
+		end
+		if e.healthPercent ~= nil then
 			checkValue(e.healthPercent, `{path}.healthPercent`, true, errors)
 		end
 		if e.burstDamage ~= nil then
@@ -307,6 +385,8 @@ local function checkEffect(e: any, path: string, errors: { string })
 		or t == "DoT"
 		or t == "Duel"
 		or t == "Trap"
+		or t == "Banish"
+		or t == "Throw"
 		or (t == "Status" and (e.attacks == nil or e.duration ~= nil))
 	then
 		checkValue(e.duration, `{path}.duration`, true, errors)
@@ -316,7 +396,7 @@ local function checkEffect(e: any, path: string, errors: { string })
 	if t ~= "DoT" and e.visual ~= nil then
 		table.insert(errors, `{path}.visual: only DoT has a visual`)
 	end
-	if t ~= "Damage" and t ~= "DoT" and t ~= "Trap" and e.damageType ~= nil then
+	if t ~= "Damage" and t ~= "DoT" and t ~= "Trap" and t ~= "Banish" and t ~= "Throw" and e.damageType ~= nil then
 		table.insert(errors, `{path}.damageType: '{t}' takes no damage type`)
 	end
 end
@@ -336,6 +416,14 @@ local function checkAbility(a: any, path: string, errors: { string })
 	if not isInt(a.castTicks) or a.castTicks < 0 then
 		table.insert(errors, `{path}.castTicks: must be an integer of 0 or more`)
 	end
+	for _, flag in { "channel", "interruptible" } do
+		if a[flag] ~= nil and a[flag] ~= true then
+			table.insert(errors, `{path}.{flag}: must be true when present`)
+		end
+	end
+	if a.interruptible and not a.channel then
+		table.insert(errors, `{path}.interruptible: only a channel can be interrupted`)
+	end
 	if a.recastOnKill ~= nil and (not isInt(a.recastOnKill) or a.recastOnKill < 1) then
 		table.insert(errors, `{path}.recastOnKill: must be an integer of 1 or more`)
 	end
@@ -349,18 +437,6 @@ local function checkAbility(a: any, path: string, errors: { string })
 	local first = a.effects[1]
 	if type(first) == "table" and type(first.target) == "table" and first.target.kind == "Previous" then
 		table.insert(errors, `{path}.effects[1].target.kind: the first effect has no previous effect`)
-	end
-end
-
-local function checkStarList(v: any, path: string, errors: { string })
-	if type(v) ~= "table" or #v ~= 3 then
-		table.insert(errors, `{path}: needs exactly 3 values (1, 2, 3 star)`)
-		return
-	end
-	for i, n in ipairs(v) do
-		if not isInt(n) or n <= 0 then
-			table.insert(errors, `{path}[{i}]: must be a positive integer`)
-		end
 	end
 end
 
@@ -496,6 +572,32 @@ local function checkUnits(
 		end
 		if c.ability ~= nil then
 			checkAbility(c.ability, `{path}.ability`, errors)
+		end
+		if c.pilot ~= nil then
+			local pilot = c.pilot
+			checkFields(pilot, PILOT_FIELDS, `{path}.pilot`, errors)
+			if not isInt(pilot.healthPercent) or pilot.healthPercent < 0 then
+				table.insert(errors, `{path}.pilot.healthPercent: must be an integer of 0 or more`)
+			end
+			if not isInt(pilot.wreckStun) or pilot.wreckStun < 1 then
+				table.insert(errors, `{path}.pilot.wreckStun: must be 1 tick or more`)
+			end
+			if type(pilot.classes) ~= "table" then
+				table.insert(errors, `{path}.pilot.classes: missing`)
+			else
+				for _, class in sortedKeys(pilot.classes) do
+					local bonus = pilot.classes[class]
+					if traits[class] == nil then
+						table.insert(errors, `{path}.pilot.classes.{class}: unknown trait`)
+					end
+					for _, name in sortedKeys(bonus) do
+						if not PILOT_BONUSES[name] then
+							table.insert(errors, `{path}.pilot.classes.{class}.{name}: unknown pilot bonus`)
+						end
+						checkStarList(bonus[name], `{path}.pilot.classes.{class}.{name}`, errors)
+					end
+				end
+			end
 		end
 		if c.passive ~= nil then
 			for _, e in Mods.Validate(c.passive, `{path}.passive`, true) do

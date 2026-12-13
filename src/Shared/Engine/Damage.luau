@@ -227,6 +227,10 @@ local function land(
 	if saved then
 		Damage.Ward(sim, target)
 	end
+	local selfHeal = Statuses.Max(target, "DamageHeal")
+	if selfHeal > 0 and lost > 0 and target.hp > 0 then
+		Damage.Heal(sim, target, target, Fixed.PercentOf(lost, selfHeal))
+	end
 	for _, shield in broken do
 		burst(sim, target, shield)
 	end
@@ -247,10 +251,14 @@ function Damage.Deal(
 	crit: boolean?,
 	armorPen: number?
 ): number
-	if target.hp <= 0 or amount <= 0 then
+	if target.hp <= 0 or amount <= 0 or target.outUntil ~= nil then
 		return 0
 	end
 	if source and source.side ~= target.side then
+		local amp = Mods.Get(source.mods, "damageAmp")
+		if amp > 0 then
+			amount = Fixed.PercentOf(amount, 100 + amp)
+		end
 		local perDeath = Mods.Get(source.mods, "damagePerEnemyDeath")
 		if perDeath > 0 then
 			amount = Fixed.PercentOf(amount, 100 + perDeath * sim.deaths[target.side])
@@ -293,6 +301,12 @@ function Damage.Deal(
 
 	local mitigated = remaining
 	local lost = land(sim, source, target, remaining, amount, damageType, cause, crit)
+	if source and source.side ~= target.side and source.hp > 0 then
+		local vamp = Mods.Get(source.mods, "omnivamp")
+		if vamp > 0 then
+			Damage.Heal(sim, source, source, Fixed.PercentOf(mitigated, vamp))
+		end
+	end
 	if source and EXECUTING_CAUSES[cause] and target.hp > 0 then
 		local below = Mods.Get(source.mods, "executeBelow")
 		if below > 0 and target.hp * 100 < below * target.maxHp then

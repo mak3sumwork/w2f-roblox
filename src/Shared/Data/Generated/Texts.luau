@@ -41,6 +41,9 @@ return {
 		[203] = {
 			ability = "Spins, dealing 150/225/340 physical damage to adjacent enemies and making them bleed for 90/135/205 over 3 s. For 4 s after, he reflects 30/35/45% of the basic-attack damage he takes back to the attacker as magic damage.",
 		},
+		[204] = {
+			ability = "Raises Skeletons on the nearest empty hexes: 1 on his first cast, 2 on his second, 3 on every cast after that. Skeletons have 350/525/790 Health and 30/45/68 Attack Damage and last until they die.",
+		},
 		[205] = {
 			ability = "Swaps places with the enemy farthest from him (usually their backline carry). Both are stunned for 1/1.25/1.5 s, and Null gains a 300/450/675 shield for 4 s. The pulled enemy now stands in front of your frontline.",
 		},
@@ -70,6 +73,9 @@ return {
 			ability = "Deals 250/375/565 physical damage to his target and permanently steals 15/20/30% of its Attack Damage and Armor for the rest of the fight.",
 			passive = "Undying Shell: starts combat with a shield worth 40% of his max Health that never expires. Each of his attacks restores 3% of his max Health as shield. Soul cannot be healed.",
 		},
+		[306] = {
+			ability = "Picks up the nearest plant or frontline ally (Bastion or Bruiser) and hurls it onto the largest group of enemies: enemies within 1 hex take 200/300/450 magic damage and are knocked up for 1/1.25/1.5 s, and the thrown unit lands there. With nobody to throw, he leaps there himself. Heals 15% of his max Health.",
+		},
 		[307] = {
 			ability = "Heals the 2 allies with the lowest Health for 150/225/340 and marks them for 4 s. A marked ally that would die instead stays at 1 Health, becomes untargetable for 1 s and heals 25/30/40% of its max Health.",
 		},
@@ -80,9 +86,22 @@ return {
 		[402] = {
 			ability = "Bites his target for 380/570/1140 physical damage. If the bite leaves it below 20/25/30% Health, Kryx devours it (instant kill) and gains +20 max Health PERMANENTLY, for the rest of the match. The counter shows on the unit.",
 		},
+		[403] = {
+			ability = "Drains his target for 480/720/1440 magic damage over 2 s, healing himself for 100% of it. If the target dies during the drain, it rises on YOUR side as a Thrall with 40/50/70% of its max Health for the rest of the fight (basic attacks only, no ability).",
+		},
 		[407] = {
 			ability = "Fires 12 shots over 1.5 s. Each shot picks the enemy with the lowest Health AT THAT MOMENT and deals 45/68/135 physical damage, ignoring 40% Armor.",
 			passive = "Every 3rd attack also hits the enemy nearest his target for 60% of his Attack Damage.",
+		},
+		[502] = {
+			ability = "Gains a 400/600/2400 shield (+10% of his max Health) for 4 s and channels for 4 s: every second a laser hits his target for 250/375/1500 physical damage and the enemies up to 3 hexes behind it for 30% of that, while 4 missiles a second hit random enemies for 15/23/90 each.",
+			passive = "Pilot: see the Hexa trait. The ally directly behind him climbs in at the start of combat.",
+		},
+		[503] = {
+			ability = "Roots the 3 closest enemies for 1/1.5/3 s, then enters Wall Mode for 4/5/15 s: roots himself, gains 40/50/100% max Health, Armor and Magic Resist, and heals for 15% of the damage he takes. Allies in his row are immune to crowd control while the wall stands.",
+		},
+		[504] = {
+			ability = "Banishes the 2 strongest enemies (highest cost x star) for 3/4/8 s: they leave the fight completely (cannot act, cannot be hit). When they come back they take 450/675/2700 magic damage, and any left below 20/25/100% Health is executed.",
 		},
 	},
 	items = {

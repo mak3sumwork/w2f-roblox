@@ -1,5 +1,6 @@
 --!strict
 -- R7 primitives (the other 21 champions), one small hand-made fight each (never the production roster).
+local Ability = require("../src/Shared/Engine/Ability")
 local Check = require("./check")
 local CombatLog = require("../src/Shared/Engine/CombatLog")
 local CombatSimulator = require("../src/Shared/Engine/CombatSimulator")
@@ -10,6 +11,7 @@ local Targeting = require("../src/Shared/Engine/Targeting")
 local Types = require("../src/Shared/Engine/Types")
 local Unit = require("../src/Shared/Engine/Unit")
 local Validate = require("../src/Shared/Data/Validate")
+local Hex = require("../src/Shared/Engine/Hex")
 
 local at = Fixtures.at
 
@@ -56,7 +58,7 @@ local function place(sim: Types.Sim, u: Types.Unit, x: number, y: number)
 	sim.grid[y * 7 + x] = u.id
 end
 
-return function()
+local function batch1()
 	-- Armor and Magic Resist per adjacent ally, following the board.
 	local moss =
 		Fixtures.champion(1, { armor = 10, mr = 10, passive = { adjacentAllyResist = 6, adjacentAllyMax = 4 } })
@@ -362,4 +364,353 @@ return function()
 	)
 	errors = Validate.Champions(Fixtures.library({ good }), {})
 	Check.equal(#errors, 0, `the new fields validate ({errors[1] or "ok"})`)
+end
+
+local skeleton = {
+	name = "Skeleton",
+	hp = { 300, 450, 600 },
+	ad = { 30, 45, 68 },
+	armor = 0,
+	mr = 0,
+	attackSpeed = 70,
+	range = 1,
+}
+
+local function batch2()
+	-- Summons: 1, then 2, then 3 on every cast after; they are no survivors for player damage.
+	local raiser = caster(
+		20,
+		ability("Raise", { { type = "Summon", target = { kind = "Self" }, counts = { 1, 2, 3 }, summon = skeleton } })
+	)
+	local sim = prepare({ raiser, sitter }, { at(20, 3, 0) }, { at(90, 3, 7) })
+	local r = sim.units[1]
+	local sizes: { number } = {}
+	for _ = 1, 4 do
+		Ability.Cast(sim, r, r.ability :: Types.Ability, 0)
+		table.insert(sizes, #sim.units)
+	end
+	Check.equal(table.concat(sizes, ","), "3,5,8,11", "1, then 2, then 3 skeletons per cast")
+	Check.equal(
+		sim.units[3].summon and sim.units[3].name == "Skeleton" and sim.units[3].side == "A",
+		true,
+		"a skeleton"
+	)
+	Check.equal(Hex.Distance(sim.units[3].x, sim.units[3].y, 3, 0), 1, "...next to the caster")
+	local frail = Fixtures.champion(91, { hp = { 50, 50, 50 }, ad = { 1, 1, 1 }, attackSpeed = 10 })
+	local log = run({ raiser, frail }, { at(20, 3, 3) }, { at(91, 3, 4) })
+	Check.equal(log.winner, "A", "the raiser's side wins")
+	Check.equal(log.survivors.A, 1, "...and its skeleton is no survivor")
+	Check.truthy(Fixtures.find(log, "Spawn"), "spawns are logged")
+
+	-- A draining DoT heals its source; a victim that dies under it rises as a Thrall for the other side.
+	local lich = caster(
+		21,
+		ability("Harvest", {
+			{
+				type = "DoT",
+				target = { kind = "CurrentTarget" },
+				damageType = "True",
+				amount = 600,
+				duration = 60,
+				healPercent = 100,
+				convertPercent = 50,
+			},
+		}),
+		{ range = 9, attackSpeed = 10 }
+	)
+	local victim = Fixtures.champion(95, { hp = { 200, 200, 200 }, ad = { 40, 40, 40 }, attackSpeed = 10 })
+	sim = prepare({ lich, victim, sitter }, { at(21, 3, 0) }, { at(95, 3, 6), at(90, 6, 7) })
+	sim.units[1].hp = 500
+	for _ = 1, 40 do
+		CombatSimulator.Step(sim)
+	end
+	local thrall = sim.units[4]
+	Check.truthy(thrall, "the victim rose")
+	if thrall then
+		Check.equal(thrall.side, "A", "...for the drainer's side")
+		Check.equal(thrall.maxHp, 100, "...with 50% of its max Health")
+		Check.equal(thrall.ability, nil, "...and no ability")
+		Check.equal(thrall.ad, 40, "...its own attack")
+	end
+	local drained = eventsOf(sim.events, "Damage", function(e)
+		return e.cause == "DoT"
+	end)[1]
+	local healed = eventsOf(sim.events, "Heal", function(e)
+		return e.target == 1
+	end)[1]
+	Check.equal(
+		drained ~= nil and healed ~= nil and healed.amount == drained.amount,
+		true,
+		"the drainer healed what the DoT took"
+	)
+	log = run({ lich, victim, sitter }, { at(21, 3, 0) }, { at(95, 3, 6), at(90, 6, 7) })
+	Check.truthy(
+		Fixtures.find(log, "Passive", function(e)
+			return e.name == "Thrall"
+		end),
+		"the thrall is logged and the log replays"
+	)
+
+	-- Banish: out of the fight, then back with damage and an execute.
+	local banisher = caster(
+		22,
+		ability("Banish", {
+			{
+				type = "Banish",
+				target = { kind = "StrongestEnemies", count = 1 },
+				damageType = "True",
+				amount = 100,
+				duration = 30,
+				executeBelow = 50,
+			},
+		}),
+		{ range = 9, attackSpeed = 10 }
+	)
+	local tough =
+		Fixtures.champion(96, { hp = { 150, 150, 150 }, cost = 3, ad = { 1, 1, 1 }, attackSpeed = 10, range = 9 })
+	sim = prepare({ banisher, tough, sitter }, { at(22, 3, 0) }, { at(96, 3, 6), at(90, 6, 7) })
+	CombatSimulator.Step(sim)
+	local gone = sim.units[2]
+	Check.equal(gone.outUntil, 31, "the strongest enemy is out until tick 31")
+	Check.equal(sim.grid[6 * 7 + 3], nil, "...off the board")
+	Check.equal(Damage.Deal(sim, sim.units[3], gone, 50, "True", "Spell"), 0, "...and cannot be hit")
+	Check.equal(Targeting.Nearest(sim, sim.units[1]) ~= gone, true, "...or targeted")
+	for _ = 1, 30 do
+		CombatSimulator.Step(sim)
+	end
+	Check.equal(gone.dead or gone.hp == 0, true, "back at tick 31: 100 damage left it at 33%, executed")
+	log = run({ banisher, tough, sitter }, { at(22, 3, 0) }, { at(96, 3, 6), at(90, 6, 7) })
+	Check.truthy(Fixtures.find(log, "Return"), "the return is logged")
+
+	-- Pilot: the ally behind climbs in; when the mech falls it ejects and the wreck stuns.
+	local mech = Fixtures.champion(23, {
+		ad = { 100, 100, 100 },
+		pilot = { healthPercent = 80, classes = { Duelist = { attackDamagePercent = { 20, 30, 40 } } }, wreckStun = 45 },
+	})
+	local duelistPilot = Fixtures.champion(24, { traits = { "Duelist" }, attackSpeed = 10 })
+	sim = prepare({ mech, duelistPilot, sitter }, { at(23, 3, 2), at(24, 3, 1) }, { at(90, 3, 3), at(90, 6, 7) })
+	local m, pilot = sim.units[1], sim.units[2]
+	Check.equal(pilot.outUntil ~= nil, true, "the ally behind is out (piloting)")
+	Check.equal(m.pilot, 2, "...in the mech")
+	Check.equal(m.maxHp, 1800, "the mech gained 80% of the pilot's 1000 max Health")
+	Check.equal(m.ad, 120, "...and the Duelist bonus (+20% AD at the pilot's 1 star)")
+	Damage.Deal(sim, sim.units[3], m, 99999, "True", "Spell")
+	CombatSimulator.Step(sim)
+	Check.equal(pilot.outUntil, nil, "the mech fell: the pilot is back")
+	Check.equal(`{pilot.x},{pilot.y}`, "3,2", "...on the mech's hex")
+	Check.equal(Statuses.Has(sim.units[3], "Stun"), true, "the adjacent enemy is stunned by the wreck")
+	Check.equal(sim.units[3].y, 4, "...and knocked back a hex")
+	log = run({ mech, duelistPilot, sitter }, { at(23, 3, 2), at(24, 3, 1) }, { at(90, 3, 3), at(90, 6, 7) })
+
+	-- Max Health for a while, healing from damage taken, crowd-control immunity.
+	local wall = caster(
+		25,
+		ability("Wall", {
+			{ type = "Status", target = { kind = "Self" }, status = "HealthPercent", amount = 50, duration = 30 },
+			{ type = "Status", target = { kind = "Self" }, status = "DamageHeal", amount = 20, duration = 30 },
+			{ type = "Status", target = { kind = "RowAllies" }, status = "CcImmune", duration = 30 },
+		})
+	)
+	sim = prepare({ wall, sitter }, { at(25, 3, 0), at(90, 5, 0), at(90, 5, 1) }, { at(90, 3, 7) })
+	CombatSimulator.Step(sim)
+	local w = sim.units[1]
+	Check.equal(`{w.maxHp}/{w.hp}`, "1500/1500", "+50% max Health, Health too")
+	Damage.Deal(sim, sim.units[4], w, 100, "True", "Spell")
+	Check.equal(w.hp, 1420, "took 100, healed 20% of it")
+	Check.equal(Ability.Shrugs(sim, sim.units[4], sim.units[2], "Stun"), true, "an ally in the row shrugs off a stun")
+	Check.equal(Ability.Shrugs(sim, sim.units[4], sim.units[3], "Stun"), false, "...an ally in another row does not")
+	Check.equal(Ability.Shrugs(sim, sim.units[4], sim.units[2], "AttackSpeed"), false, "...buffs are no crowd control")
+	for _ = 1, 30 do
+		CombatSimulator.Step(sim)
+	end
+	Check.equal(w.maxHp, 1000, "the bonus ran out")
+	Check.equal(w.hp <= 1000, true, "...and Health fits again")
+	w.hp = 0
+	Check.equal(Ability.Shrugs(sim, sim.units[4], sim.units[2], "Stun"), false, "immunity ends with its source")
+	log = run({ wall, sitter }, { at(25, 3, 0), at(90, 5, 0) }, { at(90, 3, 7) })
+	Check.truthy(Fixtures.find(log, "MaxHp"), "max Health changes are logged")
+
+	-- Throw: the nearest ally with a listed trait lands by the densest enemies; they are hit and knocked up.
+	local thrower = caster(
+		26,
+		ability("Hurl", {
+			{
+				type = "Throw",
+				target = { kind = "DensestEnemyArea", radius = 1 },
+				traits = { "Bastion" },
+				damageType = "True",
+				amount = 100,
+				duration = 30,
+			},
+		}),
+		{ range = 9 }
+	)
+	local bastion = Fixtures.champion(27, { traits = { "Bastion" }, attackSpeed = 10, range = 9 })
+	sim = prepare(
+		{ thrower, bastion, sitter },
+		{ at(26, 3, 0), at(27, 0, 0) },
+		{ at(90, 3, 6), at(90, 4, 6), at(90, 3, 7), at(90, 0, 4) }
+	)
+	CombatSimulator.Step(sim)
+	local thrown = sim.units[2]
+	Check.equal(Hex.Distance(thrown.x, thrown.y, 3, 6) <= 2, true, "the Bastion ally was thrown into the group")
+	local hits = eventsOf(sim.events, "Damage", function(e)
+		return e.cause == "Spell"
+	end)
+	Check.equal(#hits, 3, "the three enemies around the centre are hit")
+	Check.equal(Statuses.Has(sim.units[3], "Stun") and Statuses.Has(sim.units[5], "Stun"), true, "...and knocked up")
+	sim = prepare({ thrower, sitter }, { at(26, 3, 0) }, { at(90, 3, 6), at(90, 4, 6) })
+	CombatSimulator.Step(sim)
+	Check.equal(sim.units[1].y >= 5, true, "nobody to throw: the caster leaps in himself")
+
+	-- Channel: waves stop when the caster dies, or (interruptible) when it is stunned.
+	local channeler = caster(
+		28,
+		{
+			name = "Channel",
+			trigger = "Mana",
+			castTicks = 60,
+			channel = true,
+			interruptible = true,
+			effects = {
+				{
+					type = "Damage",
+					target = { kind = "LowestHpEnemy" },
+					damageType = "True",
+					amount = 10,
+					waves = 4,
+					waveInterval = 15,
+				},
+			},
+		} :: any,
+		{ range = 9 }
+	)
+	sim = prepare({ channeler, sitter }, { at(28, 3, 0) }, { at(90, 3, 7) })
+	CombatSimulator.Step(sim)
+	Statuses.Apply(sim.units[1], "Stun", 0, 100, 2, "test")
+	Ability.Interrupt(sim, sim.units[1])
+	for _ = 1, 60 do
+		CombatSimulator.Step(sim)
+	end
+	Check.equal(sim.units[2].hp, 990, "interrupted after the first wave: one hit only")
+	Check.truthy(
+		Fixtures.find({ events = sim.events } :: any, "Passive", function(e)
+			return e.name == "Interrupted"
+		end),
+		"...logged"
+	)
+	sim = prepare({ channeler, sitter }, { at(28, 3, 0) }, { at(90, 3, 7) })
+	for _ = 1, 60 do
+		CombatSimulator.Step(sim)
+	end
+	Check.equal(sim.units[2].hp, 960, "not interrupted: all four waves")
+
+	-- Falloff along a line, damage amp, omnivamp.
+	local laser = caster(
+		29,
+		ability("Laser", {
+			{
+				type = "Damage",
+				target = { kind = "PierceLine", radius = 3 },
+				damageType = "True",
+				amount = 100,
+				falloff = 30,
+			},
+		}),
+		{ range = 4 }
+	)
+	local line = Hex.Ray(3, 0, 3, 2, 8)
+	log = run({ laser, sitter }, { at(29, 3, 0) }, {
+		at(90, line[2].x, line[2].y),
+		at(90, line[3].x, line[3].y),
+		at(90, line[6].x, line[6].y),
+	})
+	local beams = eventsOf(log.events, "Damage", function(e)
+		return e.cause == "Spell" and e.tick == 1
+	end)
+	Check.equal(#beams, 2, "the line reaches 3 hexes behind the target, not further")
+	if #beams == 2 then
+		Check.equal(`{beams[1].amount}/{beams[2].amount}`, "100/30", "the target 100%, the rest 30%")
+	end
+	local vamp = Fixtures.champion(30, { passive = nil })
+	sim = prepare({ vamp, sitter }, { at(30, 0, 0) }, { at(90, 6, 7) })
+	sim.units[1].mods.damageAmp = 20
+	sim.units[1].mods.omnivamp = 50
+	sim.units[1].hp = 500
+	Check.equal(Damage.Deal(sim, sim.units[1], sim.units[2], 100, "True", "Spell"), 120, "+20% damage amp")
+	Check.equal(sim.units[1].hp, 560, "...and healed 50% of the 120 dealt")
+
+	-- The new fields validate; bad ones do not.
+	local good = caster(
+		31,
+		{
+			name = "Good",
+			trigger = "Mana",
+			castTicks = 60,
+			channel = true,
+			effects = {
+				{ type = "Summon", target = { kind = "Self" }, counts = { 1, 2, 3 }, summon = skeleton },
+				{
+					type = "Banish",
+					target = { kind = "StrongestEnemies", count = 2 },
+					damageType = "Magic",
+					amount = { 10, 20, 30 },
+					duration = 30,
+					executeBelow = { 20, 25, 100 },
+				},
+				{
+					type = "Throw",
+					target = { kind = "DensestEnemyArea", radius = 1 },
+					traits = { "Bastion" },
+					damageType = "Magic",
+					amount = 10,
+					duration = 30,
+				},
+				{
+					type = "DoT",
+					target = { kind = "CurrentTarget" },
+					damageType = "Magic",
+					amount = 10,
+					duration = 60,
+					healPercent = 100,
+					convertPercent = { 40, 50, 70 },
+				},
+			},
+		} :: any
+	)
+	local errors = Validate.Champions(Fixtures.library({ good }), {})
+	Check.equal(#errors, 0, `batch 2 fields validate ({errors[1] or "ok"})`)
+	local noTraits = caster(
+		32,
+		ability("Bad", {
+			{
+				type = "Throw",
+				target = { kind = "DensestEnemyArea", radius = 1 },
+				damageType = "Magic",
+				amount = 1,
+				duration = 1,
+			},
+		})
+	)
+	Check.equal(#Validate.Champions(Fixtures.library({ noTraits }), {}) > 0, true, "a throw needs its traits")
+	local lonelyInterrupt = caster(
+		33,
+		{
+			name = "Bad",
+			trigger = "Mana",
+			castTicks = 15,
+			interruptible = true,
+			effects = { { type = "Shield", target = { kind = "Self" }, amount = 1, duration = 1 } },
+		} :: any
+	)
+	Check.equal(
+		#Validate.Champions(Fixtures.library({ lonelyInterrupt }), {}) > 0,
+		true,
+		"only a channel is interruptible"
+	)
+end
+
+return function()
+	batch1()
+	batch2()
 end

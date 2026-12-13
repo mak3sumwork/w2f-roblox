@@ -76,6 +76,8 @@ Mods.KEYS = {
 	adjacentAllyMax = "max", -- ...counting at most this many allies (checked every tick)
 	splashEvery = "max", -- every Nth attack also hits the enemy nearest its target...
 	splashDamage = "max", -- ...for this percent of its Attack Damage (physical)
+	omnivamp = "sum", -- heals this percent of all damage it deals (after mitigation)
+	damageAmp = "sum", -- percent more damage dealt
 }
 
 function Mods.new(): Mods

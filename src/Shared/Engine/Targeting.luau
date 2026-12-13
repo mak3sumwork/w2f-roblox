@@ -30,6 +30,7 @@ Targeting.KINDS = {
 	RandomEnemy = false,
 	StrongestEnemies = true,
 	Previous = false,
+	RowAllies = false,
 }
 
 -- Kinds built around the caster's current target: casting them needs that target in attack range.
@@ -40,10 +41,15 @@ Targeting.ANCHORED =
 Targeting.AREAS = { EnemiesWithin = true, AroundTarget = true, DensestEnemyArea = true }
 
 -- Kinds that take a radius (`radius` is required for these, optional for AroundTarget).
-Targeting.RADIUS = { EnemiesWithin = true, AroundTarget = true, DensestEnemyArea = true, Cone = true }
+-- PierceLine's radius is how many hexes behind the target the line reaches.
+Targeting.RADIUS =
+	{ EnemiesWithin = true, AroundTarget = true, DensestEnemyArea = true, Cone = true, PierceLine = true }
+
+-- Kinds whose radius may be left out (AroundTarget: 1; PierceLine: to the edge).
+Targeting.OPTIONAL_RADIUS = { AroundTarget = true, PierceLine = true }
 
 function Targeting.CanBeTargeted(u: Types.Unit): boolean
-	return u.hp > 0 and not Statuses.Has(u, "Untargetable")
+	return u.hp > 0 and u.outUntil == nil and not Statuses.Has(u, "Untargetable")
 end
 
 -- Living allies (wantSame) or targetable enemies of `side`, in id order.
@@ -51,7 +57,7 @@ local function living(sim: Types.Sim, side: Types.Side, wantSame: boolean): { Ty
 	local out: { Types.Unit } = {}
 	for _, u in ipairs(sim.units) do
 		if (u.side == side) == wantSame then
-			if (wantSame and u.hp > 0) or (not wantSame and Targeting.CanBeTargeted(u)) then
+			if (wantSame and u.hp > 0 and u.outUntil == nil) or (not wantSame and Targeting.CanBeTargeted(u)) then
 				table.insert(out, u)
 			end
 		end
@@ -222,7 +228,11 @@ function Targeting.Select(sim: Types.Sim, caster: Types.Unit, spec: Types.Target
 		local out: { Types.Unit } = { t }
 		local d = Hex.Distance(caster.x, caster.y, t.x, t.y)
 		local enemies = living(sim, caster.side, false)
+		local reach = if spec.radius then d + spec.radius else Config.PIERCE_STEPS
 		for i, p in Hex.Ray(caster.x, caster.y, t.x, t.y, Config.PIERCE_STEPS) do
+			if i > reach then
+				break
+			end
 			if i > d then
 				if not Hex.InBounds(p.x, p.y) then
 					break
@@ -322,6 +332,14 @@ function Targeting.Select(sim: Types.Sim, caster: Types.Unit, spec: Types.Target
 			return a.id < b.id
 		end)
 		return take(list, spec.count)
+	elseif kind == "RowAllies" then
+		local out: { Types.Unit } = {}
+		for _, u in living(sim, caster.side, true) do
+			if u ~= caster and u.y == caster.y then
+				table.insert(out, u)
+			end
+		end
+		return out
 	elseif kind == "Previous" then
 		error("Targeting.Select: 'Previous' is resolved by the cast, not here")
 	end

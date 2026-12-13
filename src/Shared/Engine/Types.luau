@@ -31,6 +31,7 @@ export type TargetKind =
 	| "RandomEnemy" -- one targetable enemy picked from the fight's random stream
 	| "StrongestEnemies" -- the `count` enemies with the highest cost x star (ties: more Health, then lowest id)
 	| "Previous" -- the units the previous effect of this cast picked (the living ones)
+	| "RowAllies" -- every living ally in the caster's row (not the caster)
 
 export type TargetSpec = { kind: TargetKind, count: number?, radius: number? }
 
@@ -48,6 +49,9 @@ export type EffectType =
 	| "Duel"
 	| "Trap"
 	| "Execute"
+	| "Summon"
+	| "Banish"
+	| "Throw"
 
 export type StatusKind =
 	"Stun"
@@ -67,6 +71,9 @@ export type StatusKind =
 	| "Link" -- amount percent of the damage a holder takes is dealt (true) to every other holder of the same link
 	| "DeathWard" -- the holder would die: it stays at 1 Health, is untargetable for a moment and heals amount percent
 	| "Duel" -- amount percent more damage to the duel partner (the source), `penalty` percent less to everyone else
+	| "HealthPercent" -- amount percent more max Health (and Health) while it lasts
+	| "DamageHeal" -- heals amount percent of the Health it loses
+	| "CcImmune" -- enemy stuns, roots, taunts and displacements do nothing while the source lives
 
 -- Fields by effect type:
 --   Damage: damageType, amount          Shield: amount, duration (ticks)     Heal: amount
@@ -97,6 +104,17 @@ export type StatusKind =
 --         first enemy standing on an armed trap is rooted for `duration` and takes `amount` damageType damage
 --   Execute: a target left below amount percent of max Health dies; growHealth: each execute is logged as a permanent
 --         +growHealth max Health for the caster's roster unit (the match applies it after the fight)
+--   Damage: falloff (every target after the first takes this percent)
+--   DoT: healPercent (the source heals this percent of what each payout took), convertPercent (the holder dies while
+--         the DoT runs: it rises for the source's side as a Thrall with this percent of its max Health, no ability)
+--   Shield: amount AND healthPercent may be combined (they add up)
+--   Summon: `counts` (per cast: the 1st cast raises counts[1], ...; the last repeats) units of `summon` on the free hexes
+--         nearest the caster, at the caster's star
+--   Banish: each target leaves the fight for `duration`; when it comes back it takes `amount` damageType damage from the
+--         caster and dies if that leaves it below executeBelow percent
+--   Throw: the nearest ally with one of `traits` (else the caster) is hurled onto the target area's centre (landing on
+--         the free hex nearest it); enemies within the radius of the centre take `amount` damageType damage and are
+--         knocked up (stunned) for `duration`
 export type Effect = {
 	type: EffectType,
 	target: TargetSpec,
@@ -129,15 +147,46 @@ export type Effect = {
 	delay: number?,
 	linger: number?,
 	growHealth: number?,
+	falloff: number?,
+	healPercent: number?,
+	convertPercent: Value?,
+	counts: { number }?,
+	summon: SummonDef?,
+	executeBelow: Value?,
+	traits: { string }?,
+}
+
+-- A unit an ability raises (it fights for the fight only, no mana, no ability).
+export type SummonDef = {
+	name: string,
+	hp: { number },
+	ad: { number },
+	armor: number,
+	mr: number,
+	attackSpeed: number,
+	range: number,
 }
 
 -- recastOnKill: a cast that kills an enemy casts again at once, up to this many extra times.
+-- channel: its waves belong to the cast: they stop when the caster dies or leaves the fight. interruptible: an enemy
+-- stun or displacement (swap, knock-back) ends the channel too.
 export type Ability = {
 	name: string,
 	trigger: "Mana",
 	castTicks: number,
 	effects: { Effect },
 	recastOnKill: number?,
+	channel: boolean?,
+	interruptible: boolean?,
+}
+
+-- A pilot (Hexa): at the start of the fight the ally behind climbs in (leaves the fight); the champion gains
+-- healthPercent of the pilot's max Health and the bonus of the pilot's first listed class (per pilot star). When the
+-- champion falls the pilot ejects onto its hex and every adjacent enemy is knocked back and stunned for wreckStun.
+export type PilotDef = {
+	healthPercent: number,
+	classes: { [string]: { [string]: { number } } },
+	wreckStun: number,
 }
 
 export type ChampionDef = {
@@ -155,6 +204,7 @@ export type ChampionDef = {
 	mana: { start: number, max: number }, -- max 0 = no mana, never casts
 	ability: Ability?,
 	passive: { [string]: Value }?, -- Engine/Mods keys, a value per star allowed (the champion's passive)
+	pilot: PilotDef?,
 }
 
 -- What one breakpoint does: mods for the trait's members, for every ally, and for the allies WITHOUT the trait.
@@ -247,6 +297,7 @@ export type Status = {
 	attacks: number?,
 	penalty: number?,
 	reward: DuelReward?,
+	value: number?, -- HealthPercent: the max Health it added
 }
 
 -- key: a named shield (refills add to it, up to cap); burst: damage around the holder when it breaks or runs out.
@@ -272,6 +323,8 @@ export type Dot = {
 	total: number, -- for a jump: the DoT starts again with this total...
 	duration: number, -- ...over this many ticks
 	jumps: boolean,
+	healPercent: number,
+	convertPercent: number,
 }
 
 export type Unit = {
@@ -324,7 +377,15 @@ export type Unit = {
 	traits: { string }, -- its champion's traits (the ones the data kept)
 	casts: number, -- abilities cast so far this fight
 	adjacentBonus: number, -- Armor and Magic Resist it has now from adjacent allies (Mods adjacentAllyResist)
+	def: ChampionDef, -- what it was made from (a Thrall copies it)
+	summon: boolean, -- raised during the fight: keeps its side alive, but is no survivor for player damage
+	outUntil: number?, -- out of the fight (banished, piloting) until this tick: no acting, no being hit, off the grid
+	back: Return?, -- what happens when it comes back
+	pilot: number?, -- the ally piloting it (out of the fight until it falls)
 }
+
+-- Coming back into the fight: a banish's damage and execute, or a pilot ejecting (wreck).
+export type Return = { source: number, damage: number, damageType: DamageType, executeBelow: number }
 
 -- An event of the combat log. `t` is the event type, `tick` the tick of impact.
 export type Event = { [string]: any }
@@ -396,6 +457,7 @@ export type Pending = {
 	strength: number,
 	wave: number,
 	bonus: { [number]: number },
+	cast: number, -- the caster's cast count when it was scheduled (a channel's waves stop if that cast was broken)
 }
 
 return {}

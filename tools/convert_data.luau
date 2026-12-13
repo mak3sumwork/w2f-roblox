@@ -79,7 +79,17 @@ local function convertAbility(a: any): any
 		castTicks = if a.cast ~= nil then Fixed.SecondsToTicks(a.cast) else Config.DEFAULT_CAST_TICKS,
 		effects = effects,
 		recastOnKill = a.recastOnKill,
+		channel = a.channel,
+		interruptible = a.interruptible,
 	}
+end
+
+-- A pilot seat: the wreck stun is written in seconds.
+local function convertPilot(p: any): any
+	if p == nil then
+		return nil
+	end
+	return { healthPercent = p.healthPercent, classes = p.classes, wreckStun = Fixed.SecondsToTicks(p.wreckStun) }
 end
 
 local function isArray(t: { [any]: any }): boolean
@@ -213,6 +223,7 @@ for _, name in Roster.champions do
 		mana = src.mana,
 		ability = if src.ability then convertAbility(src.ability) else nil,
 		passive = convertMods(src.passive),
+		pilot = convertPilot(src.pilot),
 	}
 	table.insert(championIds, src.id)
 end
@@ -400,11 +411,12 @@ local textsChampions: { [number]: any } = {}
 for _, id in championIds do
 	local c = championsById[id]
 	local t = championTexts[c.name]
-	if t == nil or (c.ability and t.ability == nil) or (c.passive and t.passive == nil) then
+	local hasPassive = c.passive ~= nil or c.pilot ~= nil
+	if t == nil or (c.ability and t.ability == nil) or (hasPassive and t.passive == nil) then
 		table.insert(textErrors, `ROSTER_V2.md has no ability / passive text for {c.name}`)
 	else
 		textsChampions[id] =
-			{ ability = if c.ability then t.ability else nil, passive = if c.passive then t.passive else nil }
+			{ ability = if c.ability then t.ability else nil, passive = if hasPassive then t.passive else nil }
 	end
 end
 local textsTraits: { [string]: string } = {}

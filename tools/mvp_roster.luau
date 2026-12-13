@@ -28,6 +28,13 @@ return {
 		"Sunna",
 		"Kryx",
 		"Vector",
+		-- R7 batch 2
+		"Grave",
+		"Oakheart",
+		"Lich",
+		"Hexa",
+		"Les",
+		"Nihila",
 	},
 	traits = { "Helios", "Bastion", "Bruiser", "Duelist", "Assassin", "Marksman", "Sorcerer", "Mystic" },
 }

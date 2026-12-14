@@ -375,6 +375,13 @@ local function prepare(
 			traits[side] = Traits.Apply(mine, setup.traits)
 		end
 	end
+	-- Side-wide mods (signed combat contracts): every unit of that side.
+	for _, u in ipairs(sim.units) do
+		local context: Types.SideContext? = if setup.sides then setup.sides[u.side] else nil
+		if context and context.teamMods then
+			Mods.Add(u.mods, context.teamMods)
+		end
+	end
 	-- Row auras: every ally that starts in the holder's row (the holder too).
 	for _, holder in ipairs(sim.units) do
 		local aura: Mods.Mods = {}

@@ -192,7 +192,8 @@ function Session.Handle(self: Session, seat: number, raw: any)
 		local result = Protocol.Apply(self.match, seat, c)
 		if result ~= "Ok" then
 			answer(self, seat, { t = "refused", command = c.t :: string, code = result })
-		elseif c.t == "lock_shop" then
+		else
+			-- Some actions fire no match event (shop lock, contracts, origin picks): every accepted one resends the state.
 			self.feed:MarkDirty()
 		end
 	end

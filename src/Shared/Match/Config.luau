@@ -42,6 +42,10 @@ export type MatchConfig = {
 
 	-- Phases
 	planningTicks: number,
+	-- Contracts (Match/Contracts): offered in the Planning of these rounds ({stage, round in stage}), which lasts
+	-- contractPlanningBonusTicks longer. Only these three per match (user, 2026-12-14).
+	contractRounds: { { number } },
+	contractPlanningBonusTicks: number,
 	combatMaxTicks: number, -- the longest a Combat phase can last (covers the fight hard limit + the linger)
 	combatLingerTicks: number, -- the phase ends this long after the round's last fight ended...
 	combatMinTicks: number, -- ...but never sooner than this
@@ -107,6 +111,8 @@ local function defaults(): MatchConfig
 		openingUnitCosts = { 1 },
 
 		planningTicks = 30 * Fixed.TICKS_PER_SECOND,
+		contractRounds = { { 2, 1 }, { 3, 2 }, { 4, 2 } },
+		contractPlanningBonusTicks = 20 * Fixed.TICKS_PER_SECOND,
 		combatMaxTicks = 125 * Fixed.TICKS_PER_SECOND,
 		combatLingerTicks = 2 * Fixed.TICKS_PER_SECOND,
 		combatMinTicks = 3 * Fixed.TICKS_PER_SECOND,
@@ -202,6 +208,13 @@ function Config.Validate(c: MatchConfig): { string }
 		"pveRoundInLaterStages must be 0..roundsPerStage"
 	)
 	need(c.pveLossDamageFromStage >= 0, "pveLossDamageFromStage must be >= 0")
+	need(c.contractPlanningBonusTicks >= 0, "contractPlanningBonusTicks must be >= 0")
+	for _, at in c.contractRounds do
+		need(
+			#at == 2 and at[1] >= 2 and at[2] >= 1 and at[2] <= c.roundsPerStage,
+			"contractRounds entries are {stage >= 2, 1..roundsPerStage}"
+		)
+	end
 
 	need(#c.damageByStage >= 1 and allAtLeast(c.damageByStage, 0), "damageByStage needs entries >= 0")
 	need(c.damagePerSurvivor >= 0, "damagePerSurvivor must be >= 0")
@@ -231,6 +244,17 @@ function Config.StageOf(c: MatchConfig, round: number): (number, number)
 	end
 	local after = r - c.firstStageRounds - 1
 	return 2 + after // c.roundsPerStage, 1 + after % c.roundsPerStage
+end
+
+-- Which contract this round offers (1 for the match's first, ...), 0 when it offers none.
+function Config.ContractIndex(c: MatchConfig, round: number): number
+	local stage, inStage = Config.StageOf(c, round)
+	for index, at in c.contractRounds do
+		if at[1] == stage and at[2] == inStage then
+			return index
+		end
+	end
+	return 0
 end
 
 function Config.IsPveRound(c: MatchConfig, round: number): boolean

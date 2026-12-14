@@ -26,6 +26,7 @@ export type Command =
 	| { t: "pick_prototype", index: number }
 	| { t: "save_dust" }
 	| { t: "buy_special" }
+	| { t: "sign_contract", index: number }
 
 export type Refusal = "NotATable" | "UnknownCommand" | "BadField"
 
@@ -57,6 +58,13 @@ export type OriginView = {
 	specialCost: number,
 }
 
+-- The player's contracts (Match/Contracts): only the owner sees them. Tiers: 1 Coal, 2 Ruby, 3 Diamond.
+export type ContractView = {
+	offer: { string }, -- contract ids, empty = no offer
+	offerTier: number, -- 0 = no offer
+	signed: { { id: string, tier: number } },
+}
+
 -- Only for the player who owns it: gold, shop, bench and bag never go to anyone else.
 export type PrivateView = {
 	seat: number,
@@ -69,6 +77,7 @@ export type PrivateView = {
 	bench: { UnitView }, -- x = bench slot
 	bag: { number }, -- item ids
 	origins: OriginView,
+	contracts: ContractView,
 }
 
 -- Everyone may see these.
@@ -173,6 +182,7 @@ local SHAPES: { [string]: { Field } } = {
 	pick_prototype = { int("index", 1, 3) },
 	save_dust = {},
 	buy_special = {},
+	sign_contract = { int("index", 1, 3) },
 }
 
 local function fieldOk(f: Field, v: any): boolean
@@ -240,6 +250,8 @@ function Protocol.Apply(match: MatchManager.MatchManager, seat: number, c: Comma
 		return match:TrySaveDust(seat)
 	elseif c.t == "buy_special" then
 		return match:TryBuySpecial(seat)
+	elseif c.t == "sign_contract" then
+		return match:TrySignContract(seat, c.index)
 	end
 	return "Ok"
 end

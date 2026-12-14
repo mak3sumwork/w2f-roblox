@@ -266,7 +266,14 @@ export type ModuleDef = { id: string, name: string, amount: number, count: numbe
 
 -- What the match knows about a side that the fight needs: the player's level, Selini path and the gold that path has
 -- made, and the Hexagon modules installed. Monsters and test boards have none.
-export type SideContext = { level: number, seliniPath: string?, seliniGold: number, modules: { string } }
+-- teamMods: Engine/Mods every unit of the side gets before the bake (signed combat contracts).
+export type SideContext = {
+	level: number,
+	seliniPath: string?,
+	seliniGold: number,
+	modules: { string },
+	teamMods: { [string]: number }?,
+}
 
 -- What an item adds to its holder. Every field is present (0 when the item gives none of it).
 export type ItemStats = {

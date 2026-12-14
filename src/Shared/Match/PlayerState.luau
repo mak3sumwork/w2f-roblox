@@ -30,6 +30,14 @@ export type OriginState = {
 	rng: Rng.Rng,
 }
 
+-- Contracts (Match/Contracts): the offer on the table and the ones signed, in order. `rng` draws the offers.
+export type ContractState = {
+	offer: { string }, -- contract ids on offer (empty = none)
+	offerTier: number, -- 1 Coal, 2 Ruby, 3 Diamond (0 = no offer)
+	signed: { { id: string, tier: number } },
+	rng: Rng.Rng,
+}
+
 type Fields = {
 	seat: number,
 	config: Config.MatchConfig,
@@ -50,6 +58,7 @@ type Fields = {
 	eliminated: boolean,
 	placement: number, -- 0 while alive and unplaced
 	origins: OriginState,
+	contracts: ContractState,
 }
 
 local PlayerState = {}
@@ -65,6 +74,7 @@ export type Options = {
 	pool: SharedPool.SharedPool,
 	rng: Rng.Rng, -- the shop's own stream
 	originRng: Rng.Rng?, -- the origin offers' own stream (Match/Origins)
+	contractRng: Rng.Rng?, -- the contract offers' own stream (Match/Contracts)
 	seliniPath: string?,
 	fire: Fire?,
 }
@@ -110,6 +120,12 @@ function PlayerState.new(o: Options): PlayerState
 			phaisaCombats = 0,
 			specialOffer = 0,
 			rng = o.originRng or Rng.new(o.seat):Stream("origins"),
+		},
+		contracts = {
+			offer = {},
+			offerTier = 0,
+			signed = {},
+			rng = o.contractRng or Rng.new(o.seat):Stream("contracts"),
 		},
 	}
 	self.roster:SetBoardCapacity(1)

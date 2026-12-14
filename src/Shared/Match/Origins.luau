@@ -10,6 +10,7 @@
 --   * Crown of the Seed: one more board slot for each one on a fielded unit.
 -- Every function is pure match logic (no Roblox): MatchManager calls them, tests run them headless.
 
+local Contracts = require("./Contracts")
 local Mods = require("../Engine/Mods")
 local PlayerState = require("./PlayerState")
 local Roster = require("./Roster")
@@ -86,7 +87,13 @@ end
 -- What the fight needs to know about this player's side.
 function Origins.Context(p: PlayerState.PlayerState): Types.SideContext
 	local o = p.origins
-	return { level = p.level, seliniPath = o.seliniPath, seliniGold = o.seliniGold, modules = table.clone(o.modules) }
+	return {
+		level = p.level,
+		seliniPath = o.seliniPath,
+		seliniGold = o.seliniGold,
+		modules = table.clone(o.modules),
+		teamMods = Contracts.TeamMods(p),
+	}
 end
 
 local function owns(p: PlayerState.PlayerState, champion: number): Roster.Unit?

@@ -10,6 +10,7 @@
 
 local CombatSimulator = require("../Engine/CombatSimulator")
 local Config = require("./Config")
+local Contracts = require("./Contracts")
 local Origins = require("./Origins")
 local PlayerState = require("./PlayerState")
 local Pve = require("./Pve")
@@ -64,6 +65,7 @@ type Fields = {
 	matchups: { Matchup },
 	outcomes: { Outcome },
 	winner: number,
+	contractTiers: { number }, -- the tier of each contract round (Config.contractRounds), the same for every player
 }
 
 local MatchManager = {}
@@ -99,6 +101,7 @@ function MatchManager.new(o: Options): MatchManager
 		matchups = {},
 		outcomes = {},
 		winner = 0,
+		contractTiers = Contracts.RollTiers(root:Stream("contract_tiers"), #o.config.contractRounds),
 	}
 	local match = setmetatable(self, MatchManager)
 	local function fire(name: string, ...: any)
@@ -116,6 +119,7 @@ function MatchManager.new(o: Options): MatchManager
 				pool = self.pool,
 				rng = root:Stream(`shop{seat}`),
 				originRng = root:Stream(`origins{seat}`),
+				contractRng = root:Stream(`contracts{seat}`),
 				seliniPath = Origins.PATHS[paths:Below(#Origins.PATHS) + 1],
 				fire = fire,
 			})
@@ -190,7 +194,8 @@ end
 function MatchManager.PhaseTicks(self: MatchManager): number
 	local c = self.config
 	if self.phase == "Planning" then
-		return c.planningTicks
+		local contract = Config.ContractIndex(c, self.round) > 0
+		return c.planningTicks + if contract then c.contractPlanningBonusTicks else 0
 	elseif self.phase == "Combat" then
 		return self.combatTicks
 	elseif self.phase == "Resolution" then
@@ -233,6 +238,7 @@ end
 local function beginRound(self: MatchManager)
 	for _, p in self.players do
 		p:GrantRoundIncome(self.round)
+		Contracts.RoundStart(p)
 	end
 	enterPhase(self, "Planning")
 end
@@ -525,7 +531,11 @@ enterPhase = function(self: MatchManager, phase: Phase)
 	self.phase = phase
 	self.ticksInPhase = 0
 	if phase == "Planning" then
+		local contract = Config.ContractIndex(self.config, self.round)
 		for seat, p in self.players do
+			if contract > 0 and p:IsAlive() then
+				Contracts.Offer(p, self.contractTiers[contract])
+			end
 			if p:IsAlive() and not p.shopLocked then
 				p.shop:Refresh(p.level)
 				self:Fire("OnShopChanged", seat, p.shop:Slots())
@@ -533,6 +543,9 @@ enterPhase = function(self: MatchManager, phase: Phase)
 			Origins.Upkeep(p, self.data)
 		end
 	elseif phase == "Combat" then
+		for _, p in self.players do
+			Contracts.SignOpenOffer(p)
+		end
 		buildMatchups(self)
 		runCombat(self)
 	elseif phase == "Resolution" then
@@ -730,6 +743,25 @@ function MatchManager.TryBuySpecial(self: MatchManager, seat: number): Result
 		return check :: Result
 	end
 	return upkeep(self, p, Origins.BuySpecial(p, self.data))
+end
+
+-- ---- Contracts ----
+
+-- Signs contract `index` of the player's offer (Planning only).
+function MatchManager.TrySignContract(self: MatchManager, seat: number, index: number): Result
+	local check, p = actor(self, seat, "Planning")
+	if p == nil then
+		return check :: Result
+	elseif not isInt(index) then
+		return "NoOffer"
+	end
+	return Contracts.Sign(p, index)
+end
+
+-- The tier of the contract this round offers (1 Coal, 2 Ruby, 3 Diamond), 0 when it offers none.
+function MatchManager.ContractTier(self: MatchManager): number
+	local index = Config.ContractIndex(self.config, self.round)
+	return if index > 0 then self.contractTiers[index] else 0
 end
 
 -- ---- Diagnostics ----

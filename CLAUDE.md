@@ -270,5 +270,9 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   turns glTF 180 degrees and drops flat colours: both fixed on the model before it was saved to the .rbxm. The drag grid (your half + bench outlines, gold
   under the held unit) and the interest coins are built by `Board/Arena`; `Board/Scene` lights the world and moves the waterfall, sun disc, moonstone,
   orbiters and islets by their node names. Interest (0..cap) is PUBLIC in `PlayerView.interest`; gold stays private.
+* **Contracts (`Match/Contracts`, user 2026-12-14, basic set):** 3 per match at `Config.contractRounds` (2-1, 3-2, 4-2), Planning +`contractPlanningBonusTicks`.
+  Tier per contract round (1 Coal, 2 Ruby, 3 Diamond) from match stream "contract_tiers", same for everyone; 3 distinct offers per player
+  (stream "contracts<seat>", never one already signed); open offer = first one signed at Combat start. Pay: once on signing / every round
+  after income; combat ones = `SideContext.teamMods` added to every unit of the side before the bake. Every accepted command resends state.
 * Pulling a model out of a saved place: Lune `@lune/roblox` `deserializePlace` -> `serializeModel` (see NEXTUP). MCP mouse coordinates = viewport
   coordinates INCLUDING the 58 px top inset (`WorldToScreenPoint` + 58); held-button drags do not arrive as drags through the MCP mouse tool.

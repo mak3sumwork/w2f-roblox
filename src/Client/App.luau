@@ -19,6 +19,7 @@ local Arena = require(script.Parent:WaitForChild("Board"):WaitForChild("Arena"))
 local Atoms = require(script.Parent:WaitForChild("Hud"):WaitForChild("Atoms"))
 local BoardView = require(script.Parent:WaitForChild("Board"):WaitForChild("BoardView"))
 local Camera = require(script.Parent:WaitForChild("Camera"))
+local Contracts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Match"):WaitForChild("Contracts"))
 local Data = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Data"))
 local DragDrop = require(script.Parent:WaitForChild("Board"):WaitForChild("DragDrop"))
 local Hotkeys = require(script.Parent:WaitForChild("Hud"):WaitForChild("Hotkeys"))
@@ -48,6 +49,8 @@ local DESIGN_HEIGHT = 1080
 local MIN_DESIGN_WIDTH = 1500 -- the shop bar (1324) plus the planner button always fit
 local TOUCH_BOOST = 1.35 -- touch screens get a bigger HUD
 local HOVER_DELAY = 0.18
+-- Contract tiers on the offer buttons: Coal, Ruby, Diamond.
+local CONTRACT_COLOR = { Color3.fromRGB(44, 44, 48), Color3.fromRGB(96, 22, 40), Color3.fromRGB(32, 78, 104) }
 
 type Selection = { kind: "none" } | { kind: "unit", id: number } | { kind: "item", index: number, id: number }
 
@@ -232,6 +235,7 @@ function App.Start(gui: ScreenGui)
 			seliniPath = if o then o.seliniPath else nil,
 			seliniGold = if o then o.seliniGold else 0,
 			modules = if o then table.clone(o.modules) else {},
+			teamMods = Contracts.SignedMods(you.contracts.signed),
 		}
 	end
 	local function originNote(name: string): string?
@@ -986,8 +990,9 @@ function App.Start(gui: ScreenGui)
 
 		-- Origin offers.
 		local o = if you then you.origins else nil
+		local dealKey = if you then `{table.concat(you.contracts.offer, ",")}|{you.contracts.offerTier}` else ""
 		local key = if o
-			then `{table.concat(o.moduleOffer, ",")}|{table.concat(o.prototypeOffer, ",")}|{o.dustTier}|{o.specialOffer}|{o.specialCost}`
+			then `{table.concat(o.moduleOffer, ",")}|{table.concat(o.prototypeOffer, ",")}|{o.dustTier}|{o.specialOffer}|{o.specialCost}|{dealKey}`
 			else ""
 		if key ~= offersKey then
 			offersKey = key
@@ -1042,7 +1047,23 @@ function App.Start(gui: ScreenGui)
 					end)
 				end
 			end
-			if o and #o.moduleOffer > 0 then
+			local deal = if you then you.contracts else nil
+			if deal and #deal.offer > 0 then
+				local tierName = string.upper(Contracts.TIERS[deal.offerTier] or "")
+				title(`{tierName} CONTRACT · SIGN ONE`)
+				for i, id in deal.offer do
+					local def = Contracts.Get(id)
+					if def then
+						option(
+							`{def.name}  ·  {Style.Paint(Contracts.Describe(def, deal.offerTier), Style.DIM)}`,
+							CONTRACT_COLOR[deal.offerTier] or Style.RAISED,
+							function()
+								Net.Send({ t = "sign_contract", index = i })
+							end
+						)
+					end
+				end
+			elseif o and #o.moduleOffer > 0 then
 				title("HEXAGON · PICK A MODULE")
 				local hexagon = Data.traits.Hexagon
 				local modules: { Types.ModuleDef } = if hexagon and hexagon.modules then hexagon.modules else {}

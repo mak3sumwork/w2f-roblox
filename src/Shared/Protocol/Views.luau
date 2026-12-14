@@ -66,6 +66,11 @@ function Views.Private(match: MatchManager.MatchManager, seat: number): Protocol
 			specialOffer = p.origins.specialOffer,
 			specialCost = Origins.SPECIAL_COST,
 		},
+		contracts = {
+			offer = table.clone(p.contracts.offer),
+			offerTier = p.contracts.offerTier,
+			signed = table.clone(p.contracts.signed),
+		},
 	}
 end
 

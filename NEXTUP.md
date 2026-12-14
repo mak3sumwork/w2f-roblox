@@ -41,6 +41,8 @@ Then mark R6 DONE in ROADMAP + CLAUDE.md Status.
    Delete the Workspace copy afterwards (the client clones the asset).
 
 ## Playtest findings (user, 2026-12-14)
+* FIXED: Hexagon module / Najmi prototype picks (and now contracts) changed the server but the client never got a new state
+  (no match event fired). `Session.Handle` now resends the state after EVERY accepted command.
 * FIXED: dragging a unit lit every hex it passed (`Arena.Highlight` never un-lit the previous spot). Now only the spot under the unit is lit.
   The user has to check it by hand (MCP drags do not arrive as drags).
 
@@ -65,10 +67,21 @@ Then mark R6 DONE in ROADMAP + CLAUDE.md Status.
   Config: `roundsPerStage = 6`, `pveRoundInLaterStages = 6`, hiring at round 3 of every later stage, a contract-round list
   {2-1, 3-2, 4-2, ...} with its own longer planning time. Hiring round timing is NOT tied to the creep rounds (user).
   Built for 6 players (R9 mobile), so two PvP fights per half-stage.
-* Still to design with the user: what the hiring round offers (Claude's idea: units with an item each on a moving line, lowest HP
-  picks first, your Worker walks over to grab one; a fair source for Seed / Orb), what contracts are (idea: a goal + payout, or a
-  standing perk; the same three for everyone if the fairness rule holds), contracts every stage forever or capped, how long the
-  longer planning phase is. Origin offers (Hexagon modules, Najmi prototypes) are trait-only picks and stay separate from contracts.
+* **CONTRACTS — BASIC SET BUILT (2026-12-14), placeholders to rework HARD with the user.** `Match/Contracts.luau`.
+  Three per match ONLY (user). Tiers Coal < Ruby < Diamond; each contract round's tier is rolled from the match seed, the
+  same for the whole lobby, so it changes every game. Each player gets 3 different contracts of that tier (own stream, never
+  one already signed) and signs one (`sign_contract`); an open offer is signed (the first) when Planning ends. Planning is
+  20 s longer on those rounds. Basic set: Economy = Signing Bonus (8/14/22 gold now), Steady Wage (+1/2/3 gold a round),
+  Training Course (+1/2/3 XP a round); Combat = Hazard Gear (+10/20/35 Armor & MR), Health Plan (+80/160/280 Health),
+  Performance Bonus (+6/12/20% damage), via `SideContext.teamMods`. HUD: the offers row ("RUBY CONTRACT · SIGN ONE").
+  Bots: economy first, combat after. NOW at 2-1 / 3-2 / 4-2 of today's 7-round stages; moves with the round structure.
+  Not shown yet: the signed contracts anywhere in the HUD (ASK where: a strip by the traits?).
+* **Rework direction (user asked Claude's opinion, 2026-12-14; nothing decided):** make them REAL contracts = terms +
+  deadline + pay + penalty, e.g. "win 3 player fights before 4-1 -> 2 components; fail -> lose 6 Health", "end 2 rounds
+  above 50 gold -> +1 interest cap", "field 3 Nature by 3-5 -> a Nature emblem". Coal = small ask, small pay, no penalty;
+  Diamond = hard ask, big pay, real penalty. ASK the user before building any.
+* Still to design with the user: what the hiring round offers (Claude's idea: units with an item each on a moving line,
+  lowest HP picks first, your Worker walks over to grab one; a fair source for Seed / Orb).
 
 ## AFTER THE PLAYTEST: creep (PvE) rounds just like TFT (user, 2026-12-13: "write it down, don't do it now")
 The user asked for TFT's creep timing. Do these as numbered, committed steps after the usual start of session (below). Ask the user only

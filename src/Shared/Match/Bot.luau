@@ -11,6 +11,7 @@
 -- Its only randomness is the order it looks at shop slots in (its own stream), so a match with bots is reproducible.
 
 local Config = require("./Config")
+local Contracts = require("./Contracts")
 local MatchManager = require("./MatchManager")
 local Origins = require("./Origins")
 local PlayerState = require("./PlayerState")
@@ -395,6 +396,17 @@ function Bot.Tick(self: Bot, match: MatchManager.MatchManager)
 			break
 		end
 	end
+	-- Contracts: an economy one at the first offer of the match, a combat one after that (the first of its kind on offer).
+	local want = if #p.contracts.signed == 0 then "Economy" else "Combat"
+	local choice = 1
+	for i, id in p.contracts.offer do
+		local def = Contracts.Get(id)
+		if def and def.kind == want then
+			choice = i
+			break
+		end
+	end
+	match:TrySignContract(self.seat, choice)
 	buyUnits(self, ctx, p)
 	-- Origin offers: the first module and prototype on offer; the special unit when it leaves the savings intact.
 	match:TryPickModule(self.seat, 1)

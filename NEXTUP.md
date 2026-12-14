@@ -40,6 +40,18 @@ Then mark R6 DONE in ROADMAP + CLAUDE.md Status.
    save the place, then extract: Lune `roblox.deserializePlace(...)` -> `Workspace.Arena` -> `roblox.serializeModel({ arena })` -> `src/Assets/Arena.rbxm`.
    Delete the Workspace copy afterwards (the client clones the asset).
 
+## Playtest findings (user, 2026-12-14)
+* FIXED: dragging a unit lit every hex it passed (`Arena.Highlight` never un-lit the previous spot). Now only the spot under the unit is lit.
+  The user has to check it by hand (MCP drags do not arrive as drags).
+
+## WORKERS = our little legends (user, 2026-12-14: "note them, don't create anything now")
+* Name: **Workers** (the game is Work to Fight). Three to start. Each player has one on their island and moves it with the cursor (click / tap
+  the ground -> it walks there), like TFT's little legend. Emotes later.
+* Must be unique, our own design (no TFT / Riot look). The user picks the three concepts; ASK before modelling anything.
+* Multiplayer rule still applies: the server owns the worker's position (the client sends "move to"), everyone sees everyone's.
+* Pipeline when we build them: same as the units (docs/ART_PIPELINE.md, Blender headless -> glb -> user import -> .rbxm).
+* Open idea (user): game mechanics about WORKING. Claude's opinion is in the chat of 2026-12-14; nothing decided. ASK before building any.
+
 ## AFTER THE PLAYTEST: creep (PvE) rounds just like TFT (user, 2026-12-13: "write it down, don't do it now")
 The user asked for TFT's creep timing. Do these as numbered, committed steps after the usual start of session (below). Ask the user only
 where it says ASK.

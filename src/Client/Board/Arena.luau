@@ -22,7 +22,7 @@ local COIN_Y = 0.17 * STUDS + 2.4
 
 export type Spot = { kind: "Board", x: number, y: number } | { kind: "Bench", slot: number }
 
-type Outline = { parts: { BasePart }, fill: { BasePart }, base: Color3 }
+type Outline = { parts: { BasePart }, fill: { BasePart }, base: Color3, side: string }
 
 local Arena = {}
 Arena.__index = Arena
@@ -64,7 +64,7 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 end
 
 -- A thin outline along a closed ring of points on the floor, plus an optional filled hexagon (three bars) under it.
-local function outline(parent: Instance, name: string, points: { Vector3 }, fillRadius: number?): Outline
+local function outline(parent: Instance, name: string, side: string, points: { Vector3 }, fillRadius: number?): Outline
 	local parts: { BasePart } = {}
 	for i, a in points do
 		local b = points[i % #points + 1]
@@ -89,7 +89,7 @@ local function outline(parent: Instance, name: string, points: { Vector3 }, fill
 			)
 		end
 	end
-	return { parts = parts, fill = fill, base = GRID }
+	return { parts = parts, fill = fill, base = GRID, side = side }
 end
 
 local function ground(wx: number, wz: number): Vector3
@@ -147,7 +147,7 @@ function Arena.new(parent: Instance): Arena
 				local a = math.rad(60 * i + 30)
 				table.insert(pts, c + Vector3.new(r * math.cos(a), 0, r * math.sin(a)))
 			end
-			self.hexes[key(x, y)] = outline(grid, `Hex{x}_{y}`, pts, r)
+			self.hexes[key(x, y)] = outline(grid, `Hex{x}_{y}`, if y <= 3 then "A" else "B", pts, r)
 		end
 	end
 	for _, side in { "A", "B" } do
@@ -155,7 +155,7 @@ function Arena.new(parent: Instance): Arena
 		for slot = 0, HexLayout.BENCH_SLOTS - 1 do
 			local c = Arena.BenchPosition(slot, side) + Vector3.new(0, 0.6, 0) -- above the walkway's slot stones
 			local h = SLOT_SIZE / 2
-			slots[slot + 1] = outline(grid, `Bench{side}{slot}`, {
+			slots[slot + 1] = outline(grid, `Bench{side}{slot}`, side, {
 				c + Vector3.new(-h, 0, -h),
 				c + Vector3.new(h, 0, -h),
 				c + Vector3.new(h, 0, h),
@@ -275,6 +275,13 @@ function Arena.Highlight(self: Arena, spot: Spot?, color: Color3?)
 		return
 	end
 	local o = outlineAt(self, spot)
+	-- Only the spot under the pointer is lit: whatever was lit before goes back to its resting look.
+	for _, old in self.lit do
+		if old ~= o then
+			paint(old, GRID, if self.gridOn and old.side == self.viewer then 0.45 else 1, 1)
+		end
+	end
+	self.lit = {}
 	if o then
 		paint(o, color, 0, 0.8)
 		table.insert(self.lit, o)

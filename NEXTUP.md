@@ -54,16 +54,27 @@ Then mark R6 DONE in ROADMAP + CLAUDE.md Status.
 ## WORK MECHANICS = our replacement for TFT's carousel AND augments (user, 2026-12-14)
 * We have neither a carousel nor augments. "Working" mechanics are the extra layer that fills those two slots. Belongs to R8
   (ROADMAP: "gods, augments: the user's redesign"). Nothing decided, nothing built; the user designs it, Claude only proposes. ASK.
-* Claude's proposals (2026-12-14): carousel slot -> a shared "hiring" round (units with an item each on a moving line, lowest HP
-  picks first, your Worker walks over to grab one; a fair source for Seed / Orb). Augment slot -> "contracts" offered at fixed rounds
-  (pick 1 of 3: a goal + payout, or a standing perk), the same three for everyone if the fairness rule must hold.
-  Open: do the gods from R8 still exist next to this, and do the origin offers overlap with contracts?
+* **ROUND STRUCTURE (user, DECIDED 2026-12-14; replaces the TFT x-7 creep timing below):**
+  ```
+  Stage 1:   1-1 Creep   1-2 Creep   1-3 Creep                              (start of the game only)
+  Stage 2:   2-1 PvP*    2-2 PvP     2-3 Hiring   2-4 PvP   2-5 PvP   2-6 Creep
+  Stage 3+:  x-1 PvP     x-2 PvP*    x-3 Hiring   x-4 PvP   x-5 PvP   x-6 Creep
+  * = contract pick on that round's planning phase, which is LONGER so players have time to think.
+  ```
+  Contracts: the FIRST one is on the first combat (2-1); every later one on the 2nd combat after the creep round (3-2, 4-2, 5-2 ...).
+  Config: `roundsPerStage = 6`, `pveRoundInLaterStages = 6`, hiring at round 3 of every later stage, a contract-round list
+  {2-1, 3-2, 4-2, ...} with its own longer planning time. Hiring round timing is NOT tied to the creep rounds (user).
+  Built for 6 players (R9 mobile), so two PvP fights per half-stage.
+* Still to design with the user: what the hiring round offers (Claude's idea: units with an item each on a moving line, lowest HP
+  picks first, your Worker walks over to grab one; a fair source for Seed / Orb), what contracts are (idea: a goal + payout, or a
+  standing perk; the same three for everyone if the fairness rule holds), contracts every stage forever or capped, how long the
+  longer planning phase is. Open: do the gods from R8 still exist next to this, and do origin offers overlap with contracts?
 
 ## AFTER THE PLAYTEST: creep (PvE) rounds just like TFT (user, 2026-12-13: "write it down, don't do it now")
 The user asked for TFT's creep timing. Do these as numbered, committed steps after the usual start of session (below). Ask the user only
 where it says ASK.
-1. **Timing.** TFT: 1-2, 1-3, 1-4 (1-1 is the carousel), then the 7th round of every later stage (2-7, 3-7, 4-7, ...). We have no carousel:
-   keep stage 1 = 1-1..1-3 all creeps (`firstStagePveRounds = 3`), set `pveRoundInLaterStages = 7` in `Match/Config.luau` (the last round
+1. **Timing — SUPERSEDED (user, 2026-12-14): stages are 6 rounds, creep at x-6; see "ROUND STRUCTURE" above. Read every "x-7" below as "x-6".**
+   Old text: keep stage 1 = 1-1..1-3 all creeps (`firstStagePveRounds = 3`), set `pveRoundInLaterStages = 7` in `Match/Config.luau` (the last round
    of each 7-round stage). Check `Config.IsPveRound`, `StageOf` and the round counts still add up. ASK only if the user wants a carousel.
 2. **Encounters for 2-7, 3-7, 4-7, 5-7, 6-7, 7-7+.** Today `Pve.Select` finds nothing for them, so the round is fought by nobody (log nil).
    Each needs an encounter in `tools/data_src/pve.json`, stronger every stage (TFT: a different camp each stage, bosses late). The C++

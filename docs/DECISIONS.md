@@ -135,3 +135,4 @@ session would otherwise have to re-think.
   items. Seed and Orb have no drop source until the opening encounters (user, later: may vary item counts per game, add extra drops).
 * 2026-12-14 — Gods DELETED (user). R8 = work mechanics: contracts replace augments, the hiring round replaces the carousel. Workers = cosmetic little legends. Round structure: 3 opening creeps, then stages of PvP PvP Hiring PvP PvP Creep; contracts at 2-1, then x-2 (longer planning).
 * 2026-12-14 — Contracts basic set (user: "just basics for now", rework later): 3 per match, Coal/Ruby/Diamond tier per contract round rolled per game and shared by the lobby, offers per player (like augments), unsigned = first one signed. Values are Claude's placeholders.
+* 2026-12-14 — Launch with 6 players (user). The Train: away units ride their train to the other island at combat start; simple, short, client only, R6.5 (user).

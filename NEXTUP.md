@@ -47,6 +47,7 @@ Then mark R6 DONE in ROADMAP + CLAUDE.md Status.
   The user has to check it by hand (MCP drags do not arrive as drags).
 
 **All work-mechanics ideas and decisions in one place: `docs/design/WORK_MECHANICS.md`.**
+**Also decided 2026-12-14: launch with 6 players; the Train (units ride to the other island for away fights, simple, R6.5) — both in that file.**
 
 ## WORKERS = our little legends (user, 2026-12-14: "note them, don't create anything now")
 * Name: **Workers** (the game is Work to Fight). Three to start. COSMETIC ONLY (chibi-style, like TFT's little legends): no stats,

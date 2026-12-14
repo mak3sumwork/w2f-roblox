@@ -17,6 +17,17 @@ This file collects every idea so far. **DECIDED** = the user said so. **IDEA** =
   * = contract pick, longer planning phase
   ```
   Built for 6 players (R9 mobile). The hiring round's timing is NOT tied to the creep rounds.
+* **Launch with 6 players** (user, 2026-12-14). Reasons: lobbies fill faster on a new Roblox game, ~20-25 min matches,
+  lighter on mobile, 3 fights a round with no ghost. `Config.playerCount` stays a config number (an 8-player mode later is
+  just config). With 6: scale `poolCopies` to about 3/4 and retune player damage (200 bot matches, report first).
+* **The Train** (user, 2026-12-14): every player's island has a railway (under / along the back edge, not blocking the board
+  or bench in the camera view) with their own train always parked on it. When combat starts the AWAY player's units board
+  their train, it rides to the other island and parks on the far side; the units step onto their hexes; after the fight it
+  goes home. So in a fight you see both trains: the home one on its side, the visitor's on the other. **Keep it simple:**
+  "it doesn't have to be a movie, I just want it to be there" -> a short ride that fits the start of combat (~2-3 s), low-poly
+  train, no long cinematics; a setting to skip the ride. Client presentation only (fight, log and server unchanged).
+  Ghost fights: a translucent ghost train. Creep rounds: TBD (no train, or a freight car). Phase R6.5 (art + animation).
+  Possible reuse later: the hiring round's moving line as train cars (IDEA).
 * **Contracts replace augments.** Only **3 per game**. Tiers **Coal < Ruby < Diamond**; the tier changes every game.
   Basic economy + combat contracts for now; "we will work on it hard" later.
 * **The hiring round replaces the carousel.**

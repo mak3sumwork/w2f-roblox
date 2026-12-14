@@ -133,3 +133,4 @@ session would otherwise have to re-think.
   player gets 1 in each of the first 3 creep rounds, 2 in the 4th, then 1 in every creep round after (`Config.removersPerCreepRound`).
   Random drops pay only gold or champions (Validate refuses item lines there), so every player ends a creep round with the same number of
   items. Seed and Orb have no drop source until the opening encounters (user, later: may vary item counts per game, add extra drops).
+* 2026-12-14 — Gods DELETED (user). R8 = work mechanics: contracts replace augments, the hiring round replaces the carousel. Workers = cosmetic little legends. Round structure: 3 opening creeps, then stages of PvP PvP Hiring PvP PvP Creep; contracts at 2-1, then x-2 (longer planning).

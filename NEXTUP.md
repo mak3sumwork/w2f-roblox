@@ -1,7 +1,7 @@
 # NEXTUP — read this first, then continue
 
 Rewritten at the end of every session. Last updated: **R6 HUD + the user's arena (2026-12-13, pushed)**.
-Order (user, 2026-12-12): R4 board & replay -> R5 abilities -> **R6 HUD** -> R7 full W2F (done) -> R6.5 art / sounds -> R8 gods/augments -> R9 mobile + faster
+Order (user, 2026-12-12): R4 board & replay -> R5 abilities -> **R6 HUD** -> R7 full W2F (done) -> R6.5 art / sounds -> R8 work mechanics (contracts + hiring) -> R9 mobile + faster
 (6 players) -> R10 multiplayer -> R11 story -> R12 launch (phase table: top of `docs/ROADMAP.md`).
 
 ## How the user works (read this)
@@ -53,7 +53,7 @@ Then mark R6 DONE in ROADMAP + CLAUDE.md Status.
 
 ## WORK MECHANICS = our replacement for TFT's carousel AND augments (user, 2026-12-14)
 * We have neither a carousel nor augments. "Working" mechanics are the extra layer that fills those two slots. Belongs to R8
-  (ROADMAP: "gods, augments: the user's redesign"). Nothing decided, nothing built; the user designs it, Claude only proposes. ASK.
+  (gods DELETED by the user, 2026-12-14). Nothing decided, nothing built; the user designs it, Claude only proposes. ASK.
 * **ROUND STRUCTURE (user, DECIDED 2026-12-14; replaces the TFT x-7 creep timing below):**
   ```
   Stage 1:   1-1 Creep   1-2 Creep   1-3 Creep                              (start of the game only)
@@ -68,7 +68,7 @@ Then mark R6 DONE in ROADMAP + CLAUDE.md Status.
 * Still to design with the user: what the hiring round offers (Claude's idea: units with an item each on a moving line, lowest HP
   picks first, your Worker walks over to grab one; a fair source for Seed / Orb), what contracts are (idea: a goal + payout, or a
   standing perk; the same three for everyone if the fairness rule holds), contracts every stage forever or capped, how long the
-  longer planning phase is. Open: do the gods from R8 still exist next to this, and do origin offers overlap with contracts?
+  longer planning phase is. Origin offers (Hexagon modules, Najmi prototypes) are trait-only picks and stay separate from contracts.
 
 ## AFTER THE PLAYTEST: creep (PvE) rounds just like TFT (user, 2026-12-13: "write it down, don't do it now")
 The user asked for TFT's creep timing. Do these as numbered, committed steps after the usual start of session (below). Ask the user only

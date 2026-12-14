@@ -131,7 +131,7 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
 * **R7 — the full W2F game: DONE (2026-12-13)** (user asked for it before R6 is closed): all 35 champions, all 17 traits (every origin's
   fight and match systems), all 36 items + Seed / Orb + 16 emblems + 24 Najmi Prototypes + Item Remover, 5 special units. 200 bot matches clean.
   Choices made where the design is silent are in DECISIONS (marked NEEDS USER CONFIRMATION).
-* **Next:** R6 playtest fixes, creep rounds like TFT (NEXTUP), R6.5 art / sounds, then R8 gods/augments, R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
+* **Next:** R6 playtest fixes, creep rounds like TFT (NEXTUP), R6.5 art / sounds, then R8 work mechanics (contracts + hiring round; no gods), R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
   Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force the whole time.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).

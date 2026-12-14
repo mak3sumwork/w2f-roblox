@@ -15,7 +15,7 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 | **R6** | **HUD / UI: every screen looks and acts like TFT (our own art and words, never copied)** | **NEXT** (user, 2026-12-13) |
 | R6.5 | Sounds, VFX, models, animations, art (icons, portraits, splash) | effects + rig path built in R6 part 1/2a |
 | R7 | **All champions, abilities and items: the full W2F game** | DONE 2026-12-13 |
-| R8 | The new systems (gods, augments: the user's redesign; 2026-12-14: "work" mechanics replace TFT's carousel + augments, see NEXTUP) | |
+| R8 | Work mechanics: contracts (replace augments) + the hiring round (replaces the carousel), on the user's round structure (NEXTUP). Gods deleted (user, 2026-12-14) | |
 | R9 | **Mobile + faster game: 6 players, shorter rounds and fights, phone layout** | |
 | R10 | Multiplayer (several humans, reconnect, lobby + matchmaking) | |
 | R11 | Story mode (single player) | |
@@ -44,7 +44,7 @@ The roster is **`docs/design/ROSTER_V2.md`** (35 champions, 8 origins + 3 unique
 * **MVP traits: the 7 classes + Helios only.** Other origins need match-level systems (ROSTER_V2 "Engine work" section C) and come in R7.
 * **MVP items = the 8 components + 8 items from `docs/design/ITEMS.md` (marked MVP there):** Sayona's Casket, Fishtank, Soul's Sword, Full Kit, Final Rampart,
   Twin Snipers, Overcharger, Pulsing Heart. Together they use every component. Combining two components that make a non-MVP item is refused (`NoRecipe`).
-  The other 28 items, the emblems, Seed/Orb, the Najmi Prototypes and the Item Remover come in R7. No Mother Nature / gods / augments yet (R8).
+  The other 28 items, the emblems, Seed/Orb, the Najmi Prototypes and the Item Remover come in R7. No Mother Nature / contracts / hiring yet (R8).
 
 ## R0 — Project setup — DONE 2026-12-12 (Studio Play check passed the same day)
 * Create `rokit.toml` (rojo, wally, lune, selene, stylua, luau-lsp), `default.project.json` per ARCHITECTURE, `selene.toml`, `stylua.toml`,
@@ -147,8 +147,8 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * **Exit:** all 35 champions with their abilities, every trait and item in; 200 bot matches clean; the game plays like W2F vs 7 bots.
 
 ## R8 — The new systems (user's redesign)
-* The user's planned **god system** and **augment system** (not TFT's carousel, not a copy of Set 17). Design doc first
-  (`docs/design/gods.md`, `docs/design/augments.md`), then data + primitives, then UI. Claude Code: **ask the user for the design; don't invent it.**
+* The user's **work mechanics**: contracts (instead of augments) and the hiring round (instead of a carousel); gods DELETED (user, 2026-12-14). Design doc first
+  (`docs/design/contracts.md`, `docs/design/hiring.md`), then data + primitives, then UI. Claude Code: **ask the user for the design; don't invent it.**
 * Mother Nature only if the new systems don't replace her.
 
 ## R9 — Mobile + faster game (right before multiplayer)

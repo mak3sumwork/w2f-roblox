@@ -8,20 +8,21 @@ Order (user, 2026-12-12): R4 board & replay -> R5 abilities -> **R6 HUD** -> R7 
 * Source files only (PNG, not uploaded to Roblox). The game still draws initials on the cost / trait colour.
 * `assets/units/<unit>/splash.png` (1456 x 816) for 36 units; extra versions: `alesk/splash_2.png` + `splash_cast.png`,
   `nihila/splash_2.png`, `vyolith/splash_2.png`. `protector/` = the user's "defender".
-* Les / Lum: the user said "divide the duo by 2": `les/` = LEFT half, `lum/` = RIGHT half of each duo image (728 x 816, `splash` +
-  `splash_2`). The uncut duo is kept in `les_lum_duo/`. Claude guessed left = Les (file order "les lum", stone giant = wall): CONFIRM with the user.
+* Les / Lum: the user said "divide the duo by 2" (SPLASH_GUIDE: Les / Lum solos skipped, the duo covers them): `les/` = LEFT half
+  (male stone giant, cold teal), `lum/` = RIGHT half (woman warrior, warm gold), each 728 x 816, `splash` + `splash_2`. Uncut duo in `les_lum_duo/`.
+  SPLASH_GUIDE still lists a duo REDO "in progress": if the user sends it, cut it the same way.
 * `assets/items/<item>.png` (1024 x 1024), 52 icons, named after the item in snake_case. One icon per prototype FAMILY (`cosmic_loom.png`
-  serves Cosmic Loom I-IV). `emblem_base.png` = a blank gold disc, probably the shared emblem background. Guesses to CONFIRM: `lums_glove.png`
-  -> `selinis_gloves.png`, `omnilium's heart.png` (book + tree) -> `omniliums_book.png`.
-* `assets/misc/`: `hexagon_invention.png` (guess: the Hexagon Invention machine), `iconskeleton.png` (ASK: what is it for? the Skeleton unit?).
-* MISSING art: splashes for Phaisa Queen, Thorn, Vega (+ special units except Protector); icons for Phaisa's Magic, Twin Snipers,
-  Crown of the Seed, Orb of Echoes, the 16 emblems (unless they all use `emblem_base` + a trait icon), trait icons.
+  serves Cosmic Loom I-IV). `emblem_base.png` = THE emblem medallion (ITEM_ICONS.md: one image for all 16 emblems, the HUD stamps each trait's
+  symbol + colour on it). Desktop names checked against ITEM_ICONS.md prompts: `lums_glove.png` = Selini's Gloves, `omnilium's heart.png` = Omnilium's Book.
+* Special-unit icons (SPLASH_GUIDE prompts): `assets/units/skeleton/icon.png`, `assets/units/invention/icon.png`.
+* MISSING: splashes for Phaisa Queen and Vega; Thorn is DONE in SPLASH_GUIDE but was NOT on the Desktop (ASK the user for the file);
+  icons for Phaisa's Magic, Twin Snipers, Crown of the Seed, Orb of Echoes, the other special units, trait symbols.
 * ~120 MB of PNGs in a PUBLIC repo (user OK'd committing them). Roblox caps images at 1024 px: splashes must be scaled down before upload.
 * **To wire it (R6.5, ASK before uploading):** upload under the user's personal account (DECISIONS) -> ids into a table in `Client/Look.luau`
   (`UNITS.<Name>.splash`, an `ITEMS` table) -> shop cards, tooltips, item slots use the image, initials stay the fallback.
 
 ## Pyra is now SYRA (user, 2026-12-14)
-Same id 105, same kit. Data, tools, tests, ROSTER_V2 renamed; DECISIONS logged. Two golden checksums moved only because unit names are hashed
+Same id 105, same kit. Data, tools, tests, ROSTER_V2 and the art guides (LORE, UNIT_LOOKS, SPLASH_GUIDE, FRONT_VIEWS) renamed; DECISIONS logged. Two golden checksums moved only because unit names are hashed
 (winner / end tick / event count unchanged).
 
 ## How the user works (read this)

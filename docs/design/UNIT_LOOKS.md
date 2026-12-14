@@ -27,7 +27,7 @@ Game colour = the trait colour the client already uses (`Look.TRAIT_COLOR`), so 
 
 | Origin | Tagline | Game colour | Mood / background palette | Members |
 |---|---|---|---|---|
-| Helios | The Sun's Wrath | `#FFBE3C` | dusk to blazing sunset: deep violet top, orange-red, gold, a blazing sun with rays | Pyra, Solis, Sunna, Alesk, Aureon |
+| Helios | The Sun's Wrath | `#FFBE3C` | dusk to blazing sunset: deep violet top, orange-red, gold, a blazing sun with rays | Syra, Solis, Sunna, Alesk, Aureon |
 | Selini | The Moon's Path / The Moon's Shadow | `#AABEFF` | night sea: near-black navy, deep blue, teal water glow, a big pale moon | Nyx, Lunis, Baira, Myna, Sola |
 | Phaisa | The Void's Hunger | `#9646D2` | void: black-purple, magenta and pink nebula, a jagged rift of light, dark spires | Null, Xul, Ravik, Kryx, Nihila |
 | Coregons | The Lost Life | `#96C878` | haunted: black-green, cold ghost-teal light, mist, dead trees | Bone, Rot, Grave, Soul, Lich |
@@ -108,7 +108,7 @@ Order: cost, then the roster's order. Range 1 = melee, 2-4 = ranged (a ranged un
 * *Idea, splash moment:* darkness spilling from her shield, enemies' eyes covered by shadow (the blind)
 * **Splash status:** not started
 
-### Pyra (1-cost) | Helios / Marksman | Marksman, range 4
+### Syra (1-cost) | Helios / Marksman | Marksman, range 4
 
 * **Title, YOU:** _none yet_
 * **Sunpierce Arrow:** Fires a sun arrow through her target and every enemy in a straight line behind it. The first enemy takes 180/270/405 physical damage; each enemy after it takes 25% more than the one before.
@@ -467,4 +467,4 @@ Order: cost, then the roster's order. Range 1 = melee, 2-4 = ranged (a ranged un
 * Alesk's old splash glows teal, but Helios is gold (`#FFBE3C`). Keep teal as his own accent, or go gold so he reads as Helios?
 * Rot's old splash is a treant (bark, moss): he is Coregons now, not Nature. Keep that look or make him undead?
 * Ravik's old splash is the old Vex. Keep the hooded void assassin look?
-* Do the old titles stay, and who gets one (Bit, Bone, Mira, Nyx, Pyra, Rot, Grave, Null, Orion, Solis, Xul, Ravik, Kryx, Lich, Vector have none)?
+* Do the old titles stay, and who gets one (Bit, Bone, Mira, Nyx, Syra, Rot, Grave, Null, Orion, Solis, Xul, Ravik, Kryx, Lich, Vector have none)?

@@ -54,7 +54,7 @@ an unusual playful camera, an original (not pretty-AI) face, a short prompt with
 * **Don't repeat the same shot (user, Solis):** vary pose (side view, lunge, kneeling, from behind), outfit (not everyone in plate + cape: use
   the unit's role), place inside the origin's world (arena, forge, walls, sky) and time of day. The origin's colours + city words keep it familiar.
 * **Elite or civilian, decided per unit by its ability and lore (user):** every origin mixes polished elites with rough, worn, everyday people
-  (Helios: Pyra the huntress). Same origin colours, humbler clothes. Planned: Selini Lunis and Nyx rough; Sola elite.
+  (Helios: Syra the huntress). Same origin colours, humbler clothes. Planned: Selini Lunis and Nyx rough; Sola elite.
 * **Vary hair colour, skin, build and age within an origin.** Write the hair colour in every prompt (Midjourney defaults Helios women to
   blonde / white). Helios so far: Aureon light / white, Sunna copper-red.
 * **The ability moment goes first in the prompt.** Midjourney listens most to the first words.
@@ -146,7 +146,7 @@ an unusual playful camera, an original (not pretty-AI) face, a short prompt with
 | Nyx | DONE (male, kept) | Moodboard #1: dark lantern pouring violet darkness. Came out male; lore said female: user decides |
 | Sola | DONE | Redo as the Selini anchor: Alesk style ref ON + cold palette early, no moon words |
 | Sola (old) | - | Try 1 lake: too saturated. Try 2 dark palette: liked, but moon emblem too basic + glossy. Try 3: more moon signs (no). Next try: no moon words on him at all |
-| Pyra | DONE | Civilian huntress on a red rock cliff, no buildings, chaos 20 |
+| Syra | DONE | Civilian huntress on a red rock cliff, no buildings, chaos 20 |
 | Solis | DONE | Try 1 (sword at the viewer) rejected: same shot as everyone. Try 2: side-view lunge, duelist coat + crimson sash, sand arena, afternoon, chaos 20 |
 | Alesk | DONE | Image #2 + edit "less orange fire..." (sun emblem version). #1 and #3 kept; #3 = style reference |
 

@@ -31,7 +31,7 @@ Made 2026-12-14. ALPHABETICAL. Bodies have NO weapons: every weapon is its own m
 | Oakheart | **BODY MODEL DONE** (2026-12-14) |
 | Orion | **BODY MODEL DONE** (2026-12-14) |
 | Phaisa Queen | **BODY MODEL DONE** (2026-12-14) |
-| Pyra | **BODY MODEL DONE** (2026-12-14) |
+| Syra | **BODY MODEL DONE** (2026-12-14) |
 | Ravik | **BODY MODEL DONE** (2026-12-14) |
 | Rot | **BODY MODEL DONE** (2026-12-14) |
 | Sola | **BODY MODEL DONE** (2026-12-14) |
@@ -206,7 +206,7 @@ Show this same character as a full body front view, standing straight in A-pose,
 Show this same creature as a full body front three-quarter view, the whole long armored body standing on all its legs, the crown of horns fully visible, mouth closed, no dripping acid, every part solid and opaque, nothing see-through, whole body in frame and centered, plain white background, flat even lighting, no shadows, no glow, no effects, no scenery, no other characters
 ```
 
-**Pyra**
+**Syra**
 ```
 Show this same character as a full body front view, standing straight in A-pose, arms slightly away from the body, legs slightly apart, a worn white linen tunic and leather vest, one gold bracer, a quiver on her back, hands closed in loose fists as if gripping a handle, nothing in the hands, no weapon, no shield, every part solid and opaque, nothing see-through, no thin loose ribbons or veils, exactly the same outfit, colours and materials as in the image, the exact same face as in the image with a calm expression, painterly not anime, not a young doll face, whole body in frame and centered, plain white background, flat even lighting, no shadows, no glow, no effects, no scenery, no other characters
 ```
@@ -293,7 +293,7 @@ Show this same character as a full body front view, standing straight in A-pose,
 | Sledgehammer | Null |
 | Iron lantern | Nyx |
 | Orion's longbow | Orion |
-| Pyra's wooden bow | Pyra |
+| Syra's wooden bow | Syra |
 | Curved void dagger (one model, used in both hands) | Ravik |
 | Blade Brothers' curved sword (ONE model for Sola AND Lunis, recoloured per unit) | Sola |
 | Solis's straight sword | Solis |
@@ -364,7 +364,7 @@ Only the iron lantern from this image, alone, nothing else, seen from the side, 
 Only the longbow from this image, alone, nothing else, seen from the side, lying flat, the same colours and the same painterly style as the image, big simple shapes, no tiny fine details, plain white background, flat even lighting, no shadows, no hands, no character, every part solid and opaque, nothing see-through, the whole weapon in frame and centered
 ```
 
-**Pyra's wooden bow** (Pyra)
+**Syra's wooden bow** (Syra)
 ```
 Only the plain wooden bow from this image, alone, nothing else, seen from the side, lying flat, the same colours and the same painterly style as the image, big simple shapes, no tiny fine details, plain white background, flat even lighting, no shadows, no hands, no character, every part solid and opaque, nothing see-through, the whole weapon in frame and centered
 ```

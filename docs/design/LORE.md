@@ -53,14 +53,14 @@ Per-unit notes: `UNIT_LOOKS.md`.
 
 Duo splash (user): man and woman, rivals on opposite sides of a wide frame, the Core between them, both reaching, both holding back; Les in cold teal shadow (left), Lum in warm bright gold (right), strong contrast; they face each other face to face.
 
-### Helios: The Sun's Wrath (Pyra, Solis, Sunna, Alesk, Aureon)
+### Helios: The Sun's Wrath (Syra, Solis, Sunna, Alesk, Aureon)
 * They **protect the sun**. **Rivals of Selini**, who were once Helios (the Sun Civil War). A sun-forge people: their armor is forged in the sun's heat.
 * Inspiration (never in a prompt): a mix of a sun-desert empire and a noble knight kingdom.
 * Look: forged plate, mostly **gold with white**, white cloth (capes, tabards). Not dark, not bright: **sun-faded, tired gold**, but with a spark
   (glowing forge seams, embers, sparks). Prompt words: *sun-bleached white and weathered antique gold plate armor, matte warm gold, glowing ember
   forge seams, drifting sparks, white cloth cape, sun disc emblem*.
 * Alesk: gold-and-white armored guardian. The old dark-iron splash is dropped.
-* Not only knights and rulers: Helios is a whole people, civilians too (Pyra). Wildlands outside the city: sun-scorched red rock cliffs, dry golden valleys.
+* Not only knights and rulers: Helios is a whole people, civilians too (Syra). Wildlands outside the city: sun-scorched red rock cliffs, dry golden valleys.
 * Place (user, LOCKED): they live **close to the sun** and use its energy: their forges run on the sun's power. Splash backgrounds: white stone and gold forges with a huge, close sun behind.
 * **Symbol (the original sign):** a full sun disc with straight, even rays all around: order, rule, the sun. Alesk's shield, Aureon's crown, the trait icon.
 
@@ -73,7 +73,7 @@ All of them: sun-faded gold and white plate, glowing forge seams, sparks.
 | Alesk (4) | **Protector of Helios**: the sun's shield | Taunts; a shield that stores damage and bursts | A heavy knight with a sun-disc tower shield cracking with stored light, light leaking from the forge seams |
 | Sunna (3) | **Dawnkeeper**: the priestess of dawn | Heals and marks allies; a marked ally cannot die for a moment | White robes and gold, a dawn-light halo, her hand over an ally who refuses to fall |
 | Solis (2) | **The duelist**: a champion of honour who fights one-on-one | Challenges one enemy to a duel; wins it and grows stronger | A sword raised in salute, a ring of sunlight closing him and one enemy in |
-| Pyra (1) | **The huntress** (user 2026-12-14): a civilian, not rich, brave; a hunter from the sun-scorched wildlands outside the city who defends her home | Sun arrow pierces a line, stronger with every enemy | Worn white linen tunic, sun-faded leather vest, patched scarf, one old gold bracer, plain wooden bow; on a red rock cliff; the arrow a streak of sunlight growing brighter as it flies |
+| Syra (1) | **The huntress** (user 2026-12-14): a civilian, not rich, brave; a hunter from the sun-scorched wildlands outside the city who defends her home | Sun arrow pierces a line, stronger with every enemy | Worn white linen tunic, sun-faded leather vest, patched scarf, one old gold bracer, plain wooden bow; on a red rock cliff; the arrow a streak of sunlight growing brighter as it flies |
 
 ### Selini: The Moon's Path (Nyx, Lunis, Baira, Myna, Sola)
 * The **people of the moon**. Mostly people; a unit can be more than that when its ability calls for it.

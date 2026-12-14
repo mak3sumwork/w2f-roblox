@@ -211,7 +211,7 @@ return {
 			},
 			kind = "Origin",
 			members = {
-				"Pyra",
+				"Syra",
 				"Solis",
 				"Sunna",
 				"Alesk",
@@ -350,7 +350,7 @@ return {
 			},
 			kind = "Class",
 			members = {
-				"Pyra",
+				"Syra",
 				"Thorn",
 				"Orion",
 				"Cyla",

@@ -116,7 +116,7 @@ return function()
 	Check.equal(type(blind) == "table" and blind[3], 75, "Nightfall blind 2.5 s")
 
 	-- Every trait is built (R7): champions keep all of theirs.
-	Check.equal(table.concat(Data.champions[105].traits, ","), "Helios,Marksman", "Pyra: Helios + Marksman")
+	Check.equal(table.concat(Data.champions[105].traits, ","), "Helios,Marksman", "Syra: Helios + Marksman")
 	Check.equal(table.concat(Data.champions[101].traits, ","), "Hexagon,Duelist", "Bit: Hexagon + Duelist")
 	for _, id in Data.championIds do
 		for _, t in Data.champions[id].traits do

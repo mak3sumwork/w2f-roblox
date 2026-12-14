@@ -212,18 +212,18 @@ return function()
 
 	-- Emblems: a trait the unit lacks; never one it has. The Item Remover; Crown of the Seed.
 	m = newMatch(13)
-	p = field(m, 1, { "Pyra" })
-	local pyra = find(p, "Pyra") :: Roster.Unit
+	p = field(m, 1, { "Syra" })
+	local syra = find(p, "Syra") :: Roster.Unit
 	p.bag = { ITEM["Helios Emblem"], ITEM["Selini Emblem"], ITEM["Item Remover"], ITEM["Crown of the Seed"] }
-	Check.equal(m:TryEquip(1, pyra.id, ITEM["Helios Emblem"]), "AlreadyHasTrait", "Pyra is Helios already")
-	Check.equal(m:TryEquip(1, pyra.id, ITEM["Selini Emblem"]), "Ok", "a Selini Emblem fits")
-	Check.equal(table.find(p:UnitTraits(pyra), "Selini") ~= nil, true, "...and Pyra is Selini now")
-	Check.equal(m:TryEquip(1, pyra.id, ITEM["Item Remover"]), "Ok", "the Item Remover...")
-	Check.equal(#pyra.items, 0, "...takes every item off")
+	Check.equal(m:TryEquip(1, syra.id, ITEM["Helios Emblem"]), "AlreadyHasTrait", "Syra is Helios already")
+	Check.equal(m:TryEquip(1, syra.id, ITEM["Selini Emblem"]), "Ok", "a Selini Emblem fits")
+	Check.equal(table.find(p:UnitTraits(syra), "Selini") ~= nil, true, "...and Syra is Selini now")
+	Check.equal(m:TryEquip(1, syra.id, ITEM["Item Remover"]), "Ok", "the Item Remover...")
+	Check.equal(#syra.items, 0, "...takes every item off")
 	Check.equal(table.find(p.bag, ITEM["Selini Emblem"]) ~= nil, true, "...back into the bag")
 	Check.equal(table.find(p.bag, ITEM["Item Remover"]), nil, "...and is used up")
 	local capacity = p.roster:BoardCapacity()
-	Check.equal(m:TryEquip(1, pyra.id, ITEM["Crown of the Seed"]), "Ok", "Crown of the Seed on a fielded unit")
+	Check.equal(m:TryEquip(1, syra.id, ITEM["Crown of the Seed"]), "Ok", "Crown of the Seed on a fielded unit")
 	Check.equal(p.roster:BoardCapacity(), capacity + 1, "...one more board slot")
 	p.bag = { ITEM["Omnilium Seed"], ITEM["Phaisa's Bow"], ITEM["Omnilium Orb"] }
 	Check.equal(m:TryCombineItems(1, ITEM["Omnilium Seed"], ITEM["Phaisa's Bow"]), "Ok", "Seed + Bow...")

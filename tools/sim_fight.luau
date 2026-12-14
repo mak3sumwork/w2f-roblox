@@ -27,7 +27,7 @@ end
 local boardA: { Types.Placement } = {
 	{ champion = 102, star = 2, x = 2, y = 3 }, -- Bone
 	{ champion = 104, star = 1, x = 4, y = 3 }, -- Nyx
-	{ champion = 105, star = 1, x = 1, y = 1 }, -- Pyra
+	{ champion = 105, star = 1, x = 1, y = 1 }, -- Syra
 	{ champion = 106, star = 1, x = 3, y = 1 }, -- Rot
 	{ champion = 201, star = 1, x = 5, y = 0 }, -- Fern
 }

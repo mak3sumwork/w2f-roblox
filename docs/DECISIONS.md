@@ -140,3 +140,4 @@ session would otherwise have to re-think.
 * 2026-12-14 — Omnilium = The Protectors of the Core (user lore). (1) TEMPTED: the lone Protector +15% max Health, 6% damage amp, no team bonus. (2) THE OATH: team 6% damage amp + 8% Armor/MR, Les and Lum 6% more; Les's Wall Mode gives Lum a 15% max Health shield (4 s: Claude's choice, the user gave no duration) and 30 Mana.
 * 2026-12-14 — Fuzz test: the endless-cast check is a rate now (casts a minute, fights of 20 s or more, max 60), not a total: a tankier Les only made fights longer.
 * 2026-12-14 — No docs/design/UNIT_LOOKS.md exists yet (the Lum request mentioned it): nothing to update; Lum has no art slot (placeholder unit).
+* 2026-12-14 — Pyra renamed to Syra (user). Same id 105, same kit.

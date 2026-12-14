@@ -71,7 +71,7 @@ HP 650/1170/2110 · AD 50/75/113 · Armor/MR 40 · AS 0.60 · Range 1 · Mana 40
 Why unique: The only Blind in the game: the cheap answer to attack-damage carries.  
 Was: Umbra's Eclipse blind, moved to a 1-cost; Tide/Ignis cut  
 
-**Pyra** — Helios / Marksman — Marksman — _Reworked_  
+**Syra** — Helios / Marksman — Marksman — _Reworked_   _(renamed from Pyra, user 2026-12-14)_
 HP 500/900/1620 · AD 55/83/124 · Armor/MR 20 · AS 0.75 · Range 4 · Mana 0/60  
 **Sunpierce Arrow:** Fires a sun arrow through her target and every enemy in a straight line behind it. The first enemy takes 180/270/405 physical damage; each enemy after it takes 25% more than the one before.  
 Why unique: Only spell that gets STRONGER the more enemies it passes through: punishes boards that stand in lines.  
@@ -295,7 +295,7 @@ Engine: needs new primitive — Interruptible channel.
 ## Traits
 
 ### Helios — Origin — (2 / 3 / 5) — 5 members
-Members: Pyra (1), Solis (2), Sunna (3), Alesk (4), Aureon (5)  
+Members: Syra (1), Solis (2), Sunna (3), Alesk (4), Aureon (5)  
 The Sun's Wrath. Helios units gain Armor and Magic Resist. Each time your team loses 25% of its starting total Health (up to 3 times per fight), every Helios unit RALLIES: heals a % of its max Health and gains 20 Mana.  
 (2) +15 Armor & MR. Rally heals 8%.  
 (3) +30 Armor & MR. Rally heals 12%.  
@@ -376,7 +376,7 @@ Assassins' abilities can crit. Takedowns restore Mana.
 (2) +15% crit chance, +15% crit damage, 15 Mana per takedown. (4) +35%, +35%, 30 Mana.  
 
 ### Marksman — Class — (2 / 4 / 6) — 6 members
-Members: Pyra (1), Thorn (1), Orion (2), Cyla (3), Sylva (4), Vector (4)  
+Members: Syra (1), Thorn (1), Orion (2), Cyla (3), Sylva (4), Vector (4)  
 Marksmen gain Attack Damage. Each attack in a row on the same target deals 5% more (up to 6 stacks; resets when they switch target).  
 (2) +12% AD. (4) +28% AD. (6) +50% AD.  
 
@@ -419,7 +419,7 @@ Your team gains Magic Resist.
 | Kael | Cut | Damage in a circle + knock-up. |
 | Willow | Cut | Damage in a circle + root. |
 | Rivet | Cut | Damage in a circle + shred. |
-| Skarn | Cut | Plain line damage (Pyra's growing pierce replaces it). |
+| Skarn | Cut | Plain line damage (Syra's growing pierce replaces it). |
 | Aphel | Cut | Plain line damage. |
 | Maren | Cut | Generic cone stun. |
 | Lum | Returned 2026-12-14 as a 4-cost (Omnilium / Bruiser, Guardian's Punch) | Was a generic line knock-up; now Les's duo partner. |
@@ -457,7 +457,7 @@ Everything below is a GENERAL primitive (data + tests), never `if champion == X`
 * Interruptible channel — Vega
 * Interrupt (an effect that cancels an enemy's cast or channel) — Head Shot item (ITEMS.md); Vega's channel breaks the same way
 * OnCrit hook (fires when the wearer lands a critical strike) — Head Shot, Shatterguard and Hunter's Grip items (ITEMS.md)
-* line damage that grows +25% per enemy already hit — Pyra (small)
+* line damage that grows +25% per enemy already hit — Syra (small)
 * buff that ends after N attacks (+50% AS for 3 attacks) — Bit (small)
 * attack-speed stack gained on every attack (Spin-Up) — Cyla (small)
 

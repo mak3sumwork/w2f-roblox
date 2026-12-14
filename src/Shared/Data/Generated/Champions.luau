@@ -298,7 +298,7 @@ return {
 				start = 0,
 			},
 			mr = 20,
-			name = "Pyra",
+			name = "Syra",
 			range = 4,
 			role = "Marksman",
 			traits = {

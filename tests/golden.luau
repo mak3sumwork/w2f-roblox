@@ -9,7 +9,7 @@ local Types = require("../src/Shared/Engine/Types")
 local mixedA: { Types.Placement } = {
 	{ champion = 102, star = 2, x = 2, y = 3 }, -- Bone
 	{ champion = 104, star = 1, x = 4, y = 3 }, -- Nyx
-	{ champion = 105, star = 1, x = 1, y = 1 }, -- Pyra
+	{ champion = 105, star = 1, x = 1, y = 1 }, -- Syra
 	{ champion = 106, star = 1, x = 3, y = 1 }, -- Rot
 	{ champion = 201, star = 1, x = 5, y = 0 }, -- Fern
 }
@@ -50,7 +50,7 @@ local fullA: { Types.Placement } = {
 	{ champion = 305, star = 1, x = 3, y = 3, items = { 25 } }, -- Soul: Soul's Sword
 	{ champion = 104, star = 1, x = 5, y = 3, items = { 20 } }, -- Nyx: Fishtank
 	{ champion = 401, star = 1, x = 2, y = 2, items = { 11 } }, -- Alesk: Sayona's Casket
-	{ champion = 105, star = 1, x = 1, y = 0, items = { 36, 29 } }, -- Pyra: Twin Snipers, Full Kit
+	{ champion = 105, star = 1, x = 1, y = 0, items = { 36, 29 } }, -- Syra: Twin Snipers, Full Kit
 	{ champion = 302, star = 1, x = 5, y = 0, items = { 36 } }, -- Cyla: Twin Snipers
 }
 local fullB: { Types.Placement } = {
@@ -73,7 +73,7 @@ local golden: { any } = {
 		winner = "B", -- R5: side B's Soul, Faire, Baira, Bit and Cyla got their spells / passives
 		endTick = 567,
 		events = 547,
-		checksum = 858411419,
+		checksum = 1082402812, -- Pyra -> Syra rename (names are hashed)
 	},
 	{
 		name = "fern mirror",
@@ -104,7 +104,7 @@ local golden: { any } = {
 		winner = "A",
 		endTick = 642, -- R7: origins are on (Hexagon, Coregons, Selini... count now)
 		events = 1203,
-		checksum = 798651835,
+		checksum = 2333726208, -- Pyra -> Syra rename (names are hashed)
 	},
 }
 

@@ -7,7 +7,7 @@ return {
 		"Bone",
 		"Mira",
 		"Nyx",
-		"Pyra",
+		"Syra",
 		"Rot",
 		"Fern",
 		"Lunis",

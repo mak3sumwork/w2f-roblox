@@ -68,19 +68,19 @@ end
 
 return function()
 	-- Omnilium (1) TEMPTED: a lone Protector takes the power: +15% max Health, 6% damage amp; no team bonus.
-	local sim = prepare({ at("Les", 3, 3), at("Pyra", 3, 0) }, { at("Bit", 3, 7) })
-	local les, pyra = unitNamed(sim, "Les"), unitNamed(sim, "Pyra")
+	local sim = prepare({ at("Les", 3, 3), at("Syra", 3, 0) }, { at("Bit", 3, 7) })
+	local les, syra = unitNamed(sim, "Les"), unitNamed(sim, "Syra")
 	Check.equal(les.maxHp, library[ID.Les].hp[1] * 115 // 100, "Omnilium (1): Les +15% max Health")
 	Check.equal(Mods.Get(les.mods, "damageAmp"), 6, "...and 6% damage amp")
-	Check.equal(Mods.Get(pyra.mods, "damageAmp"), 0, "...the team gets nothing")
-	Check.equal(pyra.armor, library[ID.Pyra].armor, "...no team Armor")
+	Check.equal(Mods.Get(syra.mods, "damageAmp"), 0, "...the team gets nothing")
+	Check.equal(syra.armor, library[ID.Syra].armor, "...no team Armor")
 
 	-- Omnilium (2) THE OATH: team 6% amp and 8% Armor & MR; Les and Lum 6% more; no TEMPTED Health.
-	sim = prepare({ at("Les", 3, 3), at("Lum", 2, 3), at("Pyra", 3, 0) }, { at("Bit", 3, 7) })
-	les, pyra = unitNamed(sim, "Les"), unitNamed(sim, "Pyra")
+	sim = prepare({ at("Les", 3, 3), at("Lum", 2, 3), at("Syra", 3, 0) }, { at("Bit", 3, 7) })
+	les, syra = unitNamed(sim, "Les"), unitNamed(sim, "Syra")
 	local lum = unitNamed(sim, "Lum")
-	Check.equal(Mods.Get(pyra.mods, "damageAmp"), 6, "Omnilium (2): team 6% damage amp")
-	Check.equal(pyra.armor, library[ID.Pyra].armor * 108 // 100, "...team +8% Armor")
+	Check.equal(Mods.Get(syra.mods, "damageAmp"), 6, "Omnilium (2): team 6% damage amp")
+	Check.equal(syra.armor, library[ID.Syra].armor * 108 // 100, "...team +8% Armor")
 	Check.equal(Mods.Get(lum.mods, "damageAmp"), 12, "...Lum 6% more")
 	Check.equal(Mods.Get(les.mods, "armorPercent"), 14, "...Les 14% Armor")
 	Check.equal(les.maxHp, library[ID.Les].hp[1], "...and no TEMPTED Health at (2)")
@@ -88,9 +88,9 @@ return function()
 
 	-- Lum's Guardian's Punch: next to the enemy that dealt the most damage this fight, a physical punch, knocked 2 hexes
 	-- straight back, stunned; Lum shields himself.
-	sim = prepare({ at("Lum", 3, 2) }, { at("Bit", 1, 5), at("Pyra", 3, 4), at("Rot", 5, 6) })
+	sim = prepare({ at("Lum", 3, 2) }, { at("Bit", 1, 5), at("Syra", 3, 4), at("Rot", 5, 6) })
 	lum = unitNamed(sim, "Lum")
-	local hitter, idle = unitNamed(sim, "Pyra", "B"), unitNamed(sim, "Bit", "B")
+	local hitter, idle = unitNamed(sim, "Syra", "B"), unitNamed(sim, "Bit", "B")
 	hitter.totalDealt, idle.totalDealt = 300, 100
 	local hitterHp, fromY = hitter.hp, hitter.y
 	Ability.Cast(sim, lum, lum.ability :: Types.Ability, 0)
@@ -102,9 +102,9 @@ return function()
 	Check.equal(idle.hp, idle.maxHp, "the other enemy is untouched")
 
 	-- Knockback stops at a taken hex: an enemy right behind the target keeps it at 1 hex (or 0).
-	sim = prepare({ at("Lum", 3, 2) }, { at("Pyra", 3, 3), at("Rot", 3, 5) })
+	sim = prepare({ at("Lum", 3, 2) }, { at("Syra", 3, 3), at("Rot", 3, 5) })
 	lum = unitNamed(sim, "Lum")
-	local front = unitNamed(sim, "Pyra", "B")
+	local front = unitNamed(sim, "Syra", "B")
 	front.totalDealt = 50
 	Ability.Cast(sim, lum, lum.ability :: Types.Ability, 0)
 	Check.truthy(sim.grid[front.y * 7 + front.x] == front.id, "the grid follows the pushed unit")
@@ -131,9 +131,9 @@ return function()
 	Check.equal(Mods.Get(xul.mods, "spellMrShred"), 15, "...Caster mutation: spells shred Magic Resist")
 
 	-- Coregons: omnivamp for members, Lost Souls echo the team's damage.
-	sim = prepare({ at("Bone", 3, 3), at("Rot", 2, 0), at("Grave", 4, 0), at("Pyra", 6, 0) }, { at("Bit", 3, 7) })
+	sim = prepare({ at("Bone", 3, 3), at("Rot", 2, 0), at("Grave", 4, 0), at("Syra", 6, 0) }, { at("Bit", 3, 7) })
 	local enemy = unitNamed(sim, "Bit")
-	Damage.Deal(sim, unitNamed(sim, "Pyra"), enemy, 100, "True", "Spell")
+	Damage.Deal(sim, unitNamed(sim, "Syra"), enemy, 100, "True", "Spell")
 	Check.equal(
 		count(sim.events, "Damage", function(e)
 			return e.cause == "Soul"
@@ -216,7 +216,7 @@ return function()
 	Damage.Deal(sim, unitNamed(sim, "Bit"), stump, 99999, "True", "Spell")
 	step(sim, 1)
 	Check.equal(Statuses.Has(unitNamed(sim, "Bit"), "Stun"), true, "...and stuns the nearest enemies as it dies")
-	local log = CombatSimulator.Simulate(setup({ at("Stonebark", 3, 3), at("Pyra", 3, 0, 3) }, { at("Bit", 0, 7) }))
+	local log = CombatSimulator.Simulate(setup({ at("Stonebark", 3, 3), at("Syra", 3, 0, 3) }, { at("Bit", 0, 7) }))
 	Check.equal(#CombatLog.Validate(log), 0, "a fight with a plant replays cleanly")
 	if log.winner == "A" then
 		Check.equal(log.survivors.A <= 1, true, "...the plant is no survivor")
@@ -255,7 +255,7 @@ return function()
 	Check.equal(Mods.Get(unitNamed(sim, "Moss").mods, "regenPercent"), 2, "...members heal 2% a second")
 
 	-- Vyolith: Health per player level, charges down the best line every 8 s.
-	sim = prepare({ at("Vyolith", 3, 2) }, { at("Bit", 3, 4), at("Nyx", 3, 6), at("Pyra", 0, 7) }, {
+	sim = prepare({ at("Vyolith", 3, 2) }, { at("Bit", 3, 4), at("Nyx", 3, 6), at("Syra", 0, 7) }, {
 		A = { level = 4, seliniGold = 0, modules = {} },
 	})
 	local vyolith = unitNamed(sim, "Vyolith")
@@ -270,7 +270,7 @@ return function()
 	)
 
 	-- Phaisa Queen: crowd-control immune, cleaves, spits acid every 3rd attack.
-	sim = prepare({ at("Phaisa Queen", 3, 3) }, { at("Bit", 3, 4), at("Nyx", 4, 4), at("Pyra", 0, 7) })
+	sim = prepare({ at("Phaisa Queen", 3, 3) }, { at("Bit", 3, 4), at("Nyx", 4, 4), at("Syra", 0, 7) })
 	local queen = unitNamed(sim, "Phaisa Queen")
 	Check.equal(
 		Control.Apply(sim, unitNamed(sim, "Bit"), queen, "Stun", 30, "t"),

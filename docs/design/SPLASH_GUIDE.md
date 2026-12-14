@@ -119,7 +119,7 @@ an unusual playful camera, an original (not pretty-AI) face, a short prompt with
 | Les, Lum solos | SKIPPED (user: the duo covers them) | |
 | Nature plants | IN PROGRESS | Cute creature faces |
 | Les + Lum duo (redo) | IN PROGRESS | Lum must read as a brawler: heavy gauntlets, clenched fist, armored shoulders; Les pale stone, little moss |
-| Vyolith | IN PROGRESS | Alien void matriarch (user): extreme low angle, cute stylish two-piece dress, bare tummy, slits, dominant smirk |
+| Vyolith | DONE (user, 2026-12-14): horns, glowing purple eyes, ruffled two-piece top, bare tummy, long torn skirt, claws. **Use it as the Phaisa style reference** | Alien void matriarch (user): extreme low angle, cute stylish two-piece dress, bare tummy, slits, dominant smirk |
 | Phaisa Queen | MISSING (user, 2026-12-14) | Void beast mother; prompt in "Prompts left" |
 | Les + Lum duo | DONE | Composition like the user's reference (rivals on opposite sides, light vs dark), described in words only. Les male stone giant (cold teal), Lum woman warrior (warm gold) |
 | Thorn | DONE (best yet) | #1 (user confirmed 2026-12-14) |

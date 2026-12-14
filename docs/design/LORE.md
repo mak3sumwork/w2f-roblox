@@ -174,11 +174,11 @@ Najmi in practice: threads, links and copies change the fight without looking li
 
 | Unit | Role | Ability (short) | Look must show |
 |---|---|---|---|
-| Sylva (4) | **The keeper of the seasons**, walks with the year | Each cast is the next season: spring heals, summer arrows, autumn shreds, winter freezes | A ranger whose outfit and hair change across the image from spring to winter; a bow |
+| Sylva (4) | **The keeper of the seasons**, walks with the year | Each cast is the next season: spring heals, summer arrows, autumn shreds, winter freezes | A ranger split down the middle (user 2026-12-14): right half spring (green hair, flowers, leaves), left half winter (snow-white hair, frost); a bow |
 | Oakheart (3) | **The Rooted**: a giant walking oak, friendly and playful; throwing friends is how he helps | Picks up a plant or a tank ally and throws it onto the enemy | A huge oak creature mid-throw, an ally (or a little tree) flying; a calm, kind face |
 | Gorse (2) | **The Thornblade**: grumpy, not angry; just wants to be left alone, and touching him hurts | Thorn spin with bleed, then reflects attacks back | A prickly thorn-covered warrior mid-spin; an "ugh, leave me alone" face |
 | Fern (2) | **The Greenmender**: the forest's gentle healer | Heals the 3 lowest allies; extra healing becomes shields | Flowers blooming over allies, leaves forming shields; a soft smile |
-| Moss (1) | **The Mossback**: a big, slow, gentle creature who just likes company | Bark shield and roots; stronger for every ally next to him | A big turtle-like mossy creature surrounded by friends; roots grabbing an enemy's feet |
+| Moss (1) | **The Mossback**: a big, slow, gentle creature who just likes company | Bark shield and roots; stronger for every ally next to him | A big gentle moss-covered woman (user 2026-12-14, from her accepted splash; was "turtle-like creature") surrounded by friends; roots grabbing an enemy's feet |
 | Thorn (1) | **The Bramble Archer**: a playful forest trickster | Bramble traps that root whoever steps on them | A grinning forest girl throwing traps, brambles snapping up from the ground |
 
 ## Special units (LOCKED with the user's "do the rest", 2026-12-14; lower priority for art)
@@ -186,7 +186,7 @@ Najmi in practice: threads, links and copies change the fight without looking li
 | Unit | What it is | Look |
 |---|---|---|
 | Phaisa Queen | The void's own beast, mother of the monsters (not a ruler: Nihila is) | Huge (2 slots), insect-like void creature, acid dripping, a crown of horns |
-| Vyolith | The Queen's spawn; charges like a battering ram | A heavy horned void creature built for charging |
+| Vyolith | Alien void matriarch (user 2026-12-14; was "the Queen's spawn"); charges like a battering ram | Horned void woman, glowing purple eyes, ruffled two-piece top, bare tummy, long torn dark skirt, clawed hands (accepted splash) |
 | Skeleton | Grave's raised dead: bones of the old soldiers | Old war helmet and rusty weapon, Coregons ghost-green in the eyes |
 | Thrall | An enemy Lich raised for his side | The enemy's own model with a ghost-green tint, no art of its own |
 | Lost Soul | The Coregons dead who haunt the fight | Translucent ghost-teal figure |

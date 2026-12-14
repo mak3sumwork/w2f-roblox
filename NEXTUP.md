@@ -1,8 +1,28 @@
 # NEXTUP — read this first, then continue
 
-Rewritten at the end of every session. Last updated: **R6 HUD + the user's arena (2026-12-13, pushed)**.
+Rewritten at the end of every session. Last updated: **the user's art in the repo + Pyra -> Syra (2026-12-14, pushed)**.
 Order (user, 2026-12-12): R4 board & replay -> R5 abilities -> **R6 HUD** -> R7 full W2F (done) -> R6.5 art / sounds -> R8 work mechanics (contracts + hiring) -> R9 mobile + faster
 (6 players) -> R10 multiplayer -> R11 story -> R12 launch (phase table: top of `docs/ROADMAP.md`).
+
+## HUD ART IS IN THE REPO (user, 2026-12-14) — not used by the game yet
+* Source files only (PNG, not uploaded to Roblox). The game still draws initials on the cost / trait colour.
+* `assets/units/<unit>/splash.png` (1456 x 816) for 36 units; extra versions: `alesk/splash_2.png` + `splash_cast.png`,
+  `nihila/splash_2.png`, `vyolith/splash_2.png`. `protector/` = the user's "defender".
+* Les / Lum: the user said "divide the duo by 2": `les/` = LEFT half, `lum/` = RIGHT half of each duo image (728 x 816, `splash` +
+  `splash_2`). The uncut duo is kept in `les_lum_duo/`. Claude guessed left = Les (file order "les lum", stone giant = wall): CONFIRM with the user.
+* `assets/items/<item>.png` (1024 x 1024), 52 icons, named after the item in snake_case. One icon per prototype FAMILY (`cosmic_loom.png`
+  serves Cosmic Loom I-IV). `emblem_base.png` = a blank gold disc, probably the shared emblem background. Guesses to CONFIRM: `lums_glove.png`
+  -> `selinis_gloves.png`, `omnilium's heart.png` (book + tree) -> `omniliums_book.png`.
+* `assets/misc/`: `hexagon_invention.png` (guess: the Hexagon Invention machine), `iconskeleton.png` (ASK: what is it for? the Skeleton unit?).
+* MISSING art: splashes for Phaisa Queen, Thorn, Vega (+ special units except Protector); icons for Phaisa's Magic, Twin Snipers,
+  Crown of the Seed, Orb of Echoes, the 16 emblems (unless they all use `emblem_base` + a trait icon), trait icons.
+* ~120 MB of PNGs in a PUBLIC repo (user OK'd committing them). Roblox caps images at 1024 px: splashes must be scaled down before upload.
+* **To wire it (R6.5, ASK before uploading):** upload under the user's personal account (DECISIONS) -> ids into a table in `Client/Look.luau`
+  (`UNITS.<Name>.splash`, an `ITEMS` table) -> shop cards, tooltips, item slots use the image, initials stay the fallback.
+
+## Pyra is now SYRA (user, 2026-12-14)
+Same id 105, same kit. Data, tools, tests, ROSTER_V2 renamed; DECISIONS logged. Two golden checksums moved only because unit names are hashed
+(winner / end tick / event count unchanged).
 
 ## How the user works (read this)
 * Blunt feedback; they want exactly what they show. For the HUD they gave a reference screenshot of TFT mobile and said: "exact same, only colours

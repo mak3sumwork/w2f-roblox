@@ -124,7 +124,7 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * Animations (idle / walk / attack / cast, cast moment), uploaded under the user's PERSONAL account (DECISIONS).
 * VFX per ability (the shared set in `Client/Combat/Vfx` exists; per-champion effects where the shared one can't sell the spell).
 * Sounds: Audio API (AudioPlayer / AudioEmitter), CC0 set in `../w2f/server/docs/sfx/`, ElevenLabs for spells; uploads only after the user says yes.
-* Art for the HUD: champion portraits for shop cards and tooltips, trait icons, item icons, splash art (R6 uses placeholders for these).
+* Art for the HUD: champion portraits for shop cards and tooltips, trait icons, item icons, splash art (R6 uses placeholders for these). The user's splashes + item icons are in `assets/units/*/` and `assets/items/` since 2026-12-14 (NEXTUP), not wired yet.
 * **Exit:** every unit has its model + animations + sounds; every ability reads on screen; the user signs off on the look.
 
 ## R7 — All champions, abilities and items (the full W2F game) — DONE 2026-12-13

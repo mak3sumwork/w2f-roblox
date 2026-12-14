@@ -122,7 +122,7 @@ an unusual playful camera, an original (not pretty-AI) face, a short prompt with
 | Vyolith | IN PROGRESS | Alien void matriarch (user): extreme low angle, cute stylish two-piece dress, bare tummy, slits, dominant smirk |
 | Phaisa Queen | MISSING (user, 2026-12-14) | Void beast mother; prompt in "Prompts left" |
 | Les + Lum duo | DONE | Composition like the user's reference (rivals on opposite sides, light vs dark), described in words only. Les male stone giant (cold teal), Lum woman warrior (warm gold) |
-| Thorn | MISSING (user, 2026-12-14) | Was generated (best yet, #1) but the image is not saved: download it from the Midjourney archive first; re-run only if it is gone |
+| Thorn | DONE (best yet) | #1 (user confirmed 2026-12-14) |
 | Moss | DONE |
 | Fern | DONE |
 | Gorse | DONE |
@@ -151,14 +151,11 @@ an unusual playful camera, an original (not pretty-AI) face, a short prompt with
 | Alesk | DONE | Image #2 + edit "less orange fire..." (sun emblem version). #1 and #3 kept; #3 = style reference |
 
 ## Prompts left (saved 2026-12-14, Midjourney usage nearly used up)
-Priority (user, 2026-12-14): Phaisa Queen, Thorn, Vega first. Then Orion -> Mira (shop units), then the summon icons (optional). Thrall needs no art (the dead enemy's model with a ghost tint).
+Priority (user, 2026-12-14): Phaisa Queen, Vega first. Then Orion -> Mira (shop units), then the summon icons (optional). Thrall needs no art (the dead enemy's model with a ghost tint).
 Najmi rule: grounded quiet night scenes, a few stars, `--no nebula, galaxy, sparkles, glitter, swirling cosmic effects, space`.
 
 **Phaisa Queen** (Phaisa template: short prompt, own camera, ruined place, no gold; she takes 2 slots, so make her HUGE)
 `Extreme low angle looking up, a colossal insect-like void beast mother rising over a floating ruined fortress, a crown of jagged horns, dark violet acid dripping from her open jaws, long dark chitin legs, pitch dark purple void, faint purple mist, floating broken stone fragments, cold purple rim light, painterly brushwork, simplified details, matte texture, big simple shapes, splash art --ar 16:9 --chaos 10 --no gold, yellow, warm light, sun, tree, neon, pink, glowing veins, lightning, glowing outlines, grey, silver, second person, glossy, shiny, 3d render, cgi, text, watermark, logo, signature, card frame`
-
-**Thorn** (only if the old one is lost; same idea as the best one)
-`Warm sunlit forest canopy, a playful forest trickster girl hanging upside down from a branch by her knees, throwing a bramble trap down, cheeky grin, chipped tooth, freckles, brambles snapping up from the ground below, painterly brushwork, simplified details, matte texture, big simple shapes, splash art --ar 16:9 --no second person, pretty, flawless skin, anime, neon, glowing veins, glossy, shiny, 3d render, cgi, text, watermark, logo, signature, card frame`
 
 **Vega**
 `Medium-wide side view, an ancient colossal star dragon resting coiled on a quiet rocky mountain peak at night, calm and still, watching the sleeping world far below, one small bright star slowly forming between her open jaws, deep indigo and night blue scales with small touches of pale pink-gold starlight along their edges, long elegant horns, calm ancient eyes, folded wings, a deep indigo night sky with only a few quiet stars, thin clouds around the peak, cold moonlit mountain rocks, painterly brushwork, simplified details, matte texture, big simple shapes, splash art --ar 16:9 --chaos 10 --no second person, nebula, galaxy, sparkles, glitter, swirling cosmic effects, space, neon, purple void, gold armor, glowing veins, lightning, glossy, shiny, 3d render, cgi, text, watermark, logo, signature, card frame`

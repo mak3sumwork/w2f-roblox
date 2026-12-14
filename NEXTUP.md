@@ -46,6 +46,8 @@ Then mark R6 DONE in ROADMAP + CLAUDE.md Status.
 * FIXED: dragging a unit lit every hex it passed (`Arena.Highlight` never un-lit the previous spot). Now only the spot under the unit is lit.
   The user has to check it by hand (MCP drags do not arrive as drags).
 
+**All work-mechanics ideas and decisions in one place: `docs/design/WORK_MECHANICS.md`.**
+
 ## WORKERS = our little legends (user, 2026-12-14: "note them, don't create anything now")
 * Name: **Workers** (the game is Work to Fight). Three to start. COSMETIC ONLY (chibi-style, like TFT's little legends): no stats,
   no gameplay effect. Each player has one on their island and moves it with the cursor (click / tap the ground -> it walks there). Emotes later.

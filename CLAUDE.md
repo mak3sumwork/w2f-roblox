@@ -14,7 +14,7 @@ Clone both repos side by side so you can read the original while working:
 The canonical design is still `../w2f/W2F_GameDesignDocument.md`. Where Roblox forces a change, write it down in `docs/DECISIONS.md` (one line per decision).
 
 **First read `NEXTUP.md`** (what to do this session; rewritten at the end of every R-session).
-Items live in `docs/design/ITEMS.md`, the roster in `docs/design/ROSTER_V2.md`.
+Items live in `docs/design/ITEMS.md`, the roster in `docs/design/ROSTER_V2.md`, work mechanics (Workers, contracts, hiring round) in `docs/design/WORK_MECHANICS.md`.
 Then read these before your first change: `docs/ARCHITECTURE.md`, `docs/PORTING.md`, `docs/ROADMAP.md` (what we are doing now).
 The plan: the full W2F game vs bots first, then PvP multiplayer, then a **story mode** last (`docs/design/STORY_MODE.md`). Story lore and missions come from the user — never invent them.
 

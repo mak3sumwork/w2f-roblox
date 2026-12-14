@@ -107,7 +107,8 @@
         "Bone",
         "Gorse",
         "Oakheart",
-        "Soul"
+        "Soul",
+        "Lum"
       ],
       "tiers": [
         {
@@ -619,22 +620,34 @@
       "kind": "Origin",
       "unique": true,
       "breakpoints": [
-        1
+        1,
+        2
       ],
       "members": [
-        "Les"
+        "Les",
+        "Lum"
       ],
       "tiers": [
         {
+          "members": {
+            "healthPercent": 15,
+            "damageAmp": 6
+          }
+        },
+        {
           "team": {
-            "damageAmp": 10,
-            "armorPercent": 10,
-            "magicResistPercent": 10
+            "damageAmp": 6,
+            "armorPercent": 8,
+            "magicResistPercent": 8
           },
           "members": {
-            "damageAmp": 10,
-            "armorPercent": 10,
-            "magicResistPercent": 10
+            "damageAmp": 6,
+            "armorPercent": 6,
+            "magicResistPercent": 6,
+            "allyCastFrom": 503,
+            "allyCastShieldPercent": 15,
+            "allyCastShieldSeconds": 4,
+            "allyCastMana": 30
           }
         }
       ]

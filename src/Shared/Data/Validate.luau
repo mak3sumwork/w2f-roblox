@@ -117,7 +117,7 @@ local ONLY_FOR: { [string]: { [string]: boolean } } = {
 	effects = { Delayed = true },
 	fallback = { Echo = true },
 	strength = { Echo = true },
-	range = { Echo = true },
+	range = { Echo = true, Knockback = true },
 	knockUp = { Status = true },
 	convertPercent = { DoT = true },
 	counts = { Summon = true },

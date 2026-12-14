@@ -32,7 +32,7 @@ Solo vs 7 bots is playable in Studio at every phase from R3 on. Publishing (e.g.
 > half-working port of 49. Content gets added back in R7 once the engine and the client are solid.
 
 ## MVP content (allow-list for `tools/convert_data`)
-The roster is **`docs/design/ROSTER_V2.md`** (35 champions, 8 origins + 3 unique traits, 7 classes, one stat formula). The old
+The roster is **`docs/design/ROSTER_V2.md`** (36 champions since Lum returned on 2026-12-14, 8 origins + 3 unique traits, 7 classes, one stat formula). The old
 `../w2f/server/data/champions.json` is NOT the roster any more: use it only for the data FORMAT and for abilities that were kept.
 * **First batch (R1–R3): 14 champions**, chosen by the user (2026-12-12): **Bit, Bone, Mira, Nyx, Pyra, Rot, Fern, Lunis, Baira, Cyla,
   Faire, Ravik, Soul, Alesk.** The allow-list for `tools/convert_data` is exactly this list. Their new primitives: Bone (self-revive),
@@ -144,7 +144,7 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * Emblems, Seed/Orb, Item Remover, trait system v2 extras one by one (each needs its primitive + tests).
 * Includes the other origins' match-level systems (ROSTER_V2 "Engine work" C) and the other 28 items.
 * **Exit per batch:** balance sim has no extreme outlier, every ability's text matches what it does.
-* **Exit:** all 35 champions with their abilities, every trait and item in; 200 bot matches clean; the game plays like W2F vs 7 bots.
+* **Exit:** all 35 (now 36 with Lum) champions with their abilities, every trait and item in; 200 bot matches clean; the game plays like W2F vs 7 bots.
 
 ## R8 — The new systems (user's redesign)
 * The user's **work mechanics**: contracts (instead of augments) and the hiring round (instead of a carousel); gods DELETED (user, 2026-12-14). Design doc first

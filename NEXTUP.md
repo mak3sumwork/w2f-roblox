@@ -40,6 +40,12 @@ Then mark R6 DONE in ROADMAP + CLAUDE.md Status.
    save the place, then extract: Lune `roblox.deserializePlace(...)` -> `Workspace.Arena` -> `roblox.serializeModel({ arena })` -> `src/Assets/Arena.rbxm`.
    Delete the Workspace copy afterwards (the client clones the asset).
 
+## Lum returned (user, 2026-12-14) — 100 bot matches, report only (build/balance_lum.txt)
+* 0 errors, 30.0 rounds a match, fights 26.2 s, 40.6% reach overtime, 1 hard-limit end.
+* Lum (4): 335 boards, 57.3% top 4, place 4.16 (middle of the 4-costs). Omnilium (2): 52 boards, 94.2% top 4, place 2.33
+  (needs Les, a 5-cost, so it is late-game boards: partly survivorship). Omnilium (1): 360 boards, 56.4% top 4.
+* NOT retuned: the user decides. Open: the shield duration of THE OATH (Claude used 4 s).
+
 ## Playtest findings (user, 2026-12-14)
 * FIXED: Hexagon module / Najmi prototype picks (and now contracts) changed the server but the client never got a new state
   (no match event fired). `Session.Handle` now resends the state after EVERY accepted command.

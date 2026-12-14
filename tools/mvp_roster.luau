@@ -41,6 +41,8 @@ return {
 		"Sylva",
 		"Aureon",
 		"Vega",
+		-- Returned 2026-12-14 (user)
+		"Lum",
 	},
 	traits = {
 		"Helios",

@@ -102,6 +102,9 @@ return {
 			ability = "Fires 12 shots over 1.5 s. Each shot picks the enemy with the lowest Health AT THAT MOMENT and deals 45/68/135 physical damage, ignoring 40% Armor.",
 			passive = "Every 3rd attack also hits the enemy nearest his target for 60% of his Attack Damage.",
 		},
+		[408] = {
+			ability = "Charges the enemy that has dealt the most damage this fight and punches it for 330/495/990 physical damage, knocking it back 2 hexes and stunning it for 1.5/1.75/2 s. Lum gains a 200/300/600 shield for 4 s.",
+		},
 		[501] = {
 			ability = "Raises a sun above the largest group of enemies; 1.5 s later it falls: 380/570/2280 magic damage to enemies within 2 hexes, a burn of 3% of their max Health per second for 5 s, and a 280/420/1680 shield for 4 s on every ally standing inside.",
 			passive = "Each Helios Rally gives Aureon 30 Mana.",
@@ -238,7 +241,9 @@ Overload: every enemy takes 8% of its max Health as true damage. Blast Shield: a
 (2) STONEBARK: a stump that taunts adjacent enemies; when it dies it stuns the 2 nearest enemies for 1.5 s.\
 (4) + BLOSSOM: never attacks; after 4 s, Nature allies gain 8% AD and AP, and 2% more every 4 s while it lives.\
 (6) + PROTECTOR: a plant that fights; when a Nature ally dies it heals and gains 80% Attack Speed for 3 s. All plants get +100% Health, and Nature allies heal 2% of their max Health per second.",
-		Omnilium = "First Matter (Les only). Your whole team gains 10% damage amplification and 10% Armor and Magic Resist. Les gains 10% more.",
+		Omnilium = "The Protectors of the Core. Omnilium is the Core of the universe; its power could corrupt either Protector, so Les and Lum guard the Core and guard against each other.\
+(1) TEMPTED: a lone Protector takes the Core's power for himself: +15% max Health and 6% damage amp for him only. No team bonus.\
+(2) THE OATH: Les + Lum keep each other in check and the power protects everyone: team 6% damage amp and 8% Armor and Magic Resist; Les and Lum 6% more. When Les enters Wall Mode, Lum gains a shield of 15% of his max Health for 4 s and 30 Mana.",
 		Phaisa = "The Void's Hunger. Phaisa units gain Attack Speed and a MUTATION by role: Tank: Chitinous Shell (+200 Health, +20 Armor & MR). Fighter: Voidborn Siphon (12% Omnivamp). Assassin: Hyper-Adrenal (+15% crit chance, 10% of damage dealt as true damage). Caster: Caustic Spores (+20 AP; spells shred 15% Magic Resist for 3 s).\
 (2) +10% Attack Speed, mutations.\
 (4) +20% Attack Speed, mutations x1.5. VYOLITH joins your bench after 2 player combats (special unit; stays while you hold Phaisa 4).\

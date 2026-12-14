@@ -163,6 +163,10 @@ Mods.KEYS = {
 	phaisaReward = "max", -- (match) 1: Vyolith joins after 2 player combats; 2: the Phaisa Queen is offered at level 9+
 	allyTakedownMana = "max", -- mana when an ally of champion allyTakedownFrom gets a takedown...
 	allyTakedownFrom = "max",
+	allyCastFrom = "max", -- an ally of this champion id casts: this unit gets...
+	allyCastShieldPercent = "max", -- ...a shield of this percent of its max Health...
+	allyCastShieldTicks = "max", -- ...for this long (written in seconds)...
+	allyCastMana = "max", -- ...and this much mana
 	pilotSeat = "any", -- its pilot seat works (champion `pilot`)
 
 	-- Special units.
@@ -312,6 +316,9 @@ function Mods.Validate(m: any, path: string, perStar: boolean?): { string }
 	pair("critMarkTicks", "critMarkAmp")
 	pair("spellMrShred", "spellMrShredTicks")
 	pair("allyTakedownMana", "allyTakedownFrom")
+	pair("allyCastFrom", "allyCastShieldPercent")
+	pair("allyCastFrom", "allyCastShieldTicks")
+	pair("allyCastFrom", "allyCastMana")
 	pair("deathStunCount", "deathStunTicks")
 	pair("bloomTicks", "bloomBase")
 	pair("bloomTicks", "bloomStep")

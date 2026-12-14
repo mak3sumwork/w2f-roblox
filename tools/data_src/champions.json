@@ -1885,6 +1885,91 @@
       "unsupported": []
     },
     {
+      "id": 408,
+      "name": "Lum",
+      "cost": 4,
+      "role": "Tank",
+      "traits": [
+        "Omnilium",
+        "Bruiser"
+      ],
+      "hp": [
+        980,
+        1760,
+        3180
+      ],
+      "ad": [
+        68,
+        102,
+        153
+      ],
+      "armor": 55,
+      "mr": 55,
+      "attackSpeed": 65,
+      "range": 1,
+      "mana": {
+        "start": 40,
+        "max": 100
+      },
+      "ability": {
+        "name": "Guardian's Punch",
+        "trigger": "Mana",
+        "cast": 0.5,
+        "effects": [
+          {
+            "type": "Blink",
+            "target": {
+              "kind": "TopDamageEnemy"
+            }
+          },
+          {
+            "type": "Damage",
+            "target": {
+              "kind": "Previous"
+            },
+            "damageType": "Physical",
+            "amount": [
+              330,
+              495,
+              990
+            ]
+          },
+          {
+            "type": "Knockback",
+            "target": {
+              "kind": "Previous"
+            },
+            "range": 2
+          },
+          {
+            "type": "Status",
+            "target": {
+              "kind": "Previous"
+            },
+            "status": "Stun",
+            "duration": [
+              1.5,
+              1.75,
+              2
+            ]
+          },
+          {
+            "type": "Shield",
+            "target": {
+              "kind": "Self"
+            },
+            "amount": [
+              200,
+              300,
+              600
+            ],
+            "duration": 4
+          }
+        ]
+      },
+      "unsupported": []
+    },
+    {
       "id": 501,
       "name": "Aureon",
       "cost": 5,

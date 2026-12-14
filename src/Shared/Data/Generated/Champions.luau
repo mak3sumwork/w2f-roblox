@@ -1874,6 +1874,90 @@ return {
 				"Marksman",
 			},
 		},
+		[408] = {
+			ability = {
+				castTicks = 15,
+				effects = {
+					{
+						target = {
+							kind = "TopDamageEnemy",
+						},
+						type = "Blink",
+					},
+					{
+						amount = {
+							330,
+							495,
+							990,
+						},
+						damageType = "Physical",
+						target = {
+							kind = "Previous",
+						},
+						type = "Damage",
+					},
+					{
+						range = 2,
+						target = {
+							kind = "Previous",
+						},
+						type = "Knockback",
+					},
+					{
+						duration = {
+							45,
+							53,
+							60,
+						},
+						status = "Stun",
+						target = {
+							kind = "Previous",
+						},
+						type = "Status",
+					},
+					{
+						amount = {
+							200,
+							300,
+							600,
+						},
+						duration = 120,
+						target = {
+							kind = "Self",
+						},
+						type = "Shield",
+					},
+				},
+				name = "Guardian's Punch",
+				trigger = "Mana",
+			},
+			ad = {
+				68,
+				102,
+				153,
+			},
+			armor = 55,
+			attackSpeed = 65,
+			cost = 4,
+			hp = {
+				980,
+				1760,
+				3180,
+			},
+			id = 408,
+			mana = {
+				max = 100,
+				start = 40,
+			},
+			mr = 55,
+			name = "Lum",
+			range = 1,
+			role = "Tank",
+			traits = {
+				"Omnilium",
+				"Bruiser",
+			},
+		},
 		[501] = {
 			ability = {
 				castTicks = 15,
@@ -2389,6 +2473,7 @@ return {
 		405,
 		406,
 		407,
+		408,
 		501,
 		502,
 		503,

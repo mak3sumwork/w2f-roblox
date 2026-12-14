@@ -2,6 +2,7 @@
 -- R7 origins and special units in fights, with the production champions, specials and traits.
 local Check = require("./check")
 local CombatLog = require("../src/Shared/Engine/CombatLog")
+local Ability = require("../src/Shared/Engine/Ability")
 local CombatSimulator = require("../src/Shared/Engine/CombatSimulator")
 local Control = require("../src/Shared/Engine/Control")
 local Damage = require("../src/Shared/Engine/Damage")
@@ -66,12 +67,61 @@ local function unitNamed(sim: Types.Sim, name: string, side: Types.Side?): Types
 end
 
 return function()
-	-- Omnilium: the whole team +10% damage and resists; Les +10% more.
+	-- Omnilium (1) TEMPTED: a lone Protector takes the power: +15% max Health, 6% damage amp; no team bonus.
 	local sim = prepare({ at("Les", 3, 3), at("Pyra", 3, 0) }, { at("Bit", 3, 7) })
 	local les, pyra = unitNamed(sim, "Les"), unitNamed(sim, "Pyra")
-	Check.equal(Mods.Get(pyra.mods, "damageAmp"), 10, "Omnilium: the team deals 10% more")
-	Check.equal(Mods.Get(les.mods, "damageAmp"), 20, "...Les 20%")
-	Check.equal(pyra.armor, library[ID.Pyra].armor * 110 // 100, "...and has 10% more Armor")
+	Check.equal(les.maxHp, library[ID.Les].hp[1] * 115 // 100, "Omnilium (1): Les +15% max Health")
+	Check.equal(Mods.Get(les.mods, "damageAmp"), 6, "...and 6% damage amp")
+	Check.equal(Mods.Get(pyra.mods, "damageAmp"), 0, "...the team gets nothing")
+	Check.equal(pyra.armor, library[ID.Pyra].armor, "...no team Armor")
+
+	-- Omnilium (2) THE OATH: team 6% amp and 8% Armor & MR; Les and Lum 6% more; no TEMPTED Health.
+	sim = prepare({ at("Les", 3, 3), at("Lum", 2, 3), at("Pyra", 3, 0) }, { at("Bit", 3, 7) })
+	les, pyra = unitNamed(sim, "Les"), unitNamed(sim, "Pyra")
+	local lum = unitNamed(sim, "Lum")
+	Check.equal(Mods.Get(pyra.mods, "damageAmp"), 6, "Omnilium (2): team 6% damage amp")
+	Check.equal(pyra.armor, library[ID.Pyra].armor * 108 // 100, "...team +8% Armor")
+	Check.equal(Mods.Get(lum.mods, "damageAmp"), 12, "...Lum 6% more")
+	Check.equal(Mods.Get(les.mods, "armorPercent"), 14, "...Les 14% Armor")
+	Check.equal(les.maxHp, library[ID.Les].hp[1], "...and no TEMPTED Health at (2)")
+	Check.equal(Mods.Get(lum.mods, "allyCastFrom"), ID.Les, "Lum answers Les's casts")
+
+	-- Lum's Guardian's Punch: next to the enemy that dealt the most damage this fight, a physical punch, knocked 2 hexes
+	-- straight back, stunned; Lum shields himself.
+	sim = prepare({ at("Lum", 3, 2) }, { at("Bit", 1, 5), at("Pyra", 3, 4), at("Rot", 5, 6) })
+	lum = unitNamed(sim, "Lum")
+	local hitter, idle = unitNamed(sim, "Pyra", "B"), unitNamed(sim, "Bit", "B")
+	hitter.totalDealt, idle.totalDealt = 300, 100
+	local hitterHp, fromY = hitter.hp, hitter.y
+	Ability.Cast(sim, lum, lum.ability :: Types.Ability, 0)
+	Check.equal(lum.target, hitter.id, "Lum went for the top damage dealer")
+	Check.truthy(hitter.hp < hitterHp, "...punched it")
+	Check.equal(math.abs(hitter.y - fromY) >= 2 or hitter.y == 7, true, "...knocked it back 2 hexes (or to the edge)")
+	Check.truthy(Statuses.Has(hitter, "Stun"), "...stunned it")
+	Check.equal(lum.shields[#lum.shields].amount, 200, "Lum: a 200 shield at 1 star")
+	Check.equal(idle.hp, idle.maxHp, "the other enemy is untouched")
+
+	-- Knockback stops at a taken hex: an enemy right behind the target keeps it at 1 hex (or 0).
+	sim = prepare({ at("Lum", 3, 2) }, { at("Pyra", 3, 3), at("Rot", 3, 5) })
+	lum = unitNamed(sim, "Lum")
+	local front = unitNamed(sim, "Pyra", "B")
+	front.totalDealt = 50
+	Ability.Cast(sim, lum, lum.ability :: Types.Ability, 0)
+	Check.truthy(sim.grid[front.y * 7 + front.x] == front.id, "the grid follows the pushed unit")
+	Check.truthy(not (front.x == 3 and front.y == 5), "never pushed onto a taken hex")
+
+	-- Omnilium (2): Les casts (Wall Mode) -> Lum gets a 15% max Health shield and 30 mana; Les gets nothing from it.
+	sim = prepare({ at("Les", 3, 2), at("Lum", 4, 2) }, { at("Bit", 3, 6) })
+	les, lum = unitNamed(sim, "Les"), unitNamed(sim, "Lum")
+	lum.mana = 0
+	local lesShields = #les.shields
+	Ability.Cast(sim, les, les.ability :: Types.Ability, 0)
+	Check.equal(lum.mana, 30, "Lum gains 30 mana when Les casts")
+	Check.equal(lum.shields[#lum.shields].amount, lum.maxHp * 15 // 100, "...and a 15% max Health shield")
+	Check.equal(#les.shields, lesShields, "Les does not shield himself through the link")
+	lum.mana = 0
+	Ability.Cast(sim, lum, lum.ability :: Types.Ability, 0)
+	Check.equal(les.mana >= 0 and #les.shields == lesShields, true, "Lum's cast gives Les nothing")
 
 	-- Phaisa: attack speed and a mutation by role.
 	sim = prepare({ at("Null", 3, 3), at("Xul", 3, 0) }, { at("Bit", 3, 7) })

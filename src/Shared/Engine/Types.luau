@@ -26,6 +26,7 @@ export type TargetKind =
 	| "PierceLine" -- the current target, then every enemy on the straight line behind it (nearest first)
 	| "Cone" -- every enemy in a cone `radius` hexes long toward the current target
 	| "TopDamageAlly" -- the ally (not the caster) that dealt the most damage in the last RECENT_TICKS (ties: lowest id)
+	| "TopDamageEnemy" -- the targetable enemy that dealt the most damage this fight (ties: lowest id)
 	| "FarthestEnemy" -- the targetable enemy farthest from the caster (ties: lowest id)
 	| "TargetAndNearest" -- the current target, then the `count` - 1 enemies nearest to IT (ties: lowest id)
 	| "RandomEnemy" -- one targetable enemy picked from the fight's random stream
@@ -58,6 +59,7 @@ export type EffectType =
 	| "Throw"
 	| "Echo"
 	| "Delayed"
+	| "Knockback"
 
 export type StatusKind =
 	"Stun"
@@ -132,6 +134,8 @@ export type StatusKind =
 --   Throw: the nearest ally with one of `traits` (else the caster) is hurled onto the target area's centre (landing on
 --         the free hex nearest it); enemies within the radius of the centre take `amount` damageType damage and are
 --         knocked up (stunned) for `duration`
+--   Knockback: each target is pushed `range` hexes straight away from the caster (stops at the edge or a taken hex);
+--         a displacement (Control: immune / unmovable targets stay)
 export type Effect = {
 	type: EffectType,
 	target: TargetSpec,
@@ -177,7 +181,7 @@ export type Effect = {
 	effects: { Effect }?,
 	fallback: { Effect }?,
 	strength: number?,
-	range: number?,
+	range: number?, -- Echo: listening range; Knockback: hexes pushed
 	knockUp: boolean?, -- Status Stun: a knock-up (also a displacement: blocked by Mods unmovable)
 }
 

@@ -135,7 +135,8 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force the whole time.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).
-* `lune run tools/convert_data` lists anything "not built yet" (nothing: all 35 champions are built; only origin traits are dropped, with a warning).
+* **Lum returned (user, 2026-12-14):** 4-cost Omnilium / Bruiser (36 champions, 8 four-costs). Omnilium is now (1 / 2): TEMPTED / THE OATH.
+* `lune run tools/convert_data` lists anything "not built yet" (nothing: all 36 champions are built; only origin traits are dropped, with a warning).
 
 ## Locked Mechanics (living memory)
 * Board 7 columns x 4 rows per player (arena 7 x 8, "odd-r" hex offset coords, same as C++ `Hex.h`), bench 9, max 3 items per unit,
@@ -251,6 +252,8 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   Selini path + gold, Hexagon modules). Match keys (seliniXp, starDustPercent, moduleSlots, plantKinds, phaisaReward...) are read by
   `Match/Origins` through `Traits.TierMods`. `Match/Origins.Upkeep` runs at Planning start and after every successful action (plants,
   board slots incl. Crown, Vyolith's stay, offers); `AfterFight` after player combats (Selini XP / gold, Najmi dust, Phaisa count).
+  Lum (2026-12-14): target TopDamageEnemy (most damage dealt this fight), effect Knockback (`range` hexes straight away, stops at a
+  taken hex / the edge, Control.Displace), Mods allyCastFrom + allyCastShieldPercent / Ticks / Mana (an ally of that champion casts).
   Specials (`Data.specials`, ids 900+): never in the pool, sell for 0; plants take no slot, move like units (bench too), are never sold;
   the Queen takes 2 slots.
 * **Item drops (user, 2026-12-13):** every player gets the same number of items each creep round: items only from guaranteedDrops (random

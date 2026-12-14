@@ -115,6 +115,7 @@ return {
 				"Gorse",
 				"Oakheart",
 				"Soul",
+				"Lum",
 			},
 			name = "Bruiser",
 			tiers = {
@@ -480,23 +481,35 @@ return {
 		Omnilium = {
 			breakpoints = {
 				1,
+				2,
 			},
 			kind = "Origin",
 			members = {
 				"Les",
+				"Lum",
 			},
 			name = "Omnilium",
 			tiers = {
 				{
 					members = {
-						armorPercent = 10,
-						damageAmp = 10,
-						magicResistPercent = 10,
+						damageAmp = 6,
+						healthPercent = 15,
+					},
+				},
+				{
+					members = {
+						allyCastFrom = 503,
+						allyCastMana = 30,
+						allyCastShieldPercent = 15,
+						allyCastShieldTicks = 120,
+						armorPercent = 6,
+						damageAmp = 6,
+						magicResistPercent = 6,
 					},
 					team = {
-						armorPercent = 10,
-						damageAmp = 10,
-						magicResistPercent = 10,
+						armorPercent = 8,
+						damageAmp = 6,
+						magicResistPercent = 8,
 					},
 				},
 			},

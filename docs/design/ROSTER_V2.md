@@ -33,7 +33,7 @@ Every champion's stats = role base × cost multiplier × star multiplier. Nothin
 * Magic ability damage scales with AP (everyone starts at 100). Physical ability damage scales with bonus AD.
 * Mana: +10 per attack, +1 per 10 pre-mitigation damage taken. Overrides: Null max 120 (strong CC), Cyla has no mana. Range overrides: Faire 2, Hexa 2, Myna 4, Nihila 3.
 
-## Champions (35: 8 / 8 / 7 / 7 / 5)
+## Champions (36: 8 / 8 / 7 / 8 / 5)
 
 ### 1-cost
 
@@ -249,6 +249,13 @@ HP 750/1350/2430 · AD 74/111/167 · Armor/MR 35 · AS 0.80 · Range 4 · Mana 0
 Why unique: A finisher that spreads kills: every shot re-aims at whoever is weakest.  
 Was: Vector (5-cost)  
 
+**Lum** — Omnilium / Bruiser — Tank — _Returned (4-cost, Les's duo partner; user 2026-12-14)_  
+HP 980/1760/3180 · AD 68/102/153 · Armor/MR 55 · AS 0.65 · Range 1 · Mana 40/100  
+**Guardian's Punch:** Charges the enemy that has dealt the most damage this fight and punches it for 330/495/990 physical damage, knocking it back 2 hexes and stunning it for 1.5/1.75/2 s. Lum gains a 200/300/600 shield for 4 s.  
+Why unique: The bodyguard who hunts whoever hurts his team. Half of the Omnilium duo.  
+Was: Lum (cut in roster v2, returned)  
+Engine: new target TopDamageEnemy (most damage dealt this fight) + new effect Knockback (n hexes straight away); stun, shield.  
+
 ### 5-cost
 
 **Aureon** — Helios / Sorcerer — Caster — _Kept_  
@@ -334,9 +341,11 @@ The Living Forest. PLANTS grow on free hexes of your board: they take no board s
 (4) + BLOSSOM: never attacks; after 4 s, Nature allies gain 8% AD and AP, and 2% more every 4 s while it lives.  
 (6) + PROTECTOR: a plant that fights; when a Nature ally dies it heals and gains 80% Attack Speed for 3 s. All plants get +100% Health, and Nature allies heal 2% of their max Health per second.  
 
-### Omnilium — Unique origin — (1) — 1 members
-Members: Les (5)  
-First Matter (Les only). Your whole team gains 10% damage amplification and 10% Armor and Magic Resist. Les gains 10% more.  
+### Omnilium — Unique origin — (1 / 2) — 2 members
+Members: Lum (4), Les (5)  
+The Protectors of the Core. Omnilium is the Core of the universe; its power could corrupt either Protector, so Les and Lum guard the Core and guard against each other.  
+(1) TEMPTED: a lone Protector takes the Core's power for himself: +15% max Health and 6% damage amp for him only. No team bonus.  
+(2) THE OATH: Les + Lum keep each other in check and the power protects everyone: team 6% damage amp and 8% Armor and Magic Resist; Les and Lum 6% more. When Les enters Wall Mode, Lum gains a shield of 15% of his max Health for 4 s and 30 Mana.  
 
 ### Blade Brothers — Unique pair — (2) — 2 members
 Members: Lunis (2), Sola (4)  
@@ -351,8 +360,8 @@ Members: Moss (1), Nyx (1), Null (2), Alesk (4), Hexa (5), Les (5)
 Bastions gain Armor and Magic Resist, doubled for the first 10 s of combat.  
 (2) +20. (4) +45. (6) +80, and every other ally gains +25.  
 
-### Bruiser — Class — (2 / 4) — 4 members
-Members: Bone (1), Gorse (2), Oakheart (3), Soul (3)  
+### Bruiser — Class — (2 / 4) — 5 members
+Members: Bone (1), Gorse (2), Oakheart (3), Soul (3), Lum (4)  
 Your team gains max Health, Bruisers gain more.  
 (2) team +100, Bruisers +20% max Health. (4) team +200, Bruisers +40% max Health.  
 
@@ -413,7 +422,7 @@ Your team gains Magic Resist.
 | Skarn | Cut | Plain line damage (Pyra's growing pierce replaces it). |
 | Aphel | Cut | Plain line damage. |
 | Maren | Cut | Generic cone stun. |
-| Lum | Cut | Generic line knock-up. |
+| Lum | Returned 2026-12-14 as a 4-cost (Omnilium / Bruiser, Guardian's Punch) | Was a generic line knock-up; now Les's duo partner. |
 | Yggra | Cut | Generic big root + heal. |
 | Umbra | Blind moved to the new 1-cost Nyx | A 5-cost with a 1-cost idea; Blind is better as a cheap answer. |
 | Nyx (old Phaisa cleave) | Name reused for the new Selini Nyx | Plain cleave. |

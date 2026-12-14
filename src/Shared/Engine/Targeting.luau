@@ -25,6 +25,7 @@ Targeting.KINDS = {
 	PierceLine = false,
 	Cone = false,
 	TopDamageAlly = false,
+	TopDamageEnemy = false,
 	FarthestEnemy = false,
 	TargetAndNearest = true,
 	RandomEnemy = false,
@@ -284,6 +285,14 @@ function Targeting.Select(sim: Types.Sim, caster: Types.Unit, spec: Types.Target
 					best = u
 					bestDamage = dealt
 				end
+			end
+		end
+		return if best then { best } else {}
+	elseif kind == "TopDamageEnemy" then
+		local best: Types.Unit? = nil
+		for _, u in living(sim, caster.side, false) do
+			if best == nil or u.totalDealt > best.totalDealt then
+				best = u
 			end
 		end
 		return if best then { best } else {}

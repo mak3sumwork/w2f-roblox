@@ -444,6 +444,33 @@ handlers.Steal = function(sim, caster, _ability, effect, targets, cast)
 	end
 end
 
+-- Each target slides `range` hexes straight away from the caster, as far as the arena and free hexes allow.
+handlers.Knockback = function(sim, caster, _ability, effect, targets, _cast)
+	local push = effect.range or 1
+	for _, t in targets do
+		if t.hp > 0 and Unit.InFight(t) then
+			local d = Hex.Distance(caster.x, caster.y, t.x, t.y)
+			local to: Hex.Pos? = nil
+			for _, p in Hex.Ray(caster.x, caster.y, t.x, t.y, d + push) do
+				local step = Hex.Distance(caster.x, caster.y, p.x, p.y)
+				if step > d then
+					if not Hex.InBounds(p.x, p.y) or sim.grid[key(p.x, p.y)] ~= nil then
+						break
+					end
+					to = p
+				end
+			end
+			if to and Control.Displace(sim, caster, t) then
+				local dest = to :: Hex.Pos
+				sim.grid[key(t.x, t.y)] = nil
+				table.insert(sim.events, CombatLog.Dash(sim.tick, t.id, t.x, t.y, dest.x, dest.y, Config.DASH_TICKS))
+				t.x, t.y = dest.x, dest.y
+				sim.grid[key(t.x, t.y)] = t.id
+			end
+		end
+	end
+end
+
 -- The caster and its (first) target trade hexes.
 handlers.Swap = function(sim, caster, _ability, _effect, targets, _cast)
 	local t = targets[1]
@@ -744,6 +771,7 @@ Ability.EFFECT_TYPES = {
 	Throw = true,
 	Echo = true,
 	Delayed = true,
+	Knockback = true,
 }
 
 Ability.STEAL_STATS = STEAL_FIELDS
@@ -879,6 +907,25 @@ local function echo(sim: Types.Sim, caster: Types.Unit, ability: Types.Ability, 
 	end
 end
 
+-- Partners that answer this champion's casts (Mods allyCastFrom, Omnilium (2): Les's Wall Mode shields Lum).
+local function partnerCast(sim: Types.Sim, caster: Types.Unit)
+	for _, a in ipairs(sim.units) do
+		if
+			a ~= caster
+			and a.side == caster.side
+			and Unit.InFight(a)
+			and Mods.Get(a.mods, "allyCastFrom") == caster.champion
+		then
+			local percent = Mods.Get(a.mods, "allyCastShieldPercent")
+			if percent > 0 then
+				local expires = sim.tick + Mods.Get(a.mods, "allyCastShieldTicks")
+				Damage.GrantShield(sim, a, a, Fixed.PercentOf(a.maxHp, percent), expires)
+			end
+			Damage.GainMana(sim, a, Mods.Get(a.mods, "allyCastMana"))
+		end
+	end
+end
+
 -- Runs the ability: logs a SpellCast, then every effect of this cast's phase in order. With recastOnKill a cast that
 -- kills casts again at once (windup 0), up to that many times. `windup` is presentation only: the ticks of wind-up a
 -- viewer animates before the spell lands. `copy` (an Echo) casts those effects instead and is never heard again.
@@ -905,6 +952,7 @@ function Ability.Cast(
 		end
 		table.insert(sim.events, CombatLog.SpellCast(sim.tick, caster.id, name, ids, ability.castTicks, thisWindup))
 		local cast: Cast = { strength = strength or 100, killed = false, previous = {}, copy = copy ~= nil }
+		partnerCast(sim, caster)
 		local killed = runEffects(sim, caster, ability, effects, cast)
 		if copy == nil then
 			echo(sim, caster, ability, { name = name, effects = effects })

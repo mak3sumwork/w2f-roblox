@@ -45,12 +45,19 @@ Then mark R6 DONE in ROADMAP + CLAUDE.md Status.
   The user has to check it by hand (MCP drags do not arrive as drags).
 
 ## WORKERS = our little legends (user, 2026-12-14: "note them, don't create anything now")
-* Name: **Workers** (the game is Work to Fight). Three to start. Each player has one on their island and moves it with the cursor (click / tap
-  the ground -> it walks there), like TFT's little legend. Emotes later.
+* Name: **Workers** (the game is Work to Fight). Three to start. COSMETIC ONLY (chibi-style, like TFT's little legends): no stats,
+  no gameplay effect. Each player has one on their island and moves it with the cursor (click / tap the ground -> it walks there). Emotes later.
 * Must be unique, our own design (no TFT / Riot look). The user picks the three concepts; ASK before modelling anything.
 * Multiplayer rule still applies: the server owns the worker's position (the client sends "move to"), everyone sees everyone's.
 * Pipeline when we build them: same as the units (docs/ART_PIPELINE.md, Blender headless -> glb -> user import -> .rbxm).
-* Open idea (user): game mechanics about WORKING. Claude's opinion is in the chat of 2026-12-14; nothing decided. ASK before building any.
+
+## WORK MECHANICS = our replacement for TFT's carousel AND augments (user, 2026-12-14)
+* We have neither a carousel nor augments. "Working" mechanics are the extra layer that fills those two slots. Belongs to R8
+  (ROADMAP: "gods, augments: the user's redesign"). Nothing decided, nothing built; the user designs it, Claude only proposes. ASK.
+* Claude's proposals (2026-12-14): carousel slot -> a shared "hiring" round (units with an item each on a moving line, lowest HP
+  picks first, your Worker walks over to grab one; a fair source for Seed / Orb). Augment slot -> "contracts" offered at fixed rounds
+  (pick 1 of 3: a goal + payout, or a standing perk), the same three for everyone if the fairness rule must hold.
+  Open: do the gods from R8 still exist next to this, and do the origin offers overlap with contracts?
 
 ## AFTER THE PLAYTEST: creep (PvE) rounds just like TFT (user, 2026-12-13: "write it down, don't do it now")
 The user asked for TFT's creep timing. Do these as numbered, committed steps after the usual start of session (below). Ask the user only

@@ -15,7 +15,7 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 | **R6** | **HUD / UI: every screen looks and acts like TFT (our own art and words, never copied)** | **NEXT** (user, 2026-12-13) |
 | R6.5 | Sounds, VFX, models, animations, art (icons, portraits, splash) | effects + rig path built in R6 part 1/2a |
 | R7 | **All champions, abilities and items: the full W2F game** | DONE 2026-12-13 |
-| R8 | The new systems (gods, augments: the user's redesign) | |
+| R8 | The new systems (gods, augments: the user's redesign; 2026-12-14: "work" mechanics replace TFT's carousel + augments, see NEXTUP) | |
 | R9 | **Mobile + faster game: 6 players, shorter rounds and fights, phone layout** | |
 | R10 | Multiplayer (several humans, reconnect, lobby + matchmaking) | |
 | R11 | Story mode (single player) | |

@@ -292,7 +292,7 @@ Game item icon, a legendary finished item, a six-sided die made of rainbow cryst
 Game item icon, a legendary finished item, a big living red heart wrapped in roots, a soft pulse ring around it, centered, one single object, ornate and intricate, a unique bold silhouette, one strong glowing accent, matte painterly texture, dramatic rim light, plain dark background, --ar 1:1 --no text, letters, numbers, watermark, logo, signature, frame, border, hands, person, sparkles, glossy, plastic, 3d render, neon
 ```
 
-## Najmi Prototypes (6; tier I-IV = frame colour in the HUD, not separate icons)
+## Najmi Prototypes (6; one version each)
 
 **Pulsar Core** (Najmi)
 ```

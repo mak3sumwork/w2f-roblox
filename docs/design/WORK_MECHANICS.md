@@ -1,13 +1,13 @@
 # Work mechanics — ideas and decisions (2026-12-14)
 
-W2F = **Work to Fight**. "Work" is the identity of the game: the extra layer that replaces TFT's carousel and augments.
+W2F = **Work to Fight**. "Work" is the identity of the game: the extra layer that replaces the usual carousel and augments.
 This file collects every idea so far. **DECIDED** = the user said so. **IDEA** = proposed, nothing decided: ASK the user before building.
 
 ## Decided (user)
 * **Gods are deleted.** R8 = work mechanics only.
 * **Origins stay** as they are. Origin offers (Hexagon modules, Najmi prototypes) are trait-only picks, separate from contracts.
-* **Workers** = our little legends. **Cosmetic only** (chibi style): no stats, no gameplay effect. Three to start, our own
-  unique designs (no TFT / Riot look). You move yours with the cursor (click / tap the ground, it walks there). Emotes later.
+* **Workers** = our avatars. **Cosmetic only** (chibi style): no stats, no gameplay effect. Three to start, our own
+  unique designs (no copied look). You move yours with the cursor (click / tap the ground, it walks there). Emotes later.
   The user picks the three concepts before anything is modelled. Server owns the position (multiplayer rule).
 * **Round structure** (not built yet; today's stages are 7 rounds of PvP):
   ```

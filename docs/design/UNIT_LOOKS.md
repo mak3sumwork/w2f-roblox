@@ -43,8 +43,7 @@ Unique traits: **Blade Brothers** (Lunis + Sola, `#C8D2F0`), **Hexa** (the mech,
 * **Style words (the same in every prompt), YOU:** _e.g. painterly digital fantasy illustration, vibrant saturated colours, dynamic action pose, dramatic rim lighting_
 * **Anchor splash (style reference for all others), YOU:** _not chosen yet (planned: Alesk)_
 * **Format:** wide 16:9 splash; the character must also read as a square crop (shop card / portrait). Full body, clear silhouette.
-* **Never in a prompt:** TFT, Teamfight Tactics, League of Legends, Riot, Valorant, Dota, or a real champion's name (e.g. Nami, Jinx, Garen).
-  Your old notes compare Baira's pose to Nami and Cyla's guns came from Jinx: describe the look instead.
+* **Never in a prompt:** another game's name or a real champion's name.
 * **What you said about splashes before (FEEDBACK V11):** drawn illustrations, not rendered 3D models.
 
 ## Champions (35 + Lum returning)
@@ -81,7 +80,7 @@ Order: cost, then the roster's order. Range 1 = melee, 2-4 = ranged (a ranged un
 * **Why unique:** A 1-cost bodyguard that finds your carry by itself.
 * **Lore, YOU:** _2-3 lines_
 * **Look, YOU:** _body, outfit, weapon, colours_
-* Old UE5 stand-in props (Claude's, not your design): (as Astra) halo + staff
+* Old UE5 stand-in props (Claude's, not your design): (as Mira) halo + staff
 * *Idea, splash moment:* a glowing star-thread from her to an ally she guards; shield shimmer around her
 * **Splash status:** not started
 
@@ -152,12 +151,12 @@ Order: cost, then the roster's order. Range 1 = melee, 2-4 = ranged (a ranged un
 
 ### Gorse (2-cost) | Nature / Bruiser | Tank, melee
 
-* **Title (old GDD):** The Thornblade (title of old Briar)
+* **Title (old GDD):** The Thornblade (title of old Gorse)
 * **Thornwhirl:** Spins, dealing 150/225/340 physical damage to adjacent enemies and making them bleed for 90/135/205 over 3 s. For 4 s after, he reflects 30/35/45% of the basic-attack damage he takes back to the attacker as magic damage.
 * **Why unique:** Reflect: the attack carry's nightmare. Only unit that punishes being hit.
 * **Lore, YOU:** _2-3 lines_
 * **Look, YOU:** _body, outfit, weapon, colours_
-* Old UE5 stand-in props (Claude's, not your design): (as Briar) sword + dagger + pauldron, red glow
+* Old UE5 stand-in props (Claude's, not your design): (as Gorse) sword + dagger + pauldron, red glow
 * *Idea, splash moment:* spinning in a whirl of thorns, blood-red sparks
 * **Splash status:** not started
 
@@ -278,7 +277,7 @@ Order: cost, then the roster's order. Range 1 = melee, 2-4 = ranged (a ranged un
 * **Cull:** Blinks next to the enemy with the lowest Health and strikes for 300/450/675 physical damage. If it kills, Ravik casts Cull again at once (up to 2 extra times per cast).
 * **Why unique:** Kill-chain resets: one cast can wipe a damaged backline.
 * **Lore, YOU:** _2-3 lines_
-* **Your old splash (look):** (your splash of old Vex) hooded shadow assassin; purple eyes; grey wraps, ragged cloth; two curved purple daggers with dark-energy swirls
+* **Your old splash (look):** (your splash of old Ravik) hooded shadow assassin; purple eyes; grey wraps, ragged cloth; two curved purple daggers with dark-energy swirls
 * *Idea, splash moment:* blinking from kill to kill, three afterimages on three victims
 * **Splash status:** not started
 
@@ -466,5 +465,5 @@ Order: cost, then the roster's order. Range 1 = melee, 2-4 = ranged (a ranged un
 
 * Alesk's old splash glows teal, but Helios is gold (`#FFBE3C`). Keep teal as his own accent, or go gold so he reads as Helios?
 * Rot's old splash is a treant (bark, moss): he is Coregons now, not Nature. Keep that look or make him undead?
-* Ravik's old splash is the old Vex. Keep the hooded void assassin look?
+* Ravik keeps its old splash? (hooded void assassin look)
 * Do the old titles stay, and who gets one (Bit, Bone, Mira, Nyx, Syra, Rot, Grave, Null, Orion, Solis, Xul, Ravik, Kryx, Lich, Vector have none)?

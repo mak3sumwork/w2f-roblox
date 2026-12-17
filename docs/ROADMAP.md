@@ -1,3 +1,5 @@
+> **⚠️ OLD (tagged 2026-12-17).** Roblox was stopped (account banned over splash art). This file is kept for history only and is NOT the current plan. Start at `~/W2F/START_HERE.md`.
+
 # W2F Roblox — Roadmap
 
 Each phase ends with an **exit check**. Each bullet is about one Claude Code session. Don't start a phase before the previous exit check passes.
@@ -12,7 +14,7 @@ Mark phases DONE here (with the date and what's still open) in the same change t
 | R3 | Server glue + 2D debug client: first playable in Studio | DONE 2026-12-12 |
 | **R4** | **Real board & replay (3D arena, camera, drag-and-drop, readable fights)** | **IN PROGRESS** (built 2026-12-13, user playtest open) |
 | R5 | Abilities for the first 14 champions | DONE 2026-12-13 |
-| **R6** | **HUD / UI: every screen looks and acts like TFT (our own art and words, never copied)** | **NEXT** (user, 2026-12-13) |
+| **R6** | **HUD / UI: every screen looks and acts great (our own art and words, never copied)** | **NEXT** (user, 2026-12-13) |
 | R6.5 | Sounds, VFX, models, animations, art (icons, portraits, splash) | effects + rig path built in R6 part 1/2a |
 | R7 | **All champions, abilities and items: the full W2F game** | DONE 2026-12-13 |
 | R8 | Work mechanics: contracts (replace augments) + the hiring round (replaces the carousel), on the user's round structure (NEXTUP). Gods deleted (user, 2026-12-14) | |
@@ -108,12 +110,12 @@ Trait / item readings to confirm with the user are in `docs/DECISIONS.md` (2026-
 * Each piece = a general primitive + tests (never `if champion == X`); data in `tools/data_src/champions.json`; update the goldens deliberately.
 * **Exit:** `convert_data` reports nothing "not built yet" for the 14; 200 bot matches clean; mean PvP fight 15-25 s; no champion above ~65% top 4.
 
-## R6 — HUD / UI like TFT (split 2026-12-13 by the user: effects, sounds and models moved to R6.5)
-* The user: "all ui good, beautiful, just like TFT: look like TFT, act like TFT, but don't copy it; all settings just like that". Same
-  layout logic, controls, hotkeys, tooltips and feedback as TFT; our own art, colours, fonts and words (no TFT art, icons or names).
+## R6 — HUD / UI (split 2026-12-13 by the user: effects, sounds and models moved to R6.5)
+* The user: "all ui good, beautiful, but don't copy it; all settings just like that". Same
+  layout logic, controls, hotkeys, tooltips and feedback as planned; our own art, colours, fonts and words (no copied art, icons or names).
 * **Don't touch the effects** (Client/Combat/Vfx, the replayer's VFX) in R6.
-* The full spec and the order of work are in NEXTUP.md "R6 — HUD like TFT".
-* **Exit:** the user plays a match and says the HUD feels like TFT; a stranger can learn to play from the screen alone in one match;
+* The full spec and the order of work are in NEXTUP.md "R6 — HUD".
+* **Exit:** the user plays a match and says the HUD feels right; a stranger can learn to play from the screen alone in one match;
   every action works with mouse, hotkeys and touch; nothing overlaps at phone size.
 * Done before the split (2026-12-13, kept): UI pass 1 (shop cards, trait rows, info panel with the docs' texts, item preview, coach,
   banners, end screen), origin offers panel, phone pass (MIN_TEXT, hold-to-read), plants excluded from the board count.

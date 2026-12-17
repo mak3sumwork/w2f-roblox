@@ -1,7 +1,7 @@
 # W2F Items v2
 
 Source of truth for items (designed 2026-12-12). The editable version is the Items tabs of the **W2F Roster v2** sheet; keep both in sync.
-Claude Code: treat this as the design. Don't invent items or effects; ask the user. Same naming rule as the roster: no names from League, TFT, Valorant, Dota 2 or other big games.
+Claude Code: treat this as the design. Don't invent items or effects; ask the user. Same naming rule as the roster: no names from other games.
 
 ## Rules
 
@@ -318,14 +318,15 @@ Removed: Gunslinger Emblem (Gunslinger is gone), Protector Emblem (Protector bec
 
 ## Najmi Prototypes (6)
 
-Offered by the Najmi trait at every 100 star dust: pick 1 of 3, or save to raise the next offer one tier (I = never saved, IV = saved 3 times). Not craftable; takes an item slot.
+Rewards of the Najmi cash-out loop (ROSTER_V2 "Najmi"; user 2026-12-17): Win side = Pulsar Core, Nebula Veil, Star Map; Lose side = Supernova Shard, Cosmic Loom, Gravity Lens.
+One version each (user 2026-12-18: Claude picked the numbers = the old tier III). Max 3 per game. Not craftable; takes an item slot. Item ids 102/106/110/114/118/122.
 
-* **Pulsar Core** (I/II/III/IV): +15/25/35/50% Attack Speed. Every 5th attack releases a pulse: 80/120/180/260 magic damage to enemies within 2 hexes.
-* **Nebula Veil** (I/II/III/IV): Starts combat untargetable for 2/3/4/5 s. Its first attack after that is a critical strike that deals +50/75/100/150% more damage.
-* **Gravity Lens** (I/II/III/IV): +10/20/30/40 Ability Power. The holder's abilities also pull every enemy within 1/1/2/2 hexes of the impact 1 hex toward it.
-* **Star Map** (I/II/III/IV): The holder and every ally in its COLUMN deal 8/12/16/22% more damage.
-* **Supernova Shard** (I/II/III/IV): +150/250/400/600 Health. When the holder dies it explodes: 20/30/40/60% of its max Health as magic damage to enemies within 2 hexes.
-* **Cosmic Loom** (I/II/III/IV): +2/3/4/5 Mana per second. The holder starts combat with 30/50/70/100% of its Mana.
+* **Pulsar Core**: +35% Attack Speed. Every 5th attack releases a pulse: 180 magic damage to enemies within 2 hexes.
+* **Nebula Veil**: Starts combat untargetable for 4 s. Its first attack after that is a critical strike that deals +100% more damage.
+* **Gravity Lens**: +30 Ability Power. The holder's abilities also pull every enemy within 2 hexes of the impact 1 hex toward it.
+* **Star Map**: The holder and every ally in its COLUMN deal 16% more damage.
+* **Supernova Shard**: +400 Health. When the holder dies it explodes: 40% of its max Health as magic damage to enemies within 2 hexes.
+* **Cosmic Loom**: +4 Mana per second. The holder starts combat with 70% of its Mana.
 
 ## Consumable
 

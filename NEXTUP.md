@@ -1,3 +1,5 @@
+> **⚠️ OLD (tagged 2026-12-17).** Roblox was stopped (account banned over splash art). This file is kept for history only and is NOT the current plan. Start at `~/W2F/START_HERE.md`.
+
 # NEXTUP — read this first, then continue
 
 Rewritten at the end of every session. Last updated: **the user's art in the repo + Pyra -> Syra (2026-12-14, pushed)**.
@@ -26,8 +28,8 @@ Same id 105, same kit. Data, tools, tests, ROSTER_V2 and the art guides (LORE, U
 (winner / end tick / event count unchanged).
 
 ## How the user works (read this)
-* Blunt feedback; they want exactly what they show. For the HUD they gave a reference screenshot of TFT mobile and said: "exact same, only colours
-  and trait icons change". We match layout, sizes and behaviour 1:1 and draw our OWN frames / icons / fonts (no TFT art: Riot owns it, a takedown risk).
+* Blunt feedback; they want exactly what they show. For the HUD they gave a reference screenshot and said: "exact same, only colours
+  and trait icons change". We match layout, sizes and behaviour 1:1 and draw our OWN frames / icons / fonts (no copied art).
   Do not invent panels, effects or themes they did not ask for (the dark "orrery" arena got a 1/10). Show screenshots after every step.
 * Cost colours (user): 1 `#948353`, 2 `#1e3d18`, 3 `#1d4d49`, 4 `#4a151e`, 5 `#35287a` (`Hud/Style.Cost`, `Style.CostLight` for frames / text).
 * Interest coins are public for everyone (user, 2026-12-13): `PlayerView.interest`.
@@ -76,17 +78,17 @@ Then mark R6 DONE in ROADMAP + CLAUDE.md Status.
 **All work-mechanics ideas and decisions in one place: `docs/design/WORK_MECHANICS.md`.**
 **Also decided 2026-12-14: launch with 6 players; the Train (units ride to the other island for away fights, simple, R6.5) — both in that file.**
 
-## WORKERS = our little legends (user, 2026-12-14: "note them, don't create anything now")
-* Name: **Workers** (the game is Work to Fight). Three to start. COSMETIC ONLY (chibi-style, like TFT's little legends): no stats,
+## WORKERS = our avatars (user, 2026-12-14: "note them, don't create anything now")
+* Name: **Workers** (the game is Work to Fight). Three to start. COSMETIC ONLY (chibi-style avatars): no stats,
   no gameplay effect. Each player has one on their island and moves it with the cursor (click / tap the ground -> it walks there). Emotes later.
-* Must be unique, our own design (no TFT / Riot look). The user picks the three concepts; ASK before modelling anything.
+* Must be unique, our own design (no copied look). The user picks the three concepts; ASK before modelling anything.
 * Multiplayer rule still applies: the server owns the worker's position (the client sends "move to"), everyone sees everyone's.
 * Pipeline when we build them: same as the units (docs/ART_PIPELINE.md, Blender headless -> glb -> user import -> .rbxm).
 
-## WORK MECHANICS = our replacement for TFT's carousel AND augments (user, 2026-12-14)
+## WORK MECHANICS = our replacement for the usual carousel AND augments (user, 2026-12-14)
 * We have neither a carousel nor augments. "Working" mechanics are the extra layer that fills those two slots. Belongs to R8
   (gods DELETED by the user, 2026-12-14). Nothing decided, nothing built; the user designs it, Claude only proposes. ASK.
-* **ROUND STRUCTURE (user, DECIDED 2026-12-14; replaces the TFT x-7 creep timing below):**
+* **ROUND STRUCTURE (user, DECIDED 2026-12-14; replaces the x-7 creep timing below):**
   ```
   Stage 1:   1-1 Creep   1-2 Creep   1-3 Creep                              (start of the game only)
   Stage 2:   2-1 PvP*    2-2 PvP     2-3 Hiring   2-4 PvP   2-5 PvP   2-6 Creep
@@ -113,14 +115,14 @@ Then mark R6 DONE in ROADMAP + CLAUDE.md Status.
 * Still to design with the user: what the hiring round offers (Claude's idea: units with an item each on a moving line,
   lowest HP picks first, your Worker walks over to grab one; a fair source for Seed / Orb).
 
-## AFTER THE PLAYTEST: creep (PvE) rounds just like TFT (user, 2026-12-13: "write it down, don't do it now")
-The user asked for TFT's creep timing. Do these as numbered, committed steps after the usual start of session (below). Ask the user only
+## AFTER THE PLAYTEST: creep (PvE) rounds (user, 2026-12-13: "write it down, don't do it now")
+The user asked for creep timing. Do these as numbered, committed steps after the usual start of session (below). Ask the user only
 where it says ASK.
 1. **Timing — SUPERSEDED (user, 2026-12-14): stages are 6 rounds, creep at x-6; see "ROUND STRUCTURE" above. Read every "x-7" below as "x-6".**
    Old text: keep stage 1 = 1-1..1-3 all creeps (`firstStagePveRounds = 3`), set `pveRoundInLaterStages = 7` in `Match/Config.luau` (the last round
    of each 7-round stage). Check `Config.IsPveRound`, `StageOf` and the round counts still add up. ASK only if the user wants a carousel.
 2. **Encounters for 2-7, 3-7, 4-7, 5-7, 6-7, 7-7+.** Today `Pve.Select` finds nothing for them, so the round is fought by nobody (log nil).
-   Each needs an encounter in `tools/data_src/pve.json`, stronger every stage (TFT: a different camp each stage, bosses late). The C++
+   Each needs an encounter in `tools/data_src/pve.json`, stronger every stage (a different camp each stage, bosses late). The C++
    `../w2f/server/data/pve.json` may have monsters / camps to reuse (strip its `//` comments properly; a plain regex broke on a
    mid-line comment). Monster names must be original (CLAUDE.md naming rule). ASK the user for camp names / monsters if the C++ has none
    that fit; never invent lore.
@@ -131,7 +133,7 @@ where it says ASK.
    {1,1,1,2,1}). Add a test with the REAL config (today only a test with an override proves it).
 5. **Seed / Orb have no source** (they were in the removed random line). ASK the user: wait for the opening encounters (planned: may change
    the item count per game, extra drops like +1 XP a round), or a fixed reward in a later creep round, the same for everyone.
-6. **Losing a later creep round** costs Health from stage 2 (`pveLossDamageFromStage = 2`), like TFT: keep; check `Config.PlayerDamage`
+6. **Losing a later creep round** costs Health from stage 2 (`pveLossDamageFromStage = 2`): keep; check `Config.PlayerDamage`
    for PvE losses makes sense against monsters (survivor count).
 7. **Ripple checks:** tests that assume no PvE after stage 1 (`tests/match.luau`, `session.luau`, `views.luau`, `origins_match.luau`),
    `tools/balance` (rounds per match, PvP fight stats skip PvE), the Bot (plays PvE rounds the same), origins that count only player

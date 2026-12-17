@@ -2,7 +2,7 @@
 
 Source of truth for the Roblox roster (designed 2026-12-12). The live, editable version is the **W2F Roster v2** sheet; keep this file in sync when the sheet changes.
 Claude Code: treat this as the design. Numbers are first-pass (one formula for everything) — the balance simulator decides the final ones. Don't invent abilities; ask the user.
-Naming rule: no champion, ability or unit may share a name with a champion/agent/hero or signature item from League of Legends, TFT, Valorant or other big games (Briar, Vex, Astra, Rift Herald, Fishbones were renamed for this).
+Naming rule: no champion, ability or unit may share a name with a champion/hero or signature item from another game.
 
 ## Stat rules
 
@@ -55,7 +55,6 @@ Engine: needs new primitive — Self-revive (OnDeath -> respawn after delay).
 HP 550/990/1780 · AD 35/53/79 · Armor/MR 25 · AS 0.65 · Range 3 · Mana 30/80  
 **Starbound Tether:** Tethers herself for 5 s to the ally that dealt the most damage in the last 5 s: 30% of the damage that ally takes is redirected to Mira, and the ally gains 30/40/60% Attack Speed. Mira gains a 150/225/340 shield for the duration.  
 Why unique: A 1-cost bodyguard that finds your carry by itself.  
-Was: Astra (renamed: Valorant agent name)  
 
 **Moss** — Nature / Bastion — Tank — _Reworked_  
 HP 650/1170/2110 · AD 50/75/113 · Armor/MR 40 · AS 0.60 · Range 1 · Mana 40/100  
@@ -104,7 +103,6 @@ Engine: needs new primitive — Overheal -> shield.
 HP 750/1350/2430 · AD 55/83/124 · Armor/MR 45 · AS 0.60 · Range 1 · Mana 40/100  
 **Thornwhirl:** Spins, dealing 150/225/340 physical damage to adjacent enemies and making them bleed for 90/135/205 over 3 s. For 4 s after, he reflects 30/35/45% of the basic-attack damage he takes back to the attacker as magic damage.  
 Why unique: Reflect: the attack carry's nightmare. Only unit that punishes being hit.  
-Was: Briar (renamed: League champion name)  
 Engine: needs new primitive — Reflect basic-attack damage.  
 
 **Grave** — Coregons / Mystic — Support — _Reworked_  
@@ -161,7 +159,6 @@ Was: Baira
 HP 650/1170/2110 · AD 66/99/149 · Armor/MR 30 · AS 0.75 · Range 4 · Mana none  
 **Two Guns (passive, no Mana):** SPIN-UP: each attack grants +5% Attack Speed (up to 10 stacks). After 18/18/16 attacks she switches to ROCKETBOX for the rest of the fight: every attack fires 3 rockets at random enemies for 70/105/160 physical damage each (they can crit).  
 Why unique: Changes form mid-fight: starts as a spinning gun, ends as a rocket launcher.  
-Was: Cyla (Fishbones/Pow-Pow renamed: those are Jinx's guns in League)  
 
 **Faire** — Hexagon / Duelist — Fighter — _Kept (now a short-range Duelist, range 2)_  
 HP 780/1400/2530 · AD 72/108/162 · Armor/MR 45 · AS 0.75 · Range 2 · Mana 20/70  
@@ -181,7 +178,7 @@ Engine: needs new primitive — Throw ally to area.
 HP 720/1300/2330 · AD 72/108/162 · Armor/MR 40 · AS 0.85 · Range 1 · Mana 0/50  
 **Cull:** Blinks next to the enemy with the lowest Health and strikes for 300/450/675 physical damage. If it kills, Ravik casts Cull again at once (up to 2 extra times per cast).  
 Why unique: Kill-chain resets: one cast can wipe a damaged backline.  
-Was: Vex + Raa + Talon (all 'jump and hit'; Vex and Talon are League names)  
+Was: Ravik + Raa + unit 9053 (all 'jump and hit')  
 Engine: needs new primitive — Recast on kill.  
 
 **Soul** — Coregons / Bruiser — Tank — _Kept (stats fixed)_  
@@ -330,7 +327,27 @@ Overload: every enemy takes 8% of its max Health as true damage. Blast Shield: a
 
 ### Najmi — Origin — (2 / 4) — 4 members
 Members: Mira (1), Orion (2), Myna (4), Vega (5)  
-The Cosmic Link. You collect STAR DUST: +20 after every lost player combat (+5 for each loss in your streak) and +2 for every Najmi takedown. At 100 star dust, choose 1 of 3 Najmi Prototypes (special items) or save it: saving upgrades the next offer (up to 3 times).  
+The Cosmic Link — a WIN / LOSE loop (user 2026-12-17; numbers decided by Claude on the user's order, 2026-12-18).
+* Every Planning phase you choose a SIDE: **Win side** or **Lose side**. You may switch every round (a switch resets the streak, not the dust).
+* **Star dust** after each player combat whose result matches your side: 4, +1 for each earlier result of the current streak (max +4):
+  4 / 5 / 6 / 7 / 8 for the 1st / 2nd / 3rd / 4th / 5th+ in a row. **Lose side: +2 more per result** (losing costs Health).
+  Every Najmi takedown: +2 dust either way (max +6 per combat). (4) multiplies all dust by 1.5 (rounded down). Draws and creep rounds pay nothing and keep the streak.
+* **Cash-out window**: open during Planning after **2+ results in a row on your side**, and it stays open while the streak lasts. A result against
+  your side ends the streak and closes the window; the dust stays. Never a pop-up: a button on the Najmi panel.
+* **Cash out** = spend ALL your dust for the highest tier it reaches, then dust = 0 and the streak starts again:
+
+| Tier | Dust | Reward |
+|---|---|---|
+| 1 | 0-14 | 3 gold |
+| 2 | 15+ | a random component + 3 gold |
+| 3 | 30+ | 1 Prototype of your side (pick from the ones you don't hold) + 2 gold |
+| 4 | 50+ | 1 Prototype + a random component + 5 gold |
+| 5 | 75+ | 1 Prototype + a random 4-cost champion (from the pool; gold = its cost if no room) + 8 gold |
+| 6 | 110+ | 1 Prototype + a random 5-cost champion + a random component + 12 gold |
+
+* Prototypes: Win side = Pulsar Core, Nebula Veil, Star Map; Lose side = Supernova Shard, Cosmic Loom, Gravity Lens. One version each (ITEMS.md). Max 3 per
+  game; with none left to give (3 held this game, or your side's 3 all taken) the Prototype part pays +8 gold instead. Random rewards use the match stream "najmi<seat>".
+* Pace: Win side 2 wins = 9 dust (tier 1), 3 = 15, 5 = 30 (a Prototype); Lose side 4 losses = 30. Takedowns and (4) make it faster.
 (2) as above.  
 (4) +50% star dust, and Najmi units deal 15% more damage.  
 
@@ -406,8 +423,8 @@ Your team gains Magic Resist.
 
 | Old | Where it went | Why |
 |---|---|---|
-| Raa | Merged into Ravik (was Vex) | Third 'jump to an enemy and hit it' assassin. |
-| Talon | Merged into Ravik (was Vex) | Fourth 'jump and hit' assassin. |
+| Raa | Merged into Ravik | Third 'jump to an enemy and hit it' assassin. |
+| unit 9053 | Merged into Ravik | Fourth 'jump and hit' assassin. |
 | Pulsar | Merged into Null | Pull spell; Null's swap covers gravity. |
 | Morrah | Cut (Null covers gravity) | Pull-inward AoE, overlapped with Null and Baira. |
 | Byte | Merged into Fern | Shield on the lowest ally: same job as Fern. |
@@ -420,13 +437,12 @@ Your team gains Magic Resist.
 | Willow | Cut | Damage in a circle + root. |
 | Rivet | Cut | Damage in a circle + shred. |
 | Skarn | Cut | Plain line damage (Syra's growing pierce replaces it). |
-| Aphel | Cut | Plain line damage. |
+| unit 9035 | Cut | Plain line damage. |
 | Maren | Cut | Generic cone stun. |
 | Lum | Returned 2026-12-14 as a 4-cost (Omnilium / Bruiser, Guardian's Punch) | Was a generic line knock-up; now Les's duo partner. |
 | Yggra | Cut | Generic big root + heal. |
 | Umbra | Blind moved to the new 1-cost Nyx | A 5-cost with a 1-cost idea; Blind is better as a cheap answer. |
 | Nyx (old Phaisa cleave) | Name reused for the new Selini Nyx | Plain cleave. |
-| Briar, Vex, Talon, Astra, Rift Herald | Renamed: Gorse, Ravik, (cut), Mira, Vyolith | Names taken from League of Legends / Valorant. |
 
 ## Engine work this roster needs
 

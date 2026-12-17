@@ -100,8 +100,8 @@ an unusual playful camera, an original (not pretty-AI) face, a short prompt with
 * **Every splash needs contrast and one glowing accent**, whatever the origin. Without it the splash is flat and does not match the others.
   Use "medium close shot" when the character comes out small.
 * **Keep the Alesk style reference on for every origin** (user decision after Lunis try 2: the reference-free look was too different from Alesk).
-* **Never upload another company's art as a reference** (e.g. a League splash): describe its colours and mood in words instead.
-* **Never in a prompt:** TFT, League, Riot, Valorant, Dota or any real champion's name.
+* **Never upload another company's art as a reference**: describe its colours and mood in words instead.
+* **Never in a prompt:** another game's name or a real champion's name.
 
 ## Check before accepting
 1. Shop card test: zoom out to card size. Do you still see who it is?

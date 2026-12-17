@@ -14,7 +14,6 @@ session would otherwise have to re-think.
 * 2026-12-12 — Order: engine → playable vs bots → multiplayer → visuals → story mode → content — the user's choice; multiplayer is tested with debug visuals first.
 * 2026-12-12 — Story mode reuses the same round loop and simulator (StoryMatch), enemies are hand-built boards in data, rewards are never PvP power.
 * 2026-12-12 — Roster v2: 35 champions (8/8/7/7/5), 8 origins + Blade Brothers + Hexa, 7 classes; stats from one formula (role × cost × star) — the old roster had inconsistent stats and many copy-paste spells. Source: docs/design/ROSTER_V2.md + the W2F Roster v2 sheet.
-* 2026-12-12 — Renamed League/Valorant names: Briar -> Gorse, Vex -> Ravik (Talon already merged into it), Astra -> Mira, Rift Herald -> Void Vanguard (later Vyolith), Cyla's Fishbones/Pow-Pow -> Rocketbox/Spin-Up.
 * 2026-12-12 — Rounding: halves round UP. Health to the nearest 10, AD to the nearest whole, ability numbers >=100 to the nearest 5 and <100 to the nearest whole. Per-star values in ROSTER_V2 are stored as written; nothing recomputes them at runtime.
 * 2026-12-12 — MVP traits = the 7 classes + Helios. ROSTER_V2 engine work split into: new primitives / port from C++ / trait systems.
 * 2026-12-12 — Tests use `require("@self/...")` in `tests/init.luau` — in Lune an `init` file acts as the directory itself, so `./x` resolves beside `tests`.
@@ -133,7 +132,7 @@ session would otherwise have to re-think.
   player gets 1 in each of the first 3 creep rounds, 2 in the 4th, then 1 in every creep round after (`Config.removersPerCreepRound`).
   Random drops pay only gold or champions (Validate refuses item lines there), so every player ends a creep round with the same number of
   items. Seed and Orb have no drop source until the opening encounters (user, later: may vary item counts per game, add extra drops).
-* 2026-12-14 — Gods DELETED (user). R8 = work mechanics: contracts replace augments, the hiring round replaces the carousel. Workers = cosmetic little legends. Round structure: 3 opening creeps, then stages of PvP PvP Hiring PvP PvP Creep; contracts at 2-1, then x-2 (longer planning).
+* 2026-12-14 — Gods DELETED (user). R8 = work mechanics: contracts replace augments, the hiring round replaces the carousel. Workers = cosmetic avatars. Round structure: 3 opening creeps, then stages of PvP PvP Hiring PvP PvP Creep; contracts at 2-1, then x-2 (longer planning).
 * 2026-12-14 — Contracts basic set (user: "just basics for now", rework later): 3 per match, Coal/Ruby/Diamond tier per contract round rolled per game and shared by the lobby, offers per player (like augments), unsigned = first one signed. Values are Claude's placeholders.
 * 2026-12-14 — Launch with 6 players (user). The Train: away units ride their train to the other island at combat start; simple, short, client only, R6.5 (user).
 * 2026-12-14 — Lum returns (user): 4-cost Omnilium / Bruiser Tank, Guardian's Punch (charge the top damage dealer, punch, knock back 2, stun, self shield). Bruiser 5 members, 8 four-costs (12 copies each). Omnilium has no emblem (unique trait).
@@ -141,3 +140,4 @@ session would otherwise have to re-think.
 * 2026-12-14 — Fuzz test: the endless-cast check is a rate now (casts a minute, fights of 20 s or more, max 60), not a total: a tankier Les only made fights longer.
 * 2026-12-14 — No docs/design/UNIT_LOOKS.md exists yet (the Lum request mentioned it): nothing to update; Lum has no art slot (placeholder unit).
 * 2026-12-14 — Pyra renamed to Syra (user). Same id 105, same kit.
+* 2026-12-17 — Platform = UE5 + C++ server (Roblox stopped). Roster goal = Roster v2 + 18 new champions with new kits. Najmi = a win / lose cash-out loop: side chosen every round, cash out after 2 in a row on your side (2 wins / 2 losses), dust resets; prototypes = 3 per side, one version each, max 3 per game. Rewards and numbers OPEN.

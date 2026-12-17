@@ -1,3 +1,5 @@
+> **2026-12-17: read `~/W2F/START_HERE.md` first.** Roblox is stopped; NEXT.md / NEXTUP.md / ROADMAP.md are tagged OLD.
+
 # CLAUDE.md — W2F Roblox project memory
 
 W2F Roblox is a **port of the W2F auto battler to Roblox**, written in **Luau** and synced into Roblox Studio with **Rojo**.
@@ -83,7 +85,7 @@ docs/            ARCHITECTURE, PORTING, ROADMAP, DECISIONS, PROTOCOL
 * **The shared champion pool is finite.** Every copy is in exactly one place (pool, a shop slot, a roster). `VerifyPoolIntegrity()` runs
   in tests after every action.
 * **Privacy**: gold, shop and bench go only to their owner; boards are public; a combat log goes to the fight's participants (others can ask).
-* **Original names only.** No champion, ability, item, unit or trait may reuse a name from League of Legends, TFT, Valorant, Dota 2 or other big games (Briar, Vex, Astra, Rift Herald and Fishbones were already renamed for this). Generic words (Assassin, Marksman) are fine. When unsure, ask the user.
+* **Original names only.** No champion, ability, item, unit or trait may reuse a name from another game. Generic words (Assassin, Marksman) are fine. When unsure, ask the user.
 * `--!strict` at the top of every file. Types for every public function and every data shape (`Types.luau`).
 * Match the style around you. No dead code, no commented-out blocks. Add a test for every rule you add.
 
@@ -124,14 +126,14 @@ When a ROADMAP phase finishes, update `docs/ROADMAP.md` (mark it DONE, write wha
   played in Studio with no errors. The MCP screenshot does NOT render BillboardGuis, so names / bars / damage numbers are unverified by Claude. Old `.glb` art not imported yet.
 * **R5 — abilities for the first 14: DONE (2026-12-13).** All 14 champions have their spells and passives; 200 bot matches clean, mean fight 22.5 s.
 * **R6 — HUD / UI: BUILT (2026-12-13), waiting for the user's playtest.** Laid out on the user's reference screenshot (positions, sizes, behaviour); our own
-  frames, icons and fonts (no TFT art). User cost colours: 1 #948353, 2 #1e3d18, 3 #1d4d49, 4 #4a151e, 5 #35287a. Open checks: NEXTUP.md.
+  frames, icons and fonts (no copied art). User cost colours: 1 #948353, 2 #1e3d18, 3 #1d4d49, 4 #4a151e, 5 #35287a. Open checks: NEXTUP.md.
 * **Arena: the user's floating island (2026-12-13).** `tools/blender/arena.py` -> `assets/arena/Arena.glb` -> imported once in Studio -> `src/Assets/Arena.rbxm`.
 * **R6.5 — sounds, VFX, models, animations, art:** VFX set, art slot + animation hooks and the rig path are built; waiting for the user's art and
   their OK to upload sounds (asset owner = the user's personal account).
 * **R7 — the full W2F game: DONE (2026-12-13)** (user asked for it before R6 is closed): all 35 champions, all 17 traits (every origin's
   fight and match systems), all 36 items + Seed / Orb + 16 emblems + 24 Najmi Prototypes + Item Remover, 5 special units. 200 bot matches clean.
   Choices made where the design is silent are in DECISIONS (marked NEEDS USER CONFIRMATION).
-* **Next:** R6 playtest fixes, creep rounds like TFT (NEXTUP), R6.5 art / sounds, then R8 work mechanics (contracts + hiring round; no gods), R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
+* **Next:** R6 playtest fixes, creep rounds (NEXTUP), R6.5 art / sounds, then R8 work mechanics (contracts + hiring round; no gods), R9 mobile + faster game (6 players), R10 multiplayer, R11 story, R12 launch.
   Phase table: top of `docs/ROADMAP.md`. Multiplayer rules stay in force the whole time.
 * Claude Code drives Studio through the **Roblox Studio MCP** (Play/Stop, Output, screenshots, GUI clicks by instance path). See "MCP safety" above;
   Rojo sync: `rojo serve` + the Rojo widget's Connect (the widget is `PluginGuiService["Rojo 7.7.1"]`).

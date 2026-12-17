@@ -1,3 +1,5 @@
+> **⚠️ OLD (tagged 2026-12-17).** Roblox was stopped (account banned over splash art). This file is kept for history only and is NOT the current plan. Start at `~/W2F/START_HERE.md`.
+
 # Starting the project (for the user)
 
 ## One-time setup on the Mac

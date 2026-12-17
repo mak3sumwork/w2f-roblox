@@ -1,3 +1,5 @@
+> **⚠️ OLD (tagged 2026-12-17).** Roblox was stopped (account banned over splash art). This file is kept for history only and is NOT the current plan. Start at `~/W2F/START_HERE.md`.
+
 # W2F art pipeline
 
 Dec 12, 2026 · @mehmet (fitted to the repo's architecture the same day)
@@ -26,7 +28,7 @@ One tool per job. Units and their spells only; other VFX comes later.
 2. **Check the licences for commercial use:** Meshy (the free tier is CC BY: attribution required; paid = yours), Midjourney (paid plan), ElevenLabs
    (plan must allow commercial use). Do it before making 35 units, not after.
 3. Check the 6 old UE5 models (`~/dev/w2f/server/docs/models/SM_Champion_*.glb`) against the style below before redoing them in Meshy.
-   (One of them is named Vex: that champion was renamed, the name never ships.)
+   (One of them still has an old file name: that name never ships.)
 
 ## Unit models
 
@@ -119,7 +121,7 @@ Done last, after the unit's model exists, so the splash matches the model.
 1. Write the prompt from your own lore for the unit.
 2. Use the design sheet as a reference image (Midjourney Edit model, up to 4 references) so the splash shows the same character.
 3. Pick your best 2 or 3 splashes and reuse them as style references for every unit. All splashes must look like one game.
-4. Don't prompt with Riot or TFT names. Build your own style.
+4. Don't prompt with other games' names. Build your own style.
 5. Fix wrong hands, weapons and signature details with inpainting.
 
 ## One ability, start to finish (how it works in this game)
